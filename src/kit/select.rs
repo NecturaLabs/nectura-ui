@@ -1470,7 +1470,7 @@ pub(crate) fn gallery(ui: &mut Ui) {
         Select::new(&mut 1_u8, &STRATEGIES)
             .width(w)
             .size(Size::Sm)
-            .id(Id::new("gallery-select-small"))
+            .id_salt("gallery-select-small")
             .show(ui);
     });
 }

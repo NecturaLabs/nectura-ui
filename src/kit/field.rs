@@ -1727,7 +1727,7 @@ pub(crate) fn gallery(ui: &mut Ui) {
                 .name("Tab width, small")
                 .size(Size::Sm)
                 .width(140.0)
-                .id(Id::new("gallery-number-small"))
+                .id_salt("gallery-number-small")
                 .show(ui);
         }
     });
@@ -1771,7 +1771,7 @@ pub(crate) fn gallery(ui: &mut Ui) {
     SearchField::new(&mut String::new())
         .placeholder("Type a command or search…")
         .borderless(true)
-        .id(Id::new("gallery-search-bare"))
+        .id_salt("gallery-search-bare")
         .show(ui);
     gallery_caption(
         ui,
@@ -1779,7 +1779,7 @@ pub(crate) fn gallery(ui: &mut Ui) {
     );
     SearchField::new(&mut "menu".to_owned())
         .borderless(true)
-        .id(Id::new("gallery-search-bare-focus"))
+        .id_salt("gallery-search-bare-focus")
         .show_forced(ui, ForceState::FOCUS);
     gallery_caption(
         ui,
@@ -1865,6 +1865,49 @@ mod tests {
 
     fn type_text(text: &str) -> Vec<egui::Event> {
         vec![egui::Event::Text(text.to_owned())]
+    }
+
+    #[test]
+    fn the_two_gallery_fields_panels_have_distinct_widget_ids() {
+        fn collect_text<'a>(shape: &'a Shape, drawn: &mut Vec<&'a str>) {
+            match shape {
+                Shape::Vec(shapes) => {
+                    for shape in shapes {
+                        collect_text(shape, drawn);
+                    }
+                }
+                Shape::Text(text) => drawn.push(text.galley.text()),
+                _ => {}
+            }
+        }
+
+        let ctx = testkit::ctx();
+        ctx.options_mut(|o| o.warn_on_id_clash = true);
+        let mut out = ctx.run_ui(
+            egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(1440.0, 1600.0))),
+                ..Default::default()
+            },
+            |ui| super::super::gallery::band(ui, "Fields", gallery),
+        );
+        out.textures_delta.clear();
+        let mut drawn = Vec::new();
+        for shape in &out.shapes {
+            collect_text(&shape.shape, &mut drawn);
+        }
+        assert_eq!(
+            drawn.iter().filter(|text| **text == "menu").count(),
+            2,
+            "both focused search samples are visible"
+        );
+        let clashes: Vec<_> = drawn
+            .into_iter()
+            .filter(|text| text.contains("use of widget ID"))
+            .collect();
+        assert!(
+            clashes.is_empty(),
+            "duplicate Fields gallery IDs: {clashes:?}"
+        );
     }
 
     #[test]
