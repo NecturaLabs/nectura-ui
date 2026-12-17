@@ -2,8 +2,8 @@
 //! theme, style, density and translucency, for screenshot QA. Not reachable from the interface.
 //!
 //! Each kit module with components adds `pub(crate) fn gallery(ui: &mut Ui)` and one row in
-//! [`SECTIONS`]. A section is drawn twice side by side, on the content ground (`pane`) and on the
-//! chrome (`panel`), so every component is seen on both. Force states with `show_forced`.
+//! [`SECTIONS`]. A section is drawn on the content ground (`pane`) and on the chrome (`panel`), side by
+//! side when they fit and stacked otherwise. Force states with `show_forced`.
 //! `--gallery-page N` scrolls down N pages (the window less the strip at its bottom) so the
 //! screenshot script can capture a page at a time; a page past the end shows the last one, and
 //! the strip says which page it is ("Page 4 of 16" for `--gallery-page 3`), below the content.
@@ -40,6 +40,8 @@ pub const SECTIONS: &[Section] = &[
 ];
 
 const MAX_WIDTH: f32 = 1360.0;
+// Keep enough room in a half-width panel for the fixed-width comparison samples and their frame.
+const MIN_PANEL_WIDTH: f32 = 620.0;
 
 /// The strip along the window's bottom that holds the page label, clear of the content.
 fn strip_height() -> f32 {
@@ -69,8 +71,9 @@ pub fn show(ctx: &egui::Context, page: usize, extra: &[Section]) {
                 .auto_shrink([false, false])
                 .vertical_scroll_offset(offset)
                 .show(ui, |ui| {
-                    let width = ui.available_width().min(MAX_WIDTH);
-                    let side = (ui.available_width() - width) / 2.0;
+                    let available = ui.available_width();
+                    let width = (available - 2.0 * theme::LG).clamp(0.0, MAX_WIDTH);
+                    let side = (available - width) / 2.0;
                     ui.horizontal(|ui| {
                         ui.add_space(side);
                         ui.vertical(|ui| {
@@ -166,19 +169,24 @@ fn caption(ui: &mut Ui, text: &str) {
     ui.label(theme::section_label(text, p.text_faint));
 }
 
-/// A titled band: `draw` on the content ground (left) and on the chrome (right).
+/// A titled band: `draw` on the content ground first, then on the chrome.
 pub fn band(ui: &mut Ui, name: &str, draw: fn(&mut Ui)) {
     let s = theme::surfaces(ui.ctx());
     ui.add_space(theme::XL);
     title(ui, name);
     ui.add_space(theme::SM);
     let width = ui.available_width();
-    let half = (width - theme::SM) / 2.0;
-    ui.horizontal_top(|ui| {
+    let half = (width - ui.spacing().item_spacing.x) / 2.0;
+    let (layout, panel_width) = if half >= MIN_PANEL_WIDTH {
+        (egui::Layout::left_to_right(egui::Align::Min), half)
+    } else {
+        (egui::Layout::top_down(egui::Align::Min), width)
+    };
+    ui.with_layout(layout, |ui| {
         for (i, ground) in [s.pane, s.panel].into_iter().enumerate() {
             ui.push_id((name, i), |ui| {
                 ui.allocate_ui_with_layout(
-                    vec2(half, 0.0),
+                    vec2(panel_width, 0.0),
                     egui::Layout::top_down(egui::Align::Min),
                     |ui| {
                         egui::Frame::new()
@@ -187,7 +195,7 @@ pub fn band(ui: &mut Ui, name: &str, draw: fn(&mut Ui)) {
                             .corner_radius(CornerRadius::same(theme::metrics().radius_lg))
                             .inner_margin(egui::Margin::same(crate::points_i8(theme::LG)))
                             .show(ui, |ui| {
-                                ui.set_width(half - 2.0 * theme::LG - 2.0);
+                                ui.set_width((panel_width - 2.0 * theme::LG - 2.0).max(0.0));
                                 caption(ui, if i == 0 { "On content" } else { "On chrome" });
                                 ui.add_space(theme::SM);
                                 draw(ui);
@@ -555,6 +563,85 @@ fn motion_strip(ui: &mut Ui) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn gallery_draws_both_grounds_without_horizontal_overflow() {
+        fn collect(shape: &egui::Shape, text: &str, found: &mut Vec<Rect>) {
+            match shape {
+                egui::Shape::Text(shape) if shape.galley.text() == text => {
+                    found.push(shape.visual_bounding_rect());
+                }
+                egui::Shape::Vec(shapes) => {
+                    for shape in shapes {
+                        collect(shape, text, found);
+                    }
+                }
+                _ => {}
+            }
+        }
+
+        let cases: [(Section, &str); 2] = [
+            (("Style strip", style_strip), "DEEPER"),
+            (
+                ("Fields", super::super::field::gallery),
+                "Live, with an icon, a clear button and a helper",
+            ),
+        ];
+        for (width, side_by_side) in [(900.0, false), (MAX_WIDTH, true)] {
+            for ((name, draw), preview) in cases {
+                let ctx = egui::Context::default();
+                crate::fonts::install(&ctx);
+                theme::apply(
+                    &ctx,
+                    theme::ThemeId::Daylight,
+                    theme::Appearance {
+                        style: Style::Deeper,
+                        density: theme::Density::Dense,
+                        ..theme::Appearance::STILL
+                    },
+                );
+                let mut bounds = Rect::NOTHING;
+                let mut output = ctx.run_ui(
+                    egui::RawInput {
+                        screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(width, 4000.0))),
+                        ..Default::default()
+                    },
+                    |ui| {
+                        bounds = ui.max_rect();
+                        band(ui, name, draw);
+                        assert!(
+                            ui.min_rect().right() <= bounds.right(),
+                            "{name} grew past its right edge at width {width}"
+                        );
+                    },
+                );
+                output.textures_delta.clear();
+                let rectangles = |text: &str| {
+                    let mut found = Vec::new();
+                    for clipped in &output.shapes {
+                        collect(&clipped.shape, text, &mut found);
+                    }
+                    found
+                };
+                let captions = (rectangles("ON CONTENT"), rectangles("ON CHROME"));
+                assert_eq!((captions.0.len(), captions.1.len()), (1, 1));
+                let (content, chrome) = (captions.0[0], captions.1[0]);
+                if side_by_side {
+                    assert_eq!(content.top(), chrome.top(), "{name}");
+                    assert!(content.right() < chrome.left(), "{name}");
+                } else {
+                    assert_eq!(content.left(), chrome.left(), "{name}");
+                    assert!(content.bottom() < chrome.top(), "{name}");
+                }
+                let previews = rectangles(preview);
+                assert_eq!(previews.len(), 2, "{name}");
+                assert!(
+                    previews.iter().all(|r| r.right() <= bounds.right()),
+                    "{name}"
+                );
+            }
+        }
+    }
 
     #[test]
     fn pages_past_the_end_show_the_last_page() {
