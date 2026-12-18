@@ -981,6 +981,7 @@ impl Soak {
     /// so the blur's textures and the driver's high-water marks have reached their final size.
     pub const CYCLE: u64 = 1440;
 
+    /// Configures a fresh soak with unmeasured warm-up frames and at least eight measured frames.
     pub fn new(frames: u64, warmup: u64) -> Self {
         Self {
             warmup,

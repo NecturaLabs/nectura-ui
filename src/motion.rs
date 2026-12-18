@@ -10,8 +10,6 @@
 //! icon returns. [`query_system`] reads the operating system’s preference on a background thread
 //! through [`crate::host::Host::prefers_reduced_motion`].
 
-#![warn(missing_docs)]
-
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 
 use serde::{Deserialize, Serialize};

@@ -111,6 +111,7 @@ pub fn stock_style(style: &mut egui::Style) {
     reason = "holds `&mut Ui`, which has no Debug"
 )]
 pub struct Menu<'a> {
+    /// The menu's content area, where callers add items and separators.
     pub ui: &'a mut Ui,
     id: Id,
     kind: Kind,
@@ -620,6 +621,7 @@ pub struct MenuItem {
 }
 
 impl MenuItem {
+    /// Creates an enabled command item. Pass an empty glyph for a text-only item.
     pub fn new(glyph: &str, label: impl Into<String>) -> Self {
         Self {
             glyph: glyph.to_owned(),
@@ -654,6 +656,7 @@ impl MenuItem {
         self.danger = true;
         self
     }
+    /// Controls activation. A disabled item is hidden in a context menu.
     pub fn enabled(mut self, enabled: bool) -> Self {
         self.enabled = enabled;
         self
@@ -668,6 +671,7 @@ impl MenuItem {
         self.description = Some(text.into());
         self
     }
+    /// Sets a stable identity for this item within its menu.
     pub fn id_salt(mut self, salt: impl std::hash::Hash + std::fmt::Debug) -> Self {
         self.id_salt = Some(Id::new(salt));
         self
@@ -687,6 +691,7 @@ impl MenuItem {
         self.show(ui)
     }
 
+    /// Draws the item and returns the response used to detect activation.
     pub fn show(self, ui: &mut Ui) -> Response {
         let ctx = ui.ctx().clone();
         let p = theme::palette(&ctx);

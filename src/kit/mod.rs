@@ -51,14 +51,19 @@ use super::theme::{self, Palette};
 /// icon buttons inside other controls (a field's clear button).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum Size {
+    /// Extra-small height for compact controls.
     Xs,
+    /// Small height for controls in headers.
     Sm,
+    /// Standard control height.
     #[default]
     Md,
+    /// Large height for prominent controls.
     Lg,
 }
 
 impl Size {
+    /// Control sizes in ascending order.
     pub const ALL: [Self; 4] = [Self::Xs, Self::Sm, Self::Md, Self::Lg];
 
     /// The control height of this size in the active metrics.
@@ -76,15 +81,21 @@ impl Size {
 /// The meaning a coloured component carries.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum Tone {
+    /// Default colours without emphasis.
     #[default]
     Neutral,
+    /// The theme’s accent colours.
     Accent,
+    /// Colours for a successful outcome.
     Success,
+    /// Colours for a caution or pending outcome.
     Warning,
+    /// Colours for an error or destructive action.
     Danger,
 }
 
 impl Tone {
+    /// Tones in neutral-to-status order.
     pub const ALL: [Self; 5] = [
         Self::Neutral,
         Self::Accent,
@@ -115,6 +126,7 @@ impl Tone {
         }
     }
 
+    /// Display name for this tone.
     pub fn label(self) -> &'static str {
         match self {
             Self::Neutral => "Neutral",
@@ -129,7 +141,9 @@ impl Tone {
 /// A component's response and the value it produced (a chosen option, an opened menu entry).
 #[derive(Debug)]
 pub struct KitResponse<T> {
+    /// The widget response for focus, hover, and clicks.
     pub response: Response,
+    /// The value produced by the widget.
     pub value: T,
 }
 
@@ -137,15 +151,20 @@ pub struct KitResponse<T> {
 /// hover, press, focus or an open popup without a pointer. Ordinary code never passes one.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct ForceState {
+    /// Show the hover treatment.
     pub hover: bool,
+    /// Show the pressed treatment.
     pub pressed: bool,
+    /// Show keyboard focus.
     pub focus: bool,
+    /// Show an open popup.
     pub open: bool,
     /// A fixed transition progress (0 to 1) instead of the animated one.
     pub progress: Option<f32>,
 }
 
 impl ForceState {
+    /// Hover without a press or focus.
     pub const HOVER: Self = Self {
         hover: true,
         pressed: false,
@@ -153,6 +172,7 @@ impl ForceState {
         open: false,
         progress: None,
     };
+    /// Press with hover, without focus.
     pub const PRESSED: Self = Self {
         hover: true,
         pressed: true,
@@ -160,6 +180,7 @@ impl ForceState {
         open: false,
         progress: None,
     };
+    /// Keyboard focus without hover.
     pub const FOCUS: Self = Self {
         hover: false,
         pressed: false,
@@ -167,6 +188,7 @@ impl ForceState {
         open: false,
         progress: None,
     };
+    /// An open popup without hover or focus.
     pub const OPEN: Self = Self {
         hover: false,
         pressed: false,
@@ -300,6 +322,7 @@ fn lingering_press(ctx: &egui::Context, id: Id, down: bool, clicked: bool) -> bo
 }
 
 impl Interact {
+    /// Reads interaction animation progress from the response, or uses a forced state for a preview.
     pub fn of(
         ctx: &egui::Context,
         response: &Response,

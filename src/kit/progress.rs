@@ -206,6 +206,7 @@ impl Progress {
         self.width = Some(width);
         self
     }
+    /// Sets a stable widget ID salt for the progress indicator.
     pub fn id_salt(mut self, salt: impl std::hash::Hash + std::fmt::Debug) -> Self {
         self.id_salt = Some(Id::new(salt));
         self
@@ -216,6 +217,7 @@ impl Progress {
         self.show(ui)
     }
 
+    /// Draws the progress indicator and returns its widget response.
     pub fn show(self, ui: &mut Ui) -> Response {
         let ctx = ui.ctx().clone();
         let p = theme::palette(&ctx);
@@ -410,6 +412,7 @@ impl Default for Spinner {
 }
 
 impl Spinner {
+    /// Creates an immediately visible medium spinner with no custom label.
     pub fn new() -> Self {
         Self {
             size: Size::Md,
@@ -436,6 +439,7 @@ impl Spinner {
         self.active = Some(loading);
         self
     }
+    /// Sets a stable widget ID salt for the spinner and its visibility timing.
     pub fn id_salt(mut self, salt: impl std::hash::Hash + std::fmt::Debug) -> Self {
         self.id_salt = Some(Id::new(salt));
         self
@@ -456,6 +460,7 @@ impl Spinner {
         }
     }
 
+    /// Draws the spinner when due and returns the response for its reserved space.
     pub fn show(self, ui: &mut Ui) -> Response {
         let ctx = ui.ctx().clone();
         let (side, stroke) = Self::geometry(self.size);
@@ -552,6 +557,7 @@ pub struct Skeleton {
 }
 
 impl Skeleton {
+    /// Creates a loading placeholder with the given number of rows at the theme’s row height.
     pub fn rows(rows: usize) -> Self {
         Self {
             rows,
@@ -560,6 +566,7 @@ impl Skeleton {
             force: None,
         }
     }
+    /// Sets a stable widget ID salt for the placeholder and its loading delay.
     pub fn id_salt(mut self, salt: impl std::hash::Hash + std::fmt::Debug) -> Self {
         self.id_salt = Some(Id::new(salt));
         self
@@ -624,6 +631,7 @@ impl Skeleton {
         }
     }
 
+    /// Reserves space for the rows and draws the placeholder once its loading delay has passed.
     pub fn show(self, ui: &mut Ui) -> Response {
         let ctx = ui.ctx().clone();
         let p = theme::palette(&ctx);
