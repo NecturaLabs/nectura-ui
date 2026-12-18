@@ -48,9 +48,8 @@ unused_lifetimes = "warn"
 unused_macro_rules = "warn"
 unused_qualifications = "warn"
 # Not enabled:
-# - missing_docs: 518 public items have no doc comment (fields 203, methods 182, associated
-#   functions 44, variants 40, constants 47, functions 2); writing them is its own change
-#   (issue #201 stays open for it).
+# - missing_docs is enabled in the motion module. The remaining public API still needs
+#   documentation before the crate-wide lint can be enabled (Canopy #201).
 # - let_underscore_drop: `let _ = sender.send(..)` and friends drop the value on purpose (105).
 # - unused_crate_dependencies: fires for every test target that does not use every dependency.
 
