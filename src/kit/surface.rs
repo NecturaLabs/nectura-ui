@@ -501,7 +501,8 @@ impl Default for Card {
 
 fn tone_glyph(tone: Tone) -> &'static str {
     match tone {
-        Tone::Neutral | Tone::Accent => icon::INFO,
+        Tone::Neutral | Tone::Accent | Tone::Information => icon::INFO,
+        Tone::Draft => icon::PENCIL_SIMPLE_LINE,
         Tone::Success => icon::CHECK_CIRCLE,
         Tone::Warning => icon::WARNING,
         Tone::Danger => icon::WARNING_OCTAGON,
@@ -511,7 +512,8 @@ fn tone_glyph(tone: Tone) -> &'static str {
 /// What a callout in `tone` is called to screen readers, which do not see its icon.
 fn tone_name(tone: Tone) -> &'static str {
     match tone {
-        Tone::Neutral | Tone::Accent => "Note",
+        Tone::Neutral | Tone::Accent | Tone::Information => "Note",
+        Tone::Draft => "Draft",
         Tone::Success => "Success",
         Tone::Warning => "Warning",
         Tone::Danger => "Error",

@@ -79,15 +79,21 @@ pub enum Tone {
     #[default]
     Neutral,
     Accent,
+    /// An informative or completed state that is not the app accent.
+    Information,
+    /// An unfinished draft, distinct from an inactive or neutral control.
+    Draft,
     Success,
     Warning,
     Danger,
 }
 
 impl Tone {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 7] = [
         Self::Neutral,
         Self::Accent,
+        Self::Information,
+        Self::Draft,
         Self::Success,
         Self::Warning,
         Self::Danger,
@@ -98,6 +104,8 @@ impl Tone {
         match self {
             Self::Neutral => p.text_dim,
             Self::Accent => p.accent,
+            Self::Information => p.information,
+            Self::Draft => p.draft,
             Self::Success => p.success,
             Self::Warning => p.warning,
             Self::Danger => p.danger,
@@ -109,6 +117,8 @@ impl Tone {
         match self {
             Self::Neutral => p.hover_strong(),
             Self::Accent => p.accent_tint(),
+            Self::Information => p.information_tint(),
+            Self::Draft => p.draft_tint(),
             Self::Success => p.success_tint(),
             Self::Warning => p.warning_tint(),
             Self::Danger => p.danger_tint(),
@@ -119,6 +129,8 @@ impl Tone {
         match self {
             Self::Neutral => "Neutral",
             Self::Accent => "Accent",
+            Self::Information => "Information",
+            Self::Draft => "Draft",
             Self::Success => "Success",
             Self::Warning => "Warning",
             Self::Danger => "Danger",
