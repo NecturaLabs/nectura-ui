@@ -336,6 +336,8 @@ pub fn lift(base: &Palette, reference: &Palette, margin: f64) -> Palette {
         disabled_text: on.color(b.disabled_text, r.disabled_text),
         accent: on.color(b.accent, r.accent),
         accent2: on.color(b.accent2, r.accent2),
+        information: on.color(b.information, r.information),
+        draft: on.color(b.draft, r.draft),
         focus: on.color(b.focus, r.focus),
         selection: on.color(b.selection, r.selection),
         on_accent,

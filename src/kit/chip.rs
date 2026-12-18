@@ -862,6 +862,20 @@ pub(crate) fn gallery(ui: &mut Ui) {
             .tooltip("7 changed files")
             .show(ui);
     });
+    small(
+        ui,
+        "State badges: words and glyphs keep meaning independent of colour",
+    );
+    row(ui, &mut |ui| {
+        for (glyph, tone, label) in [
+            (icon::GIT_PULL_REQUEST, Tone::Success, "Open"),
+            (icon::PENCIL_SIMPLE_LINE, Tone::Draft, "Draft"),
+            (icon::GIT_MERGE, Tone::Information, "Merged"),
+            (icon::GIT_PULL_REQUEST, Tone::Danger, "Closed"),
+        ] {
+            Badge::new(format!("{glyph} {label}")).tone(tone).show(ui);
+        }
+    });
     small(ui, "Keycaps and chords");
     row(ui, &mut |ui| {
         Keycap::new("Esc").show(ui);

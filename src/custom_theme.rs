@@ -244,10 +244,19 @@ fn washes(p: &Palette) -> Vec<egui::Color32> {
     out
 }
 
-/// The status tints over the grounds they are drawn on: `own`'s alone, or with `None` all four.
+/// The status tints over the grounds they are drawn on: `own`'s alone, or every tone's tint.
 fn tints(p: &Palette, own: Option<egui::Color32>) -> Vec<egui::Color32> {
     let colours = own.map_or_else(
-        || vec![p.accent, p.success, p.warning, p.danger],
+        || {
+            vec![
+                p.accent,
+                p.information,
+                p.draft,
+                p.success,
+                p.warning,
+                p.danger,
+            ]
+        },
         |c| vec![c],
     );
     let mut out = Vec::new();
@@ -299,6 +308,8 @@ fn clear_text(p: &Palette) -> Palette {
         text_faint: text(p.text_faint, 4.5),
         accent: colour(p.accent),
         accent2: colour(p.accent2),
+        information: colour(p.information),
+        draft: colour(p.draft),
         success: colour(p.success),
         warning: colour(p.warning),
         danger: colour(p.danger),
