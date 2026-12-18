@@ -103,6 +103,7 @@ pub fn key(k: Key) -> Vec<Event> {
     key_with(k, Modifiers::NONE)
 }
 
+/// A key press and release carrying the same modifier state.
 pub fn key_with(k: Key, modifiers: Modifiers) -> Vec<Event> {
     vec![
         Event::Key {
@@ -184,14 +185,23 @@ pub fn click(ctx: &Context, pos: Pos2, mut f: impl FnMut(&mut Ui)) {
 /// One AccessKit node as the tests read it.
 #[derive(Debug, Clone)]
 pub struct Spoken {
+    /// The node’s accessibility role, independent of its visual style.
     pub role: Role,
+    /// Accessible name, when the node exposes one.
     pub label: Option<String>,
+    /// On, off or mixed state for a toggle; absent on other roles.
     pub toggled: Option<Toggled>,
+    /// Selection state when the role supports selection.
     pub selected: Option<bool>,
+    /// Whether the node is expanded, when it can expand or collapse.
     pub expanded: Option<bool>,
+    /// Text value, separate from the accessible name.
     pub value: Option<String>,
+    /// Numeric value exposed to accessibility clients.
     pub numeric: Option<f64>,
+    /// Whether the node reports that it cannot be activated.
     pub disabled: bool,
+    /// Supplementary text, such as the reason a control is disabled.
     pub description: Option<String>,
     /// Marked invalid (a field with an error).
     pub invalid: bool,

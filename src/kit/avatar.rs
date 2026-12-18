@@ -34,6 +34,7 @@ pub enum AvatarSize {
 }
 
 impl AvatarSize {
+    /// Avatar sizes in ascending order.
     pub const ALL: [Self; 4] = [Self::Row, Self::Detail, Self::Large, Self::Card];
 
     /// The diameter in the active metrics.
@@ -52,12 +53,16 @@ impl AvatarSize {
 /// blank), and the picture replaces both once it has loaded.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Person {
+    /// Display name; may be empty when only an email is known.
     pub name: String,
+    /// Email used as the fallback identity when the name is blank.
     pub email: String,
+    /// Loaded picture texture, or none to draw an initial.
     pub picture: Option<TextureId>,
 }
 
 impl Person {
+    /// Creates a person without a loaded picture.
     pub fn new(name: impl Into<String>, email: impl Into<String>) -> Self {
         Self {
             name: name.into(),
@@ -66,6 +71,7 @@ impl Person {
         }
     }
 
+    /// Sets the picture texture; pass none to show an initial instead.
     #[must_use]
     pub fn picture(mut self, picture: Option<TextureId>) -> Self {
         self.picture = picture;
@@ -190,6 +196,7 @@ pub struct Avatar {
 }
 
 impl Avatar {
+    /// Creates a row-sized avatar without a ring or tooltip.
     pub fn new(person: Person) -> Self {
         Self {
             person,
@@ -200,6 +207,7 @@ impl Avatar {
         }
     }
 
+    /// Selects the diameter preset; defaults to row size.
     pub fn size(mut self, size: AvatarSize) -> Self {
         self.size = size;
         self
@@ -217,11 +225,13 @@ impl Avatar {
         self
     }
 
+    /// Keys the picture crossfade within the parent UI.
     pub fn id_salt(mut self, salt: impl std::hash::Hash + std::fmt::Debug) -> Self {
         self.id_salt = Some(Id::new(salt));
         self
     }
 
+    /// Draws the picture or initial and returns its hover response.
     pub fn show(self, ui: &mut Ui) -> Response {
         let d = self.size.diameter();
         let (rect, response) = ui.allocate_exact_size(Vec2::splat(d), Sense::hover());
@@ -267,6 +277,7 @@ pub struct AvatarStack {
 }
 
 impl AvatarStack {
+    /// Creates a row-sized stack that shows up to three people before the overflow badge.
     pub fn new(people: Vec<Person>) -> Self {
         Self {
             people,
@@ -276,6 +287,7 @@ impl AvatarStack {
         }
     }
 
+    /// Selects the diameter preset for every avatar in the stack.
     pub fn size(mut self, size: AvatarSize) -> Self {
         self.size = size;
         self
@@ -322,6 +334,7 @@ impl AvatarStack {
         (d * (1.0 - STACK_OVERLAP)).max(clear).min(d + RING)
     }
 
+    /// Draws overlapping avatars and an overflow count for any hidden people.
     pub fn show(self, ui: &mut Ui) -> Response {
         let ground = self.ground.unwrap_or(theme::surfaces(ui.ctx()).pane);
         let d = self.size.diameter();

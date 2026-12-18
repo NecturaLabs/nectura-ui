@@ -47,6 +47,7 @@ const BLOCK: f32 = 6.0;
 const BLOCK_GAP: f32 = 2.0;
 const BLOCK_RADIUS: u8 = 2;
 
+/// Lays out unwrapped text with placeholder ink so the painter can supply its color later.
 pub fn layout(ui: &Ui, text: String, font: FontId) -> Arc<Galley> {
     ui.painter()
         .layout_no_wrap(text, font, Color32::PLACEHOLDER)
@@ -77,6 +78,7 @@ pub struct Badge {
 }
 
 impl Badge {
+    /// Creates a neutral badge with no tooltip.
     pub fn new(text: impl Into<String>) -> Self {
         Self {
             text: text.into(),
@@ -96,6 +98,7 @@ impl Badge {
         self
     }
 
+    /// Selects a theme tone. An explicit hue still controls the tint of a non-strong badge.
     pub fn tone(mut self, tone: Tone) -> Self {
         self.tone = tone;
         self
@@ -121,6 +124,7 @@ impl Badge {
         self
     }
 
+    /// Adds a tooltip eligible under the current tooltip settings.
     pub fn tooltip(mut self, text: impl Into<String>) -> Self {
         self.tooltip = Some(text.into());
         self
@@ -187,6 +191,7 @@ impl Badge {
         painter.galley(rect.center() - g.size() / 2.0, g, ink);
     }
 
+    /// Allocates and paints a read-only badge with its text as its accessible name.
     pub fn show(self, ui: &mut Ui) -> Response {
         let size = self.measure(ui);
         let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
@@ -211,23 +216,28 @@ pub struct CountBadge {
 }
 
 impl CountBadge {
+    /// Creates a badge with monospaced digits, displaying counts above 99 as `99+`.
     pub fn new(count: usize) -> Self {
         Self {
             badge: Badge::new(count_text(count)).mono(),
         }
     }
+    /// Selects the count badge's theme tone.
     pub fn tone(mut self, tone: Tone) -> Self {
         self.badge = self.badge.tone(tone);
         self
     }
+    /// Uses the strong badge fill rather than a subtle tint.
     pub fn strong(mut self) -> Self {
         self.badge = self.badge.strong();
         self
     }
+    /// Adds a tooltip, for example to show the exact count when it exceeds the display cap.
     pub fn tooltip(mut self, text: impl Into<String>) -> Self {
         self.badge = self.badge.tooltip(text);
         self
     }
+    /// Shows the read-only count badge and returns its response.
     pub fn show(self, ui: &mut Ui) -> Response {
         self.badge.show(ui)
     }
@@ -258,6 +268,7 @@ pub struct Keycap {
 }
 
 impl Keycap {
+    /// Creates a keycap for the given printed key label.
     pub fn new(label: impl Into<String>) -> Self {
         Self {
             label: label.into(),
@@ -273,6 +284,7 @@ impl Keycap {
         )
     }
 
+    /// Measures the keycap including its padding, in points.
     pub fn measure(&self, ui: &Ui) -> Vec2 {
         self.measure_on(ui.painter())
     }
@@ -314,6 +326,7 @@ impl Keycap {
         painter.galley(rect.center() - g.size() / 2.0, g, p.text_dim);
     }
 
+    /// Shows the keycap as a read-only label, not a button.
     pub fn show(self, ui: &mut Ui) -> Response {
         let size = self.measure(ui);
         let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
@@ -381,6 +394,7 @@ impl KeyChord {
         }
     }
 
+    /// Lays out the keys and announces the full shortcut as one read-only label.
     pub fn show(self, ui: &mut Ui) -> Response {
         let p = theme::palette(ui.ctx());
         let m = theme::metrics();
@@ -457,6 +471,7 @@ pub struct StatusDot {
 }
 
 impl StatusDot {
+    /// Creates a stationary dot with a theme tone and a text name for screen readers.
     pub fn new(tone: Tone, label: impl Into<String>) -> Self {
         Self {
             tone,
@@ -483,6 +498,7 @@ impl StatusDot {
         theme::metrics().status_dot
     }
 
+    /// Paints the dot and exposes its text name as an accessible label.
     pub fn show(self, ui: &mut Ui) -> Response {
         let p = theme::palette(ui.ctx());
         let d = Self::diameter();
@@ -534,6 +550,7 @@ pub struct DiffStat {
 }
 
 impl DiffStat {
+    /// Creates addition and deletion counts without the optional ratio bar.
     pub fn new(added: usize, removed: usize) -> Self {
         Self {
             added,
@@ -608,6 +625,7 @@ impl DiffStat {
         )
     }
 
+    /// Shows the counts and optional bar; announces the counts without relying on color.
     pub fn show(self, ui: &mut Ui) -> Response {
         let size = self.size(ui.painter());
         let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
@@ -668,6 +686,7 @@ pub struct Chip {
 }
 
 impl Chip {
+    /// Creates an enabled, neutral button chip with the given text.
     pub fn new(text: impl Into<String>) -> Self {
         Self {
             text: text.into(),
@@ -681,10 +700,12 @@ impl Chip {
             force: None,
         }
     }
+    /// Sets the leading glyph beside the text.
     pub fn icon(mut self, glyph: &str) -> Self {
         self.icon = Some(glyph.to_owned());
         self
     }
+    /// Selects the theme tone for the chip.
     pub fn tone(mut self, tone: Tone) -> Self {
         self.tone = tone;
         self
@@ -694,18 +715,22 @@ impl Chip {
         self.spoken = Some(name.into());
         self
     }
+    /// Controls activation. Chips start enabled.
     pub fn enabled(mut self, enabled: bool) -> Self {
         self.enabled = enabled;
         self
     }
+    /// Adds a tooltip eligible under the current tooltip settings.
     pub fn tooltip(mut self, text: impl Into<String>) -> Self {
         self.tooltip = Some(text.into());
         self
     }
+    /// Explains why the chip is disabled.
     pub fn disabled_reason(mut self, text: impl Into<String>) -> Self {
         self.disabled_reason = Some(text.into());
         self
     }
+    /// Supplies a stable ID salt for this chip within its parent UI.
     pub fn id_salt(mut self, salt: impl std::hash::Hash + std::fmt::Debug) -> Self {
         self.id_salt = Some(Id::new(salt));
         self
@@ -726,6 +751,7 @@ impl Chip {
         }
     }
 
+    /// Shows the chip and returns its response for the caller to handle activation.
     pub fn show(self, ui: &mut Ui) -> Response {
         let ctx = ui.ctx().clone();
         let p = theme::palette(&ctx);

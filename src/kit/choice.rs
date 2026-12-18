@@ -199,14 +199,17 @@ impl<'a, T: PartialEq + Clone> Segmented<'a, T> {
         self.size = size;
         self
     }
+    /// Enables or disables the whole segmented control.
     pub fn enabled(mut self, enabled: bool) -> Self {
         self.enabled = enabled;
         self
     }
+    /// Sets the hint shown when the whole control is disabled.
     pub fn disabled_reason(mut self, text: impl Into<String>) -> Self {
         self.disabled_reason = Some(text.into());
         self
     }
+    /// Sets a stable widget ID salt for this group.
     pub fn id_salt(mut self, salt: impl std::hash::Hash + std::fmt::Debug) -> Self {
         self.id_salt = Some(Id::new(salt));
         self
@@ -539,6 +542,7 @@ pub struct Swatches<'a, T: PartialEq + Clone> {
 }
 
 impl<'a, T: PartialEq + Clone> Swatches<'a, T> {
+    /// Binds the group to a selection; each option supplies a value, colour, and accessible name.
     pub fn new(value: &'a mut T, options: &'a [(T, Color32, &'a str)]) -> Self {
         Self {
             value,
@@ -554,11 +558,13 @@ impl<'a, T: PartialEq + Clone> Swatches<'a, T> {
         self
     }
 
+    /// Sets a stable widget ID salt for this swatch group.
     pub fn id_salt(mut self, salt: impl std::hash::Hash + std::fmt::Debug) -> Self {
         self.id_salt = Some(Id::new(salt));
         self
     }
 
+    /// Draws the swatches and updates the selected value when a swatch is chosen.
     pub fn show(self, ui: &mut Ui) -> Response {
         let ctx = ui.ctx().clone();
         let p = theme::palette(&ctx);
@@ -741,10 +747,12 @@ impl<'a, T: PartialEq + Clone> UnderlineTabs<'a, T> {
         self.closable = closable;
         self
     }
+    /// Enables or disables the tab strip.
     pub fn enabled(mut self, enabled: bool) -> Self {
         self.enabled = enabled;
         self
     }
+    /// Sets a stable widget ID salt for this tab strip.
     pub fn id_salt(mut self, salt: impl std::hash::Hash + std::fmt::Debug) -> Self {
         self.id_salt = Some(Id::new(salt));
         self

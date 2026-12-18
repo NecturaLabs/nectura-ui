@@ -72,7 +72,10 @@ impl Default for CustomTheme {
 }
 
 impl CustomTheme {
+    /// Allowed accent chroma as a percentage of the base accent. Values above 100 strengthen it.
     pub const ACCENT_INTENSITY: std::ops::RangeInclusive<u8> = 20..=140;
+
+    /// Allowed tint strength for neutral colours. Zero applies no neutral tint.
     pub const TINT: std::ops::RangeInclusive<u8> = 0..=100;
 
     /// The choices with every value inside its range, as read from a settings file.

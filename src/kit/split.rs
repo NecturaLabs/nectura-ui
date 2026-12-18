@@ -41,6 +41,7 @@ pub const HOVER_ALPHA: u8 = 150;
 pub const HOVER_DELAY: f32 = 0.1;
 /// How far one arrow press moves the split, and one Shift+arrow press.
 pub const KEY_STEP: f32 = 8.0;
+/// Distance in logical points one Shift+arrow press moves the split.
 pub const KEY_STEP_LARGE: f32 = 32.0;
 
 /// Which way the split divides its area.

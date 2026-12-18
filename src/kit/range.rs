@@ -49,6 +49,7 @@ impl<T: Numeric> std::fmt::Debug for Slider<'_, T> {
 }
 
 impl<'a, T: Numeric> Slider<'a, T> {
+    /// Creates an enabled slider over an inclusive range, without a visible header.
     pub fn new(value: &'a mut T, range: RangeInclusive<T>) -> Self {
         Self {
             value,
@@ -90,18 +91,22 @@ impl<'a, T: Numeric> Slider<'a, T> {
         self.width = Some(width);
         self
     }
+    /// Controls whether the slider accepts input. A disabled parent also prevents input.
     pub fn enabled(mut self, enabled: bool) -> Self {
         self.enabled = enabled;
         self
     }
+    /// Sets the help text for the enabled slider's tooltip.
     pub fn tooltip(mut self, text: impl Into<String>) -> Self {
         self.tooltip = Some(text.into());
         self
     }
+    /// Explains why the slider is unavailable in its disabled tooltip.
     pub fn disabled_reason(mut self, text: impl Into<String>) -> Self {
         self.disabled_reason = Some(text.into());
         self
     }
+    /// Sets a stable identity within the parent UI for the slider's interaction state.
     pub fn id_salt(mut self, salt: impl std::hash::Hash + std::fmt::Debug) -> Self {
         self.id_salt = Some(Id::new(salt));
         self
@@ -141,6 +146,7 @@ impl<'a, T: Numeric> Slider<'a, T> {
         }
     }
 
+    /// Draws the slider. The response reports whether the bound value changed.
     pub fn show(self, ui: &mut Ui) -> Response {
         let ctx = ui.ctx().clone();
         let p = theme::palette(&ctx);
