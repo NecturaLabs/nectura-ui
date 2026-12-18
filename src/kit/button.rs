@@ -1370,13 +1370,19 @@ impl LinkButton {
     }
 
     pub fn show(self, ui: &mut Ui) -> Response {
+        self.show_with_disabled_reason(ui, None)
+    }
+
+    /// An `EmptyState` link can explain its unavailable state without moving to a different UI.
+    pub(super) fn show_with_disabled_reason(self, ui: &mut Ui, reason: Option<&str>) -> Response {
         let ctx = ui.ctx().clone();
         let p = theme::palette(&ctx);
         let m = theme::metrics();
-        let enabled = ui.is_enabled();
+        let enabled = ui.is_enabled() && reason.is_none();
         let size = self.size.unwrap_or(m.body_size);
         let font = FontId::new(size, theme::medium());
-        let mut text = egui::text::LayoutJob::simple_singleline(self.text.clone(), font, p.accent2);
+        let base_ink = if enabled { p.accent2 } else { p.disabled_text };
+        let mut text = egui::text::LayoutJob::simple_singleline(self.text.clone(), font, base_ink);
         text.wrap.max_width = self.max_text_width.unwrap_or(f32::INFINITY);
         text.wrap.max_rows = 1;
         text.wrap.break_anywhere = true;
@@ -1386,7 +1392,7 @@ impl LinkButton {
             ui.painter().layout_no_wrap(
                 icon::ARROW_UP_RIGHT.to_owned(),
                 FontId::proportional(size * 0.85),
-                p.accent2,
+                base_ink,
             )
         });
         let gap = 3.0;
@@ -1451,6 +1457,9 @@ impl LinkButton {
             response
         };
         response.widget_info(|| WidgetInfo::labeled(WidgetType::Link, enabled, &self.text));
+        if let Some(reason) = reason {
+            return tip(response, false, None, Some(reason), None, true);
+        }
         if let (Some(url), true) = (&self.url, enabled) {
             response = response.kit_tooltip(url.clone()).show();
             super::menu::link_menu(&response, url, "Copy link");
@@ -2625,6 +2634,34 @@ mod tests {
         assert!(plain.height() >= theme::MIN_TARGET, "{plain:?}");
         assert!(web.height() >= theme::MIN_TARGET, "{web:?}");
         assert!(web.width() > plain.width() + 4.0, "the arrow: {web:?}");
+    }
+
+    #[test]
+    fn an_unavailable_link_paints_its_label_and_arrow_in_disabled_ink() {
+        let ctx = testkit::ctx();
+        let p = theme::palette(&ctx);
+        for (reason, ink) in [(None, p.accent2), (Some("Not available"), p.disabled_text)] {
+            let out = frame(&ctx, Vec::new(), |ui| {
+                LinkButton::new("Details")
+                    .url("https://example.com/")
+                    .show_with_disabled_reason(ui, reason);
+            });
+            for label in ["Details", icon::ARROW_UP_RIGHT] {
+                let text = out.iter().find_map(|entry| match &entry.shape {
+                    Shape::Text(t) if t.galley.text() == label => Some(t),
+                    _ => None,
+                });
+                let text = text.expect("link label or arrow is painted");
+                assert!(
+                    text.galley
+                        .job
+                        .sections
+                        .iter()
+                        .all(|s| s.format.color == ink),
+                    "{label:?} should use {ink:?}",
+                );
+            }
+        }
     }
 
     /// A web link shows its address in a tooltip at the default level and offers "Copy link" in

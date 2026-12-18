@@ -945,8 +945,10 @@ pub struct EmptyState {
     art: Option<Art>,
     icon: Option<String>,
     action: Option<String>,
+    action_disabled_reason: Option<String>,
     action_min_width: f32,
     link: Option<String>,
+    link_disabled_reason: Option<String>,
     hints: Vec<(Shortcut, String)>,
     compact: bool,
     id_salt: Id,
@@ -962,8 +964,10 @@ impl EmptyState {
             art: None,
             icon: None,
             action: None,
+            action_disabled_reason: None,
             action_min_width: 0.0,
             link: None,
+            link_disabled_reason: None,
             hints: Vec::new(),
             compact: false,
         }
@@ -1005,6 +1009,12 @@ impl EmptyState {
         self.action = Some(label.into());
         self
     }
+    /// Shows the primary action as unavailable, with a tooltip and screen-reader description.
+    /// Has no effect if the state has no primary action.
+    pub fn action_disabled_reason(mut self, reason: impl Into<String>) -> Self {
+        self.action_disabled_reason = Some(reason.into());
+        self
+    }
     /// Minimum width of the primary action, bounded by the available pane.
     pub fn action_min_width(mut self, width: f32) -> Self {
         self.action_min_width = width.max(0.0);
@@ -1012,6 +1022,12 @@ impl EmptyState {
     }
     pub fn link(mut self, label: impl Into<String>) -> Self {
         self.link = Some(label.into());
+        self
+    }
+    /// Shows the secondary link as unavailable, with a tooltip and screen-reader description.
+    /// Has no effect if the state has no link.
+    pub fn link_disabled_reason(mut self, reason: impl Into<String>) -> Self {
+        self.link_disabled_reason = Some(reason.into());
         self
     }
     /// A keycap hint under the actions: the command's keys, then `what` it does.
@@ -1083,18 +1099,22 @@ impl EmptyState {
         if self.action.is_some() || self.link.is_some() {
             child.add_space(theme::XS);
         }
-        if let Some(a) = &self.action
-            && Button::new(a.clone())
+        if let Some(a) = &self.action {
+            let mut button = Button::new(a.clone())
                 .primary()
                 .min_width(self.action_min_width.min(width))
-                .id_salt((self.id_salt, "action"))
-                .show(&mut child)
-                .clicked()
-        {
-            clicked = Some(EmptyAction::Primary);
+                .id_salt((self.id_salt, "action"));
+            if let Some(reason) = self.action_disabled_reason {
+                button = button.enabled(false).disabled_reason(reason);
+            }
+            if button.show(&mut child).clicked() {
+                clicked = Some(EmptyAction::Primary);
+            }
         }
         if let Some(l) = &self.link
-            && LinkButton::new(l.clone()).show(&mut child).clicked()
+            && LinkButton::new(l.clone())
+                .show_with_disabled_reason(&mut child, self.link_disabled_reason.as_deref())
+                .clicked()
         {
             clicked = Some(EmptyAction::Link);
         }
@@ -2026,6 +2046,51 @@ mod tests {
             retry.description.as_deref(),
             Some("No SSH agent is available")
         );
+    }
+
+    #[test]
+    fn each_empty_state_action_can_be_unavailable_on_its_own() {
+        use egui::accesskit::Role;
+
+        let ctx = ctx();
+        for disable_primary in [true, false] {
+            let nodes = super::super::testkit::spoken(&ctx, |ui| {
+                let state = EmptyState::new("Nothing here")
+                    .action("Retry")
+                    .link("Open settings");
+                if disable_primary {
+                    state.action_disabled_reason("A retry is in progress")
+                } else {
+                    state.link_disabled_reason("Settings are loading")
+                }
+                .show(ui);
+            });
+            for (role, label, reason) in [
+                (
+                    Role::Button,
+                    "Retry",
+                    disable_primary.then_some("A retry is in progress"),
+                ),
+                (
+                    Role::Link,
+                    "Open settings",
+                    (!disable_primary).then_some("Settings are loading"),
+                ),
+            ] {
+                let unavailable = format!("{label}, unavailable");
+                let expected = if reason.is_some() {
+                    &unavailable
+                } else {
+                    label
+                };
+                let control = nodes
+                    .iter()
+                    .find(|node| node.role == role && node.label.as_deref() == Some(expected))
+                    .expect("empty-state action");
+                assert_eq!(control.disabled, reason.is_some());
+                assert_eq!(control.description.as_deref(), reason);
+            }
+        }
     }
 
     /// A11Y-15: an action card is a button; a card that is one choice of a group (a theme) is a
