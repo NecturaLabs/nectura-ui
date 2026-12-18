@@ -29,16 +29,25 @@ use serde::{Deserialize, Serialize};
 
 pub use super::custom_theme::CustomTheme;
 
+/// Four-point gap for tightly grouped details.
 pub const XS: f32 = 4.0;
+/// Eight-point gap between neighbouring controls.
 pub const SM: f32 = 8.0;
+/// Twelve-point inset for the interior of a compact group.
 pub const MD: f32 = 12.0;
+/// Sixteen-point inset for a regular content panel.
 pub const LG: f32 = 16.0;
+/// Twenty-four-point spacing between larger groups.
 pub const XL: f32 = 24.0;
+/// Thirty-two-point spacing for the loosest layouts.
 pub const XXL: f32 = 32.0;
 /// The smallest side of anything a pointer must hit (WCAG 2.5.8), taking a point as a CSS pixel.
 pub const MIN_TARGET: f32 = 24.0;
+/// Content width below which Canopy uses its compact layout.
 pub const COMPACT_WIDTH: f32 = 1000.0;
+/// Maximum width of the settings overlay, in logical points.
 pub const SETTINGS_MAX_WIDTH: f32 = 1120.0;
+/// Maximum height of the settings overlay, in logical points.
 pub const SETTINGS_MAX_HEIGHT: f32 = 900.0;
 /// The widest a column of prose and its fields grow, so lines stay readable on wide windows.
 pub const MEASURE: f32 = 920.0;
@@ -47,6 +56,7 @@ pub const DISABLED_ALPHA: f32 = 0.42;
 /// Opacity of the status washes over their [`Tones`] (16%).
 pub(super) const TONE_ALPHA: u8 = 41;
 
+/// Smallest supported outer content area before interface zoom.
 pub const MIN_WINDOW_SIZE: egui::Vec2 = vec2(900.0, 560.0);
 /// Shared control geometry, in logical points before interface zoom.
 pub const CONTROL_INSET: f32 = 2.0;
@@ -55,15 +65,19 @@ pub const CONTROL_INSET: f32 = 2.0;
 /// as one rect; Deeper's are painted with `kit::paint::fill` (a ramp texture brush).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Fill {
+    /// Colour at the start of the vertical fill.
     pub top: Color32,
+    /// Colour at the end of the vertical fill.
     pub bottom: Color32,
 }
 
 impl Fill {
+    /// Use the same colour at both ends, without a gradient.
     pub const fn flat(c: Color32) -> Self {
         Self { top: c, bottom: c }
     }
 
+    /// Whether both ends have identical colour and opacity.
     pub fn is_flat(self) -> bool {
         self.top == self.bottom
     }
@@ -113,7 +127,9 @@ pub struct Surfaces {
     pub keycap_edge: Color32,
     /// Secondary button, select trigger and their states.
     pub raised: Fill,
+    /// Fill of a hovered secondary button or select trigger.
     pub raised_hover: Fill,
+    /// Fill of a pressed secondary button or select trigger.
     pub raised_pressed: Fill,
     /// Segmented thumb.
     pub thumb: Fill,
@@ -127,23 +143,33 @@ pub struct Surfaces {
     /// a flat key) and label. Dark themes use their ordinary keycap; light themes, whose tooltip
     /// is dark, a key a step lighter than the tooltip.
     pub tooltip_key: Color32,
+    /// Outline of a keyboard shortcut keycap inside a tooltip.
     pub tooltip_key_edge: Color32,
+    /// Inner bottom line of a shortcut keycap; absent for flat keycaps.
     pub tooltip_key_base: Option<Color32>,
+    /// Label colour of a shortcut keycap inside a tooltip.
     pub on_tooltip_key: Color32,
     /// Switch thumb, on and off.
     pub knob: Fill,
     /// Primary button, checked checkbox and radio, switch on, slider range, accent count badge.
     pub primary: Fill,
+    /// Accent fill of a hovered primary control.
     pub primary_hover: Fill,
+    /// Accent fill of a pressed primary control.
     pub primary_pressed: Fill,
     /// Danger button (confirmations and destructive primary actions) and its states.
     pub danger_solid: Fill,
+    /// Fill of a hovered destructive primary control.
     pub danger_solid_hover: Fill,
+    /// Fill of a pressed destructive primary control.
     pub danger_solid_pressed: Fill,
-    /// Diff lines and gutters, composited over `pane`.
+    /// Background fill of an added diff row.
     pub added_bg: Color32,
+    /// Background fill of a deleted diff row.
     pub removed_bg: Color32,
+    /// Fill of the line-number gutter on an added diff row.
     pub added_gutter: Color32,
+    /// Fill of the line-number gutter on a deleted diff row.
     pub removed_gutter: Color32,
     /// The top bars ([`crate::kit::surface::Deck`]). Standard: the flat `panel` chrome of
     /// the repository tab strip and the action bar (concept 1's two-tone chrome). Deeper: the
@@ -175,9 +201,13 @@ pub struct Surfaces {
 /// same hue, so a 16% wash over a pale ground reads as a clean colour rather than a muddy grey.
 #[derive(Debug, Clone, Copy)]
 pub struct Tones {
+    /// Base of an accent wash, independent of the accent text colour.
     pub accent: Color32,
+    /// Base of a success or addition wash.
     pub success: Color32,
+    /// Base of a warning wash.
     pub warning: Color32,
+    /// Base of an error or deletion wash.
     pub danger: Color32,
 }
 
@@ -193,7 +223,9 @@ pub struct Palette {
     pub dark: bool,
     /// Stricter contrast targets (high contrast): text 10:1, outlines and focus 4.5:1.
     pub strict: bool,
+    /// Surface colours and fills for flush panes and flat chrome.
     pub standard: Surfaces,
+    /// Surface colours and fills for floating panes and raised controls.
     pub deeper: Surfaces,
     /// Primary text: 7:1 on every surface, row state and diff background (10:1 at high contrast).
     pub text: Color32,
@@ -214,10 +246,13 @@ pub struct Palette {
     pub focus: Color32,
     /// Hue of the selection wash ([`Palette::selected`]).
     pub selection: Color32,
+    /// Opacity of the selection wash, from transparent 0 to opaque 255.
     pub selection_alpha: u8,
     /// Label on `primary*`: 4.5:1 on every end of every state, both styles.
     pub on_accent: Color32,
+    /// Text-grade positive status colour, for example a passed check.
     pub success: Color32,
+    /// Text-grade caution colour, for example a pending check or compatibility warning.
     pub warning: Color32,
     /// Text-grade danger: danger menu items, error text, deletions.
     pub danger: Color32,
@@ -233,19 +268,23 @@ pub struct Palette {
     /// `danger`, which also mean a passing or failing check; 4.5:1 on every ground, row state and
     /// diff row and gutter, and apart in lightness from each other, so the pair reads without hue.
     pub diff_added: Color32,
+    /// Ink of deletion marks and removed-line counts, distinct from added-line ink.
     pub diff_removed: Color32,
     /// Outlines that identify an input: text fields, checkbox and radio rims. 3:1 on every surface
     /// (4.5:1 at high contrast).
     pub control_border: Color32,
     /// Tooltip text and its second line.
     pub on_tooltip: Color32,
+    /// Secondary text on the tooltip surface.
     pub on_tooltip_dim: Color32,
     /// Base of the hover, strong-hover, pressed and zebra overlays.
     pub hover_ink: Color32,
     /// Shadow colours: `shadow` for neutral layers, `primary_shadow` and `danger_shadow` for the
     /// tinted contact shadows of light themes (black in dark themes).
     pub shadow: Color32,
+    /// Contact shadow below accent controls; black in dark themes.
     pub primary_shadow: Color32,
+    /// Contact shadow below destructive controls; black in dark themes.
     pub danger_shadow: Color32,
     /// Scrim behind dialogs, settings, palette and cheatsheet (premultiplied).
     pub scrim: Color32,
@@ -285,12 +324,19 @@ pub struct Fields {
 /// Syntax highlighting colours. Plain code uses `text`.
 #[derive(Debug, Clone, Copy)]
 pub struct Syntax {
+    /// Language keywords such as `if` and `return`.
     pub keyword: Color32,
+    /// String literals and quoted text.
     pub string: Color32,
+    /// Line or block comments.
     pub comment: Color32,
+    /// Numeric literals.
     pub number: Color32,
+    /// Function names.
     pub function: Color32,
+    /// Type names.
     pub type_: Color32,
+    /// Named constants.
     pub constant: Color32,
 }
 
@@ -1149,9 +1195,12 @@ static HIGH_CONTRAST: LazyLock<[Palette; 3]> = LazyLock::new(|| {
 /// A theme the user can pick.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum ThemeId {
+    /// Neutral blue-black with indigo accents; the default theme.
     #[default]
     Midnight,
+    /// White canvas and light-grey chrome with indigo accents.
     Daylight,
+    /// Navy-ink surfaces with a periwinkle accent and bright links.
     Observatory,
     /// The user's own colours on Midnight or Daylight ([`CustomTheme`], [`set_custom`]).
     Custom,
@@ -1252,14 +1301,18 @@ impl ThemeId {
 /// (concept 4, floating card panes, gradient controls and layered shadows).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum Style {
+    /// Flush panes and flat two-tone chrome.
     #[default]
     Standard,
+    /// Raised content panes and layered shadows.
     Deeper,
 }
 
 impl Style {
+    /// Available choices in settings display order.
     pub const ALL: [Self; 2] = [Self::Standard, Self::Deeper];
 
+    /// Display label for the corresponding settings control.
     pub fn label(self) -> &'static str {
         match self {
             Self::Standard => "Standard",
@@ -1278,14 +1331,18 @@ impl Style {
 /// Row heights, radii, toolbar layout and type size: Comfortable (concept 1) or Dense (concept 5).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum Density {
+    /// More room for row content, with the standard toolbar layout.
     #[default]
     Comfortable,
+    /// Tighter rows, smaller type, and denser toolbar controls.
     Dense,
 }
 
 impl Density {
+    /// Available choices in settings display order.
     pub const ALL: [Self; 2] = [Self::Comfortable, Self::Dense];
 
+    /// Display label for the corresponding settings control.
     pub fn label(self) -> &'static str {
         match self {
             Self::Comfortable => "Comfortable",
@@ -1316,8 +1373,10 @@ pub enum NodeShape {
 }
 
 impl NodeShape {
+    /// Available choices in settings display order.
     pub const ALL: [Self; 4] = [Self::Dot, Self::Ring, Self::Square, Self::Diamond];
 
+    /// Display label for the corresponding settings control.
     pub fn label(self) -> &'static str {
         match self {
             Self::Dot => "Dots",
@@ -1341,8 +1400,10 @@ pub enum Curve {
 }
 
 impl Curve {
+    /// Available choices in settings display order.
     pub const ALL: [Self; 3] = [Self::Smooth, Self::Rounded, Self::Angular];
 
+    /// Display label for the corresponding settings control.
     pub fn label(self) -> &'static str {
         match self {
             Self::Smooth => "Curves",
@@ -1356,10 +1417,13 @@ impl Curve {
 /// them changes ([`Appearance::resolve`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Appearance {
+    /// Resolved surface style for panes and controls.
     pub style: Style,
+    /// Resolved spacing and typography scale.
     pub density: Density,
     /// Blurred translucent floating layers.
     pub glass: bool,
+    /// Whether to skip transitions and settle springs immediately. Some operation feedback remains visible.
     pub reduce_motion: bool,
 }
 
@@ -1375,6 +1439,7 @@ pub enum GlassBlocked {
 }
 
 impl GlassBlocked {
+    /// Plain-language explanation for a disabled Translucent surfaces setting.
     pub fn reason(self) -> &'static str {
         match self {
             Self::Theme => "Not available with high contrast",
