@@ -14,6 +14,8 @@ the API. Applications pin a commit through their submodule pointer; each release
   `dialog_width_wide` and capped to the modal room.
 - `TreeRow::glyph_chevron`: a row with children and no icon draws its chevron in the icon
   column and its label in the label column, so folders and leaves at one level line up.
+- An empty state's primary action and secondary link can each be unavailable with their own
+  tooltip and accessible explanation.
 
 ### Changed
 
