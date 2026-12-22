@@ -566,9 +566,9 @@ pub fn deck_in(painter: &Painter, rect: Rect, p: &Palette, s: &Surfaces, style: 
     );
 }
 
-/// How deep a scroll fade reaches into a vertical scroll area, and how strongly it covers the
-/// content at the edge (spec 4.21: 12 pt at 85%).
+/// How far a fade reaches inside a vertical scroll area (12 points).
 pub const SCROLL_FADE: f32 = theme::MD;
+/// Opacity at the outer edge of a scroll fade.
 pub const SCROLL_FADE_ALPHA: f32 = 0.85;
 /// How wide a sideways scroll fade is (the tab strip): its items are wide, and a fade as narrow
 /// as the vertical one reads as a clipped label rather than "more this way".
@@ -577,9 +577,13 @@ pub const SIDE_FADE: f32 = theme::LG;
 /// The edge of a viewport a fade starts from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FadeEdge {
+    /// Fades inward from the top edge.
     Top,
+    /// Fades inward from the bottom edge.
     Bottom,
+    /// Fades inward from the left edge.
     Left,
+    /// Fades inward from the right edge.
     Right,
 }
 

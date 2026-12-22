@@ -48,9 +48,9 @@ const TOOLTIP_KEYCAP: f32 = 18.0;
 /// Pointer-opened popups grow from this scale and drop this far from the anchor edge.
 pub(crate) const POPUP_SCALE: f32 = 0.95;
 const POPUP_DROP: f32 = 4.0;
-/// Dialogs (and the settings screen, a dialog-sized shell) grow from this scale and exit towards
-/// the second.
+/// Starting scale for the entrance of a dialog or dialog-sized settings screen.
 pub const DIALOG_SCALE: f32 = 0.94;
+/// Scale a dialog shrinks towards while it fades out.
 pub const DIALOG_EXIT_SCALE: f32 = 0.97;
 /// Tooltips grow from this scale and rise this far.
 const TOOLTIP_SCALE: f32 = 0.96;
@@ -65,15 +65,20 @@ const PROGRESS: f32 = 2.0;
 /// What a floating surface is: decides its radius, fill and whether it may be glass.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Layer {
+    /// A floating list of commands.
     Menu,
+    /// Floating content attached to a control.
     Popover,
+    /// A modal card.
     Dialog,
+    /// A floating notification card.
     Toast,
     /// Never glass; the `tooltip` fill (dark in light themes) and a smaller radius.
     Tooltip,
 }
 
 impl Layer {
+    /// Corner radius for this kind of surface in the current theme.
     pub fn radius(self) -> CornerRadius {
         let m = theme::metrics();
         match self {
@@ -332,11 +337,14 @@ pub(crate) fn presence(ctx: &Context, id: Id) -> (f32, bool) {
 /// along the spring curve, which overshoots 1 a little).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Entrance {
+    /// Current opacity, from zero to one.
     pub fade: f32,
+    /// Progress from the initial transform to rest; can overshoot one.
     pub grow: f32,
 }
 
 impl Entrance {
+    /// Fully visible at its final size and position.
     pub const DONE: Self = Self {
         fade: 1.0,
         grow: 1.0,
@@ -433,9 +441,13 @@ pub fn transform_range(
 /// about `origin` and slides by `offset`; its fixed part (a scrim) only fades.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ExitMotion {
+    /// How long the exit lasts, in seconds.
     pub seconds: f32,
+    /// Final scale of the moving part, relative to its open size.
     pub scale: f32,
+    /// Point the moving part scales around.
     pub origin: Pos2,
+    /// How far the moving part shifts by the end of the exit.
     pub offset: Vec2,
     /// Vanish at once if the frame it closed in had a press, scroll or key (tooltips).
     pub instant_on_input: bool,
@@ -616,8 +628,10 @@ pub enum TooltipLevel {
 }
 
 impl TooltipLevel {
+    /// Tooltip visibility options in menu order.
     pub const ALL: [Self; 3] = [Self::Off, Self::Helpful, Self::All];
 
+    /// Label shown for this option in settings.
     pub fn label(self) -> &'static str {
         match self {
             Self::Off => "Off",
@@ -630,15 +644,20 @@ impl TooltipLevel {
 /// How long the pointer rests on a control before its tooltip shows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub enum TooltipDelay {
+    /// A short pause before showing the tooltip.
     Quick,
+    /// The standard tooltip delay.
     #[default]
     Normal,
+    /// A one-second hover delay.
     Slow,
 }
 
 impl TooltipDelay {
+    /// Tooltip delays in menu order.
     pub const ALL: [Self; 3] = [Self::Quick, Self::Normal, Self::Slow];
 
+    /// Label shown for this option in settings.
     pub fn label(self) -> &'static str {
         match self {
             Self::Quick => "Quick",
@@ -706,6 +725,7 @@ fn tooltip_shows(level: TooltipLevel, enabled: bool, extra: bool) -> bool {
 
 /// Kit tooltips on any response: `response.kit_tooltip("Fetch all remotes").shortcut("f").show()`.
 pub trait TooltipExt {
+    /// Starts a tooltip with the text used for its main line.
     fn kit_tooltip(self, text: impl Into<String>) -> Tooltip;
 }
 
@@ -811,6 +831,8 @@ impl Tooltip {
         self
     }
 
+    /// Shows the tooltip when its trigger is active, then returns the control response.
+    /// Respects the tooltip level unless [`Self::always`] is set.
     pub fn show(self) -> Response {
         let Self {
             response,
@@ -1023,6 +1045,7 @@ pub struct Popover<'a> {
 }
 
 impl<'a> Popover<'a> {
+    /// Uses the control and a stable salt to identify the popover across frames.
     pub fn new(id_salt: impl std::hash::Hash + std::fmt::Debug, anchor: &'a Response) -> Self {
         Self {
             id: anchor.id.with(("kit-popover", Id::new(id_salt))),
@@ -1053,6 +1076,7 @@ impl<'a> Popover<'a> {
         self
     }
 
+    /// Draws the content when open and returns the popup response and content result.
     pub fn show<R>(self, add: impl FnOnce(&mut Ui) -> R) -> Option<InnerResponse<R>> {
         let Popover {
             id,
@@ -1151,8 +1175,10 @@ pub(crate) fn popup_origin(rect: Rect, anchor: Rect) -> (Pos2, Vec2) {
 /// A dialog's width: confirmations or forms (spec 2.5), a document to read, or a wide list.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum DialogWidth {
+    /// A short question and its buttons.
     #[default]
     Confirm,
+    /// A form with room for its controls.
     Form,
     /// A document (the terms, the privacy policy): its text at the [`reading_measure`] inside
     /// the dialog's padding, never wider than the [`modal_room`].
@@ -1207,7 +1233,9 @@ pub enum DialogResult {
 /// Which control takes focus when a dialog opens.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum InitialFocus {
+    /// Focus the cancel button.
     Cancel,
+    /// Focus the confirming button.
     Confirm,
     /// The body requests focus itself (a form's first field).
     Body,
@@ -1312,6 +1340,7 @@ pub struct Dialog<'a> {
 }
 
 impl<'a> Dialog<'a> {
+    /// Creates a confirmation-width dialog. Keep the salt stable while the dialog is open.
     pub fn new(id_salt: impl std::hash::Hash + std::fmt::Debug) -> Self {
         Self {
             id: Id::new(("kit-dialog", Id::new(id_salt))),
@@ -1360,10 +1389,12 @@ impl<'a> Dialog<'a> {
         self.body = Some(Box::new(add));
         self
     }
+    /// Configures the standard footer buttons.
     pub fn footer(mut self, f: impl FnOnce(&mut Footer)) -> Self {
         f(&mut self.footer);
         self
     }
+    /// Selects the card width for its content.
     pub fn width(mut self, width: DialogWidth) -> Self {
         self.width = width;
         self
@@ -1373,6 +1404,7 @@ impl<'a> Dialog<'a> {
         self.closable = true;
         self
     }
+    /// Overrides the default focus when the dialog opens.
     pub fn initial_focus(mut self, focus: InitialFocus) -> Self {
         self.initial_focus = Some(focus);
         self

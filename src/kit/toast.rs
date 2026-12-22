@@ -22,6 +22,7 @@ use crate::theme;
 pub const COLUMN_GAP: f32 = theme::SM;
 /// Room under the title, and above the choice.
 pub const TITLE_GAP: f32 = 4.0;
+/// Gap in logical points before the toast's progress bar or actions.
 pub const ACTIONS_GAP: f32 = 10.0;
 /// Body line height, as a multiple of its size.
 pub const BODY_LEADING: f32 = 1.45;
@@ -76,8 +77,11 @@ pub struct ToastOutput {
 /// `decline` puts it off.
 #[derive(Debug, Clone, Copy)]
 pub struct Choice<'a> {
+    /// Label of the button that accepts the choice.
     pub confirm: &'a str,
+    /// Optional icon before the confirmation label.
     pub glyph: Option<&'a str>,
+    /// Label of the button that declines or defers the choice.
     pub decline: &'a str,
 }
 
@@ -155,6 +159,7 @@ impl<'a> ToastCard<'a> {
         self.show(ui)
     }
 
+    /// Draws the toast and reports its interactions to the caller.
     pub fn show(self, ui: &mut Ui) -> ToastOutput {
         let ctx = ui.ctx().clone();
         let p = theme::palette(&ctx);

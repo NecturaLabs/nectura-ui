@@ -5,9 +5,10 @@
 //! often (row hover, selection, focus, tab switches, palette filtering, scrolling to the selection)
 //! changes instantly. Pointer feedback, popovers, dialogs and toasts ease, and so do list rows the
 //! repository moves under the user (staging, fetching, switching branches), so the change reads.
-//! With reduced motion every duration here is zero and every spring lands on its target. The
-//! operating system's own setting is read by [`crate::host::Host::prefers_reduced_motion`] on a
-//! background thread ([`query_system`]).
+//! Reduced motion skips transitions and makes springs settle immediately. A busy spinner can
+//! still pulse in place, and a button can still show an operation’s outcome before its normal
+//! icon returns. [`query_system`] reads the operating system’s preference on a background thread
+//! through [`crate::host::Host::prefers_reduced_motion`].
 
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 
@@ -31,17 +32,20 @@ pub const BASE: f32 = 0.15;
 pub const SLOW: f32 = 0.22;
 /// Toast slide-in.
 pub const TOAST_IN: f32 = 0.28;
-/// Exits: a fade and a small reverse transform.
+/// Seconds for a popover’s exit fade and reverse transform.
 pub const EXIT_POPUP: f32 = 0.10;
+/// Seconds for a dialog’s exit fade and reverse transform.
 pub const EXIT_DIALOG: f32 = 0.12;
+/// Seconds for a toast’s exit fade and reverse transform.
 pub const EXIT_TOAST: f32 = 0.16;
-/// A tooltip's first delay, and the window after one closes in which the next shows at once.
+/// Seconds the pointer waits before the first tooltip opens.
 pub const TOOLTIP_DELAY: f32 = 0.45;
+/// Seconds after a tooltip closes during which the next opens without waiting.
 pub const TOOLTIP_SKIP: f32 = 0.30;
-/// Passive loading (skeleton rows, a field checking its value) appears only after this long and
-/// then stays at least `LOADING_MIN`. A button's own operation does not wait: its spinner starts
-/// at the click.
+/// Seconds before passive loading feedback appears. An operation’s own button spinner starts
+/// immediately instead.
 pub const LOADING_DELAY: f32 = 0.15;
+/// Minimum seconds for which passive loading feedback stays visible once shown.
 pub const LOADING_MIN: f32 = 0.40;
 /// The second of two toasts arriving together enters this much later.
 pub const TOAST_STAGGER: f32 = 0.09;
@@ -55,40 +59,50 @@ pub const SUBMENU_DELAY: f32 = 0.10;
 pub const TAB_CLOSE: f32 = 0.25;
 /// A determinate progress fill easing towards a larger value.
 pub const PROGRESS_FILL: f32 = 0.18;
-/// When the repository changes the rows of a list (a file staged, commits fetched, a branch
-/// switched): a row sliding from where it was to its new place, a new row fading in where it
-/// lands, and a row that left fading out where it was (`kit::anim::Flip`).
+/// Seconds for an existing row to slide to its new position.
 pub const ROW_MOVE: f32 = 0.2;
+/// Seconds for an inserted row to fade in at its destination.
 pub const ROW_IN: f32 = 0.18;
+/// Seconds for a removed row to fade out at its previous position.
 pub const ROW_OUT: f32 = 0.14;
-/// Seconds a tool shows how its operation ended before it fades; not scaled by reduced motion.
+/// Seconds the operation outcome remains visible before the normal icon returns. Not scaled
+/// by reduced motion.
 pub const OUTCOME_HOLD: f32 = 1.6;
-/// A failed operation's shake on its button: how long it lasts, how far it swings (points) and
-/// how many times.
+/// Seconds for a button to shake after its operation fails.
 pub const SHAKE: f32 = 0.32;
+/// Failure shake amplitude in logical points before the decay is applied.
 pub const SHAKE_REACH: f32 = 2.5;
+/// Number of full oscillations over the failure shake.
 pub const SHAKE_SWINGS: f32 = 3.0;
-/// Loops (they run while visible and stop with reduced motion): one indeterminate sweep, one sweep
-/// of the line under search inputs and its wait before the first, one spinner turn, one skeleton
-/// pulse, and the reduced-motion spinner's pulse.
+/// Seconds for one sweep across an indeterminate progress track.
 pub const INDETERMINATE_PERIOD: f32 = 1.35;
+/// Seconds for one sweep of the busy line underneath an input.
 pub const LINE_PERIOD: f32 = 1.5;
+/// Seconds before the busy input line starts sweeping.
 pub const LINE_DELAY: f32 = 1.0;
+/// Seconds for a spinner to complete one turn with full motion.
 pub const SPIN_PERIOD: f32 = 0.8;
+/// Seconds for one loading skeleton pulse.
 pub const SKELETON_PERIOD: f32 = 1.2;
+/// Seconds for one opacity pulse of a non-rotating reduced-motion spinner.
 pub const PULSE_PERIOD: f32 = 1.0;
 
 /// A CSS-style cubic Bézier timing curve from (0, 0) to (1, 1).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Bezier {
+    /// Time coordinate of the first control point, in `0..=1`.
     pub x1: f32,
+    /// Progress coordinate of the first control point; may overshoot the unit range.
     pub y1: f32,
+    /// Time coordinate of the second control point, in `0..=1`.
     pub x2: f32,
+    /// Progress coordinate of the second control point; may overshoot the unit range.
     pub y2: f32,
 }
 
 impl Bezier {
-    /// Progress at time `t` (0 to 1): Newton–Raphson on x, 8 iterations, then y.
+    /// Returns progress at normalized time `t`. Time is clamped to the unit interval; output
+    /// can leave that interval when the curve overshoots.
     pub fn at(self, t: f32) -> f32 {
         let t = t.clamp(0.0, 1.0);
         if t <= 0.0 || t >= 1.0 {
@@ -140,7 +154,9 @@ pub const SPRING_CURVE: Bezier = Bezier {
 /// A damped spring: natural frequency `omega` (rad/s) and damping ratio `zeta`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Spring {
+    /// Natural angular frequency, in radians per second.
     pub omega: f32,
+    /// Damping ratio: below one is underdamped, one is critically damped.
     pub zeta: f32,
 }
 
@@ -171,15 +187,17 @@ pub enum MotionPref {
     /// Follow the operating system's reduce-motion setting.
     #[default]
     System,
-    /// No movement: everything changes instantly.
+    /// Skip transitions and spinner rotation without hiding operation feedback.
     Reduced,
     /// Transitions, whatever the system says.
     Full,
 }
 
 impl MotionPref {
+    /// Choices in menu order, with the default first.
     pub const ALL: [Self; 3] = [Self::System, Self::Reduced, Self::Full];
 
+    /// The name shown in a preference picker.
     pub fn label(self) -> &'static str {
         match self {
             Self::System => "Match system",
@@ -188,7 +206,7 @@ impl MotionPref {
         }
     }
 
-    /// The preference for a `--motion` argument.
+    /// Parses `system`, `reduced`, or `full` without regard to ASCII case.
     pub fn from_name(name: &str) -> Option<Self> {
         match name.to_ascii_lowercase().as_str() {
             "system" => Some(Self::System),
@@ -253,7 +271,7 @@ pub fn system() -> Option<bool> {
 
 /// Asks the operating system for its reduce-motion setting on a background thread (the query can
 /// take seconds) and repaints when it answers, so the app re-applies the theme. One query at a
-/// time; until it answers, motion is not reduced.
+/// time; [`MotionPref::System`] uses full motion while the answer is unknown.
 pub fn query_system(ctx: &egui::Context) {
     if QUERYING.swap(true, Ordering::Relaxed) {
         return;
