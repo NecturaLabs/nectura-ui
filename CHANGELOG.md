@@ -28,6 +28,8 @@ the API. Applications pin a commit through their submodule pointer; each release
 - A `Callout` spans the width it is given, however short its text; it used to end where its
   wrapped text ended, short of the fields around it.
 - A `TextArea` shows its scroll bar only once its text is taller than its most rows.
+- Buttons, fields, cards, menus, tabs and seams stand out from the surface under them in every
+  theme and style: their rings and lines are at least 1.35:1 to 1.8:1 against it, by kind.
 
 ### Fixed
 
