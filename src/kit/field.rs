@@ -53,9 +53,9 @@ const FOCUS_LINE: f32 = 2.0;
 /// much more while hovered.
 const WELL_ALPHA: u8 = 16;
 const HOVER_ALPHA: u8 = 6;
-/// The resting edge outside high contrast: as quiet as the other controls' edges, just enough to
-/// trace the well on every surface. High contrast keeps the input-outline target.
-const QUIET_EDGE_MIN: f64 = 1.5;
+/// The resting edge outside high contrast: like the other controls' edges, clear enough that the
+/// well never fades into the surface under it. High contrast keeps the input-outline target.
+const QUIET_EDGE_MIN: f64 = 1.9;
 /// Text areas: the column guide shows once a line comes this close to it.
 const GUIDE_REACH: f32 = theme::XL;
 /// The summary counter turns `warning` past 50 characters and `danger` past 72.
