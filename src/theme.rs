@@ -209,6 +209,10 @@ pub struct Palette {
     pub accent: Color32,
     /// Links and remote-ref accents.
     pub accent2: Color32,
+    /// Violet foreground for informative states such as a completed merge.
+    pub information: Color32,
+    /// Cool foreground for unfinished drafts, distinct from uncoloured counts.
+    pub draft: Color32,
     /// Keyboard focus ring, focused field border, active underline-tab indicator, Deeper's
     /// focused-pane edge and table header seam.
     pub focus: Color32,
@@ -455,6 +459,8 @@ pub const MIDNIGHT: Palette = Palette {
     disabled_text: hex(0x8A8C94),
     accent: hex(0x9AA2FF),
     accent2: hex(0x7EC8F2),
+    information: hex(0xDBAEF5),
+    draft: hex(0x90DBE5),
     focus: hex(0x7C86FF),
     selection: hex(0x7C86FF),
     selection_alpha: 33,
@@ -662,6 +668,8 @@ pub const DAYLIGHT: Palette = Palette {
     disabled_text: hex(0x6A6B73),
     accent: hex(0x4651C0),
     accent2: hex(0x006790),
+    information: hex(0x711E89),
+    draft: hex(0x005964),
     focus: hex(0x5E6AD2),
     selection: hex(0x5E6AD2),
     selection_alpha: 26,
@@ -873,6 +881,8 @@ pub const OBSERVATORY: Palette = Palette {
     disabled_text: hex(0x8E94A0),
     accent: hex(0xA3ABFF),
     accent2: hex(0x90D9F2),
+    information: hex(0xE8BEF7),
+    draft: hex(0x9CE5E7),
     focus: hex(0x7F89FF),
     selection: hex(0x7F89FF),
     selection_alpha: 34,
@@ -1084,6 +1094,8 @@ pub const CONTRAST_REFERENCE: Palette = Palette {
     disabled_text: hex(0xA8AAB2),
     accent: hex(0xC7CDFF),
     accent2: hex(0x88D2FD),
+    information: hex(0xF0BAFF),
+    draft: hex(0xA5EDF0),
     focus: hex(0xC3CCFF),
     selection: hex(0xADB8FF),
     selection_alpha: 40,
@@ -1677,6 +1689,16 @@ impl Palette {
     /// The danger wash: the destructive dialog's glyph disc, danger banners and callouts.
     pub fn danger_tint(&self) -> Color32 {
         Self::tint(self.tones.danger, TONE_ALPHA)
+    }
+
+    /// A violet information wash for badges and callouts.
+    pub fn information_tint(&self) -> Color32 {
+        Self::tint(self.information, TONE_ALPHA)
+    }
+
+    /// A cool draft wash for badges and callouts.
+    pub fn draft_tint(&self) -> Color32 {
+        Self::tint(self.draft, TONE_ALPHA)
     }
 
     pub fn accent_tint(&self) -> Color32 {
@@ -3921,6 +3943,8 @@ mod tests {
                 }
                 for (on, bg) in plain.iter().chain(&selrows) {
                     gate.need("accent2", p.accent2, on, *bg, 4.5);
+                    gate.need("information", p.information, on, *bg, 4.5);
+                    gate.need("draft", p.draft, on, *bg, 4.5);
                     gate.need("success", p.success, on, *bg, 4.5);
                     gate.need("warning", p.warning, on, *bg, 4.5);
                     gate.need("danger", p.danger, on, *bg, 4.5);
@@ -4057,6 +4081,8 @@ mod tests {
                 }
                 for (name, c) in [
                     ("accent", p.accent),
+                    ("information", p.information),
+                    ("draft", p.draft),
                     ("success", p.success),
                     ("warning", p.warning),
                     ("danger", p.danger),
@@ -4219,7 +4245,14 @@ mod tests {
                 let s = p.surfaces(style);
                 let mut colours: Vec<Color32> = p.lanes.to_vec();
                 colours.extend([
-                    p.accent, p.accent2, p.success, p.warning, p.danger, p.text_dim,
+                    p.accent,
+                    p.accent2,
+                    p.information,
+                    p.draft,
+                    p.success,
+                    p.warning,
+                    p.danger,
+                    p.text_dim,
                 ]);
                 colours.extend([p.fields.label, p.fields.comments]);
                 for c in colours {
@@ -4248,6 +4281,45 @@ mod tests {
             }
         }
         assert!(failures.is_empty(), "{}", failures.join("\n"));
+    }
+
+    #[test]
+    fn draft_and_information_badges_have_unique_fills_and_readable_ink() {
+        use crate::kit::{Tone, chip::Badge};
+
+        for p in every_palette() {
+            for style in Style::ALL {
+                with_look(style, Density::Comfortable, || {
+                    let states = [
+                        Tone::Neutral,
+                        Tone::Accent,
+                        Tone::Success,
+                        Tone::Draft,
+                        Tone::Information,
+                        Tone::Danger,
+                    ];
+                    let paints = states.map(|tone| Badge::new(tone.label()).tone(tone).colors(p));
+                    for (i, (fill, ink)) in paints.iter().enumerate() {
+                        for (other, _) in &paints[..i] {
+                            assert_ne!(
+                                fill.top, other.top,
+                                "{} / {style:?} / strict {} duplicated a state fill",
+                                p.name, p.strict,
+                            );
+                        }
+                        for ground in p.component_surfaces(p.surfaces(style)) {
+                            assert!(
+                                contrast(*ink, over(fill.top, ground)) >= 4.5,
+                                "{} / {style:?} / strict {} unreadable {:?}",
+                                p.name,
+                                p.strict,
+                                states[i],
+                            );
+                        }
+                    }
+                });
+            }
+        }
     }
 
     /// What can sit behind a glass layer: the extremes and the primaries, each clamped by
@@ -4463,6 +4535,8 @@ mod tests {
                 let (text_min, ..) = targets(p);
                 for (name, wash, fg) in [
                     ("accent", p.accent_tint(), p.accent),
+                    ("information", p.information_tint(), p.information),
+                    ("draft", p.draft_tint(), p.draft),
                     ("success", p.success_tint(), p.success),
                     ("warning", p.warning_tint(), p.warning),
                     ("danger", p.danger_tint(), p.danger),
