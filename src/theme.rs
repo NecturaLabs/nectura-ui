@@ -136,11 +136,11 @@ pub struct Surfaces {
     pub on_tooltip_key: Color32,
     /// Switch thumb, on and off.
     pub knob: Fill,
-    /// Primary button, checked checkbox and radio, switch on, slider range, accent count badge.
+    /// Checked checkbox and radio, switch on, slider range, accent count badge and primary tint.
     pub primary: Fill,
     pub primary_hover: Fill,
     pub primary_pressed: Fill,
-    /// Danger button (confirmations and destructive primary actions) and its states.
+    /// Strong danger count badge. Destructive buttons use [`Palette::tonal`].
     pub danger_solid: Fill,
     pub danger_solid_hover: Fill,
     pub danger_solid_pressed: Fill,
@@ -642,14 +642,14 @@ pub const DAYLIGHT: Palette = Palette {
     selection_alpha: 26,
     on_accent: hex(0xFFFFFF),
     success: hex(0x006A4B),
-    warning: hex(0x805500),
+    warning: hex(0x924600),
     danger: hex(0xB2191F),
     danger_base: hex(0xD93D42),
     on_danger: hex(0xFFFFFF),
     tones: Tones {
         accent: hex(0x6E78E0),
         success: hex(0x23BA7D),
-        warning: hex(0xFFBA18),
+        warning: hex(0xFF9220),
         danger: hex(0xF05656),
     },
     diff_added: hex(0x016B3B),
@@ -1710,12 +1710,9 @@ impl Palette {
         self.strict.then_some(edge)
     }
 
-    /// A tonal control in colour `c` (the accent for a primary button, `danger` for a destructive
-    /// one), more of the colour on hover and press, and a label that reads at 4.5:1 on it. A dark
-    /// theme tints its raised control ground with the colour's own saturated fill under a nearly
-    /// white label; a light one tints white, because a tint of a grey ground is a dusty colour;
-    /// high contrast tints the ground with the text-grade colour, lightly, for the strongest label.
-    /// Returns fill, ring ([`Self::control_ring`]) and label.
+    /// A primary or destructive button. Dark themes keep the hue and lift the ground on
+    /// hover and press. Light themes tint white. High contrast tints the raised ground
+    /// lightly and adds a ring. The label reads at 4.5:1 in each state.
     pub fn tonal(&self, c: Color32, hover: f32, press: f32) -> (Fill, Option<Color32>, Color32) {
         let s = self.s();
         let vivid = self.dark && !self.strict;
@@ -1736,14 +1733,15 @@ impl Palette {
         } else {
             c
         };
-        let ground = if self.dark || self.strict {
-            s.raised
+        let fill = if vivid {
+            Fill::flat(crate::contrast::deepened(ink, t))
+        } else if self.strict {
+            Fill {
+                top: mix(s.raised.top, ink, t),
+                bottom: mix(s.raised.bottom, ink, t),
+            }
         } else {
-            Fill::flat(s.pane)
-        };
-        let fill = Fill {
-            top: mix(ground.top, ink, t),
-            bottom: mix(ground.bottom, ink, t),
+            Fill::flat(mix(s.pane, ink, t))
         };
         let ring = self.control_ring(mix(s.raised_edge, c, TONAL_RING));
         let c = if vivid {
@@ -1919,10 +1917,10 @@ pub fn over(fg: Color32, bg: Color32) -> Color32 {
     )
 }
 
-/// How much of its colour a tonal control's ground takes at rest, hovered and pressed, on dark
-/// and light themes and at high contrast ([`Palette::tonal`]), and the share in its ring and a ref
-/// pill's at high contrast.
-const TONAL_DARK: [f32; 3] = [0.46, 0.56, 0.64];
+/// A tonal control's ground at rest, hovered and pressed ([`Palette::tonal`]): on dark themes the
+/// `OKLab` lightness of its colour, on light ones and at high contrast the share of its colour. High
+/// contrast ref pills use the same shares.
+const TONAL_DARK: [f32; 3] = [0.42, 0.47, 0.51];
 const TONAL_LIGHT: [f32; 3] = [0.24, 0.32, 0.40];
 /// A ref pill's ground ([`Palette::pill`]), for a branch and for the checked-out one: on a dark
 /// theme the `OKLab` lightness of the lane's colour, on a light one its share over white.
@@ -3848,6 +3846,30 @@ mod tests {
             }
         }
         out
+    }
+
+    #[test]
+    fn tonal_buttons_keep_their_colour_and_readable_labels_through_a_press() {
+        for p in every_palette() {
+            for ink in [p.accent, p.danger] {
+                let mut last = 0.0;
+                for (hover, press) in [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0)] {
+                    let (fill, ring, label) = p.tonal(ink, hover, press);
+                    assert_eq!(ring.is_some(), p.strict);
+                    for ground in [fill.top, fill.bottom] {
+                        assert!(contrast(label, ground) >= 4.5, "{label:?} on {ground:?}");
+                    }
+                    if p.dark && !p.strict {
+                        let [lightness, a, b] = crate::contrast::oklab(fill.top);
+                        assert!(lightness > last);
+                        last = lightness;
+                        if p.name == MIDNIGHT.name || p.name == OBSERVATORY.name {
+                            assert!(a.hypot(b) >= 0.1, "{} {ink:?} on {fill:?}", p.name);
+                        }
+                    }
+                }
+            }
+        }
     }
 
     /// WCAG 2.2 for every pairing the views and the kit draw, in every theme and both styles
