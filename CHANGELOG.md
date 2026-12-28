@@ -22,6 +22,10 @@ the API. Applications pin a commit through their submodule pointer; each release
 
 - A `Banner` and a `Callout` are neutral, with their tone in the icon and the edge. A wide wash of
   amber read as brown on dark themes and beige on light ones.
+- On a light theme a coloured `Callout` stands on the pane's colour with a full-strength edge.
+- High contrast keeps the wash colours of the theme; only what is written on them is lifted.
+- A text field's counter stays `warning` however long the text is: it only advises.
+- Tall `Skeleton` rows stand for a title and thinner lines instead of one thick bar.
 - Badges, chips and pills take their fill from `Palette::wash`, so on a light theme they keep their
   colour instead of going beige or grey.
 - Midnight's `warning` is a brighter amber, lane 9 is silver instead of sand, and the request

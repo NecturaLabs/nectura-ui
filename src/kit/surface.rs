@@ -597,6 +597,8 @@ const NOTICE_EDGE_ALPHA: u8 = 110;
 fn notice_edge(tone: Tone, p: &Palette) -> Color32 {
     match tone {
         Tone::Neutral => p.s().border,
+        // A pale edge disappears on a light ground: there it is the tone's own colour, whole.
+        tone if !p.dark => p.wash(tone.color(p)),
         tone => Palette::tint(p.wash(tone.color(p)), NOTICE_EDGE_ALPHA),
     }
 }
@@ -823,7 +825,11 @@ impl Callout {
         let mut clicked = None;
         let response = egui::Frame::new()
             // Like the banner: neutral, with the tone in the edge and the icon.
-            .fill(p.hover_strong())
+            .fill(match self.tone {
+                // Grey inside a coloured edge reads as disabled on a light ground.
+                tone if tone != Tone::Neutral && !p.dark => p.s().pane,
+                _ => p.hover_strong(),
+            })
             .stroke(Stroke::new(1.0, notice_edge(self.tone, p)))
             .corner_radius(CornerRadius::same(m.radius))
             .inner_margin(CALLOUT_PAD)
