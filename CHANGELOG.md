@@ -10,6 +10,12 @@ the API. Applications pin a commit through their submodule pointer; each release
 
 ### Added
 
+- `Crossfade`: fades the window from its old look to its new one, for a change of theme.
+- `TreeRow::current`: the row that is the current one of its kind (the checked-out branch), in the
+  main text colour and semibold, apart from the selection.
+- `Palette::wash`: the base colour of a badge's, chip's or pill's fill.
+- `Dialog::icon_tone`: the tone of a dialog's icon where it is not destructive, so a question
+  asked because something may go wrong has an amber triangle rather than an accent one.
 - `DialogWidth::Wide`: a dialog width for lists whose rows have several columns, set by
   `dialog_width_wide` and capped to the modal room.
 - `TreeRow::glyph_chevron`: a row with children and no icon draws its chevron in the icon
@@ -17,6 +23,20 @@ the API. Applications pin a commit through their submodule pointer; each release
 
 ### Changed
 
+- A context menu outlines the row it acts on while it is open.
+- A dialog that follows another keeps the scrim up, and is never seen at another size than its own.
+- A `Banner`'s seam is the ordinary border; its tone is in the icon (high contrast has both).
+- A `Banner` and a `Callout` are neutral, with their tone in the icon and the edge. A wide wash of
+  amber read as brown on dark themes and beige on light ones.
+- On a light theme a coloured `Callout` stands on the pane's colour with a full-strength edge.
+- High contrast keeps the wash colours of the theme; only what is written on them is lifted.
+- A text field's counter stays `warning` however long the text is: it only advises.
+- Tall `Skeleton` rows stand for a title and thinner lines instead of one thick bar.
+- Badges, chips and pills take their fill from `Palette::wash`, so on a light theme they keep their
+  colour instead of going beige or grey.
+- Midnight's `warning` is a brighter amber, lane 9 is silver instead of sand, and the request
+  fields' `time` is steel blue instead of olive in every theme. Daylight's `number` is a cleaner
+  orange.
 - **Breaking:** `kit::glass::destroy` takes a `kit::glass::ExitContext`, made with
   `ExitContext::from_on_exit(gl)` from the context eframe passes to `App::on_exit`. Deleting the
   blur's OpenGL objects is sound only while that context is current, which safe Rust cannot check;

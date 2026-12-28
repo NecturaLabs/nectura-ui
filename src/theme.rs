@@ -460,14 +460,14 @@ pub const MIDNIGHT: Palette = Palette {
     selection_alpha: 33,
     on_accent: hex(0xFFFFFF),
     success: hex(0x4CC38A),
-    warning: hex(0xD9A54A),
+    warning: hex(0xF2B544),
     danger: hex(0xFF7D81),
     danger_base: hex(0xE5484D),
     on_danger: hex(0xFFFFFF),
     tones: Tones {
         accent: hex(0x7C86FF),
         success: hex(0x4CC38A),
-        warning: hex(0xD9A54A),
+        warning: hex(0xFFB224),
         danger: hex(0xE5484D),
     },
     diff_added: hex(0x34DE8A),
@@ -492,7 +492,7 @@ pub const MIDNIGHT: Palette = Palette {
         hex(0xCB81E4),
         hex(0x43C3C3),
         hex(0x9EBF5F),
-        hex(0xDDAA88),
+        hex(0xBCC2CE),
     ],
     syntax: Syntax {
         keyword: hex(0xADB8FF),
@@ -506,7 +506,7 @@ pub const MIDNIGHT: Palette = Palette {
     fields: Fields {
         number: hex(0xF2A26A),
         author: hex(0x5ECAD6),
-        time: hex(0xBDBA8E),
+        time: hex(0xB0C6EC),
         label: hex(0xF197C2),
         comments: hex(0xD1A1EF),
     },
@@ -674,7 +674,7 @@ pub const DAYLIGHT: Palette = Palette {
     tones: Tones {
         accent: hex(0x6E78E0),
         success: hex(0x23BA7D),
-        warning: hex(0xF8AC3D),
+        warning: hex(0xFFBA18),
         danger: hex(0xF05656),
     },
     diff_added: hex(0x016B3B),
@@ -699,7 +699,7 @@ pub const DAYLIGHT: Palette = Palette {
         hex(0x822E9E),
         hex(0x02888E),
         hex(0x648828),
-        hex(0x8A4F28),
+        hex(0x5B6270),
     ],
     syntax: Syntax {
         keyword: hex(0x4B50B0),
@@ -711,9 +711,9 @@ pub const DAYLIGHT: Palette = Palette {
         constant: hex(0xA22C5E),
     },
     fields: Fields {
-        number: hex(0x874300),
+        number: hex(0xA03A00),
         author: hex(0x02646D),
-        time: hex(0x5D5A31),
+        time: hex(0x375089),
         label: hex(0x873761),
         comments: hex(0x6E4188),
     },
@@ -885,7 +885,7 @@ pub const OBSERVATORY: Palette = Palette {
     tones: Tones {
         accent: hex(0x7F89FF),
         success: hex(0x4CC38A),
-        warning: hex(0xD9A54A),
+        warning: hex(0xFFB224),
         danger: hex(0xE5484D),
     },
     diff_added: hex(0x3FE0A2),
@@ -924,7 +924,7 @@ pub const OBSERVATORY: Palette = Palette {
     fields: Fields {
         number: hex(0xF6A56D),
         author: hex(0x61CDD9),
-        time: hex(0xC0BD91),
+        time: hex(0x9CC0F0),
         label: hex(0xF59AC5),
         comments: hex(0xD4A4F2),
     },
@@ -1135,7 +1135,7 @@ pub const CONTRAST_REFERENCE: Palette = Palette {
     fields: Fields {
         number: hex(0xFED4B9),
         author: hex(0x87F2FE),
-        time: hex(0xE3E1B3),
+        time: hex(0xCFE0FF),
         label: hex(0xFECEE4),
         comments: hex(0xEDD2FE),
     },
@@ -1665,7 +1665,7 @@ impl Palette {
         Self::tint(self.selection, self.selection_alpha)
     }
 
-    /// Status tints (16% of the theme's [`Tones`]): dialog glyph discs, banners, callouts.
+    /// Status tints (16% of the theme's [`Tones`]): dialog glyph discs.
     pub fn success_tint(&self) -> Color32 {
         Self::tint(self.tones.success, TONE_ALPHA)
     }
@@ -1674,13 +1674,30 @@ impl Palette {
         Self::tint(self.tones.warning, TONE_ALPHA)
     }
 
-    /// The danger wash: the destructive dialog's glyph disc, danger banners and callouts.
+    /// The danger wash: the destructive dialog's glyph disc.
     pub fn danger_tint(&self) -> Color32 {
         Self::tint(self.tones.danger, TONE_ALPHA)
     }
 
     pub fn accent_tint(&self) -> Color32 {
         Self::tint(self.tones.accent, TONE_ALPHA)
+    }
+
+    /// The colour behind a badge, a chip or a pill in the colour `c`, before its alpha. A status
+    /// colour has its [`Tones`] one. On a light theme every other is lifted: a colour dark enough
+    /// to read on white leaves a grey or beige wash there.
+    pub fn wash(&self, c: Color32) -> Color32 {
+        let status = [
+            (self.accent, self.tones.accent),
+            (self.success, self.tones.success),
+            (self.warning, self.tones.warning),
+            (self.danger, self.tones.danger),
+        ];
+        match status.into_iter().find(|(text, _)| *text == c) {
+            Some((_, wash)) => wash,
+            None if self.dark => c,
+            None => crate::contrast::lifted(c),
+        }
     }
 
     /// Highlight of a danger menu item (15% of `danger_base`).
@@ -1727,7 +1744,8 @@ impl Palette {
     /// surface, and otherwise `c` lifted that far ([`Palette::ink`]). Returns fill, ring and label.
     pub fn pill(&self, c: Color32, strong: bool) -> (Color32, Color32, Color32) {
         let s = self.s();
-        let fill = mix(s.badge, c, if strong { TONAL_PRESSED } else { TONAL_REST });
+        let share = if strong { TONAL_PRESSED } else { TONAL_REST };
+        let fill = mix(s.badge, self.wash(c), share);
         let ring = mix(s.badge, c, TONAL_RING);
         let white_reads = self
             .component_surfaces(s)
@@ -2347,6 +2365,11 @@ pub struct Material {
     pub bottom_line: u8,
     pub recess: u8,
     pub layers: &'static [ShadowLayer],
+}
+
+/// The tint that paints a picture in its own colours, at `opacity`.
+pub fn untinted(opacity: f32) -> Color32 {
+    Color32::WHITE.gamma_multiply(opacity)
 }
 
 /// The colour of a material's top highlight line: white at `alpha` (`Material::highlight`).
@@ -4228,6 +4251,8 @@ mod tests {
                         Palette::avatar_fill(c),
                         Palette::badge_fill(c),
                         Palette::change_fill(c),
+                        Palette::badge_fill(p.wash(c)),
+                        Palette::change_fill(p.wash(c)),
                     ];
                     if c == p.danger {
                         fills.extend([Palette::tint(c, 56), p.danger_badge_fill()]);
@@ -4431,6 +4456,65 @@ mod tests {
     fn delta_e(a: Color32, b: Color32) -> f64 {
         let (a, b) = (lab(a), lab(b));
         ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt()
+    }
+
+    /// On a light ground, a badge or a pill keeps the colour it stands for: its wash has the hue
+    /// it was made from, and more colour for the light it takes than one mixed from the
+    /// text-grade colour, which goes beige and grey.
+    #[test]
+    fn light_washes_keep_their_colour() {
+        const HUE_DRIFT: f32 = 0.35;
+        for p in every_palette().into_iter().filter(|p| !p.dark) {
+            let ground = p.surfaces(Style::Standard).pane;
+            let seen = |c: Color32| {
+                let [l, a, b] = crate::contrast::oklab(over(Palette::badge_fill(c), ground));
+                let [base, ..] = crate::contrast::oklab(ground);
+                (a.hypot(b) / (base - l), b.atan2(a))
+            };
+            let status = [p.accent, p.accent2, p.success, p.warning, p.danger];
+            for c in p.lanes.into_iter().chain(status) {
+                let [_, a, b] = crate::contrast::oklab(c);
+                // The neutral lane has no hue to speak of.
+                if a.hypot(b) < 0.05 {
+                    continue;
+                }
+                let (washed, hue) = seen(p.wash(c));
+                assert!(washed > seen(c).0, "{}: {c:?} went dull", p.name);
+                let turned = (hue - b.atan2(a)).rem_euclid(std::f32::consts::TAU);
+                let drift = turned.min(std::f32::consts::TAU - turned);
+                assert!(drift < HUE_DRIFT, "{}: {c:?} turned by {drift}", p.name);
+            }
+        }
+        let midnight = ThemeId::Midnight.palette();
+        assert_eq!(midnight.wash(midnight.lanes[0]), midnight.lanes[0]);
+    }
+
+    /// What a banner and a callout stand on keeps their text and their icon readable.
+    #[test]
+    fn notices_are_readable_on_their_grounds() {
+        let mut failures = Vec::new();
+        for p in every_palette() {
+            for style in Style::ALL {
+                let s = p.surfaces(style);
+                let mut gate = Gate::new(p, style);
+                let (text_min, ..) = targets(p);
+                for (on, bg) in grounds(s, Style::Standard) {
+                    for (name, ground) in [
+                        ("banner", s.elevated),
+                        ("callout", over(p.hover_strong(), bg)),
+                        ("light callout", s.pane),
+                    ] {
+                        let place = format!("{name} on {on}");
+                        gate.need("text", p.text, &place, ground, text_min);
+                        for tone in [p.accent, p.success, p.warning, p.danger] {
+                            gate.need("icon", tone, &place, ground, 3.0);
+                        }
+                    }
+                }
+                failures.extend(gate.failures);
+            }
+        }
+        assert!(failures.is_empty(), "{}", failures.join("\n"));
     }
 
     /// Two branches never draw in look-alike colours: every pair of a theme's lanes at least

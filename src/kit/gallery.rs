@@ -264,7 +264,7 @@ fn header(ui: &mut Ui, p: &Palette) {
         ("danger_badge", theme::over(p.danger_badge_fill(), s.pane)),
         (
             "change_fill",
-            theme::over(Palette::change_fill(p.success), s.pane),
+            theme::over(Palette::change_fill(p.wash(p.success)), s.pane),
         ),
     ];
     let surfaces: Vec<(&str, Fill)> = vec![
