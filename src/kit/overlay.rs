@@ -1424,7 +1424,7 @@ impl<'a> Dialog<'a> {
         self
     }
     /// The icon's tone where the dialog is not destructive: Warning for a question asked because
-    /// something may go wrong. Accent by default.
+    /// something may go wrong. Neutral by default.
     pub fn icon_tone(mut self, tone: Tone) -> Self {
         self.icon_tone = tone;
         self
@@ -2095,10 +2095,7 @@ pub(crate) fn gallery(ui: &mut Ui) {
                         .title("Delete branch feature/dark-mode?")
                         .icon(icon::WARNING)
                         .destructive()
-                        .description(
-                            "feature/dark-mode has 1 commit that is on no other branch. You can \
-                             restore it from the reflog for 90 days.",
-                        )
+                        .description("feature/dark-mode has 1 commit that is on no other branch.")
                         .footer(|f| {
                             f.cancel()
                                 .confirm("Delete branch")

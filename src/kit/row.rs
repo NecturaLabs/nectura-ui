@@ -56,7 +56,6 @@ impl RowKind {
         }
     }
 
-    /// Tables span the full width with square ends; lists are rounded.
     /// How far the hover and selection grounds stay clear of the row's ends: a table's rows span
     /// its pane, every other list is inset already.
     fn wash_inset(self) -> f32 {

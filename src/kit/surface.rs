@@ -2172,11 +2172,11 @@ mod tests {
                     (!disable_primary).then_some("Settings are loading"),
                 ),
             ] {
-                let unavailable = format!("{label}, unavailable");
-                let expected = if reason.is_some() {
-                    &unavailable
-                } else {
-                    label
+                // Only where the platform's adapter does not say it itself.
+                let unavailable = super::super::a11y::unavailable_name(label, role);
+                let expected = match &unavailable {
+                    Some(name) if reason.is_some() => name,
+                    _ => label,
                 };
                 let control = nodes
                     .iter()
