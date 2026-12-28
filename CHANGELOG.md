@@ -12,7 +12,8 @@ the API. Applications pin a commit through their submodule pointer; each release
 
 - `Palette::control_ring`, `kit::paint::control_rim`: a control's outline where the theme draws one.
 - `Popover::above` and `Menu::submenu_with_value`, which shows the current choice beside the caret.
-- `ToolButton::icon_only` and `SearchField::launcher`.
+- `DocTab::counts_hidden`, `SplitHandle::line_inset` and `Surfaces::pane_header_band`.
+- `ToolButton::icon_only`, `ToolButton::label_only`, `Badge::plain` and `SearchField::launcher`.
 - `Popover::gap`, `UnderlineTabs::seam`, `LinkButton::quiet` and `LinkButton::mono`.
 - `Roving::cancel_focus` and `surface::reveal_focus`.
 - `Palette::disabled_icon`, `Palette::danger_ground`, `theme::fuller` and `Metrics::tool_group_gap`.
@@ -31,6 +32,18 @@ the API. Applications pin a commit through their submodule pointer; each release
 
 ### Changed
 
+- Midnight and Daylight have a blue accent of their own and neutral greys, and selection is
+  neutral. `accent2` is the accent. Observatory keeps its palette.
+- Light text on dark themes is drawn at its real weight, not egui's thicker default.
+- The type scale has fewer steps: 15, 13, 12 and 11 points.
+- `Badge`, `CountBadge` and ref pills are small tags. `Palette::pill` gives a trace of the lane, and a
+  full ground only to the checked-out branch.
+- **Breaking:** `avatar::colors` takes only the palette: initials are neutral.
+- **Breaking:** `Segmented::strong_badges` is replaced by `Segmented::bare`: no track, plain counts, and
+  an icon only where the name is hidden.
+- A `Dialog`'s icon shows only when it warns or destroys.
+- A selected `Card` has a ring without a wash.
+- A `TreeRow` leaf without an icon keeps the icon's room.
 - Buttons, select triggers, keycaps, segmented tracks and active tabs are told apart by their fill;
   only high contrast outlines them. Their contact shadows and highlights are gone in Standard.
 - A `Segmented` option answers a press before it is chosen, and a disabled one still shows its value.

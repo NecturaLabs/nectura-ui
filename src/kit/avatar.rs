@@ -72,15 +72,6 @@ impl Person {
         self
     }
 
-    /// The identity the colour comes from.
-    fn identity(&self) -> &str {
-        if self.name.trim().is_empty() {
-            &self.email
-        } else {
-            &self.name
-        }
-    }
-
     /// The name spoken by screen readers and listed in tooltips.
     pub fn display_name(&self) -> &str {
         let name = self.name.trim();
@@ -102,14 +93,12 @@ pub fn initial(person: &Person) -> String {
     text::initials(source).chars().take(1).collect()
 }
 
-/// The fill and letter colours of an initials avatar: the person's colour at 24% over `pane`, and
-/// the colour moved 22% towards `text`, then far enough to read on that fill.
-pub fn colors(p: &Palette, person: &Person) -> (Color32, Color32) {
-    let c = text::person_color(p, person.identity());
-    let s = p.s();
-    let fill = theme::over(Palette::avatar_fill(c), s.pane);
-    let letter = p.ink(theme::mix(c, p.text, 0.22), Palette::avatar_fill(c));
-    (fill, letter)
+/// The fill and letter colours of an initials avatar: the neutral badge ground for everyone. A
+/// colour a person did not choose says nothing about them, and a column of coloured discs pulled the
+/// eye to the least important part of every row.
+pub fn colors(p: &Palette) -> (Color32, Color32) {
+    let fill = p.s().badge;
+    (fill, p.ink(p.text_dim, fill))
 }
 
 /// Paints an avatar of `diameter` centred on `center`. `ring` draws a 1.5 pt ring in the surface
@@ -142,7 +131,7 @@ pub fn paint(
         None => f32::from(u8::from(person.picture.is_some())),
     };
     if shown < 1.0 {
-        let (fill, letter) = colors(p, person);
+        let (fill, letter) = colors(p);
         painter.circle_filled(center, r, fill);
         painter.text(
             center,
@@ -518,22 +507,9 @@ mod tests {
     fn letters_read_on_their_fill_in_every_theme() {
         for id in theme::ThemeId::ALL {
             let p = id.palette();
-            for name in [
-                "Maya Chen",
-                "Priya Raman",
-                "Lucía Ortega",
-                "Jonas Weber",
-                "Sam",
-            ] {
-                let person = Person::new(name, "");
-                let (fill, letter) = colors(p, &person);
-                assert!(
-                    theme::contrast(letter, fill) >= 4.5,
-                    "{} {name}: {:.2}",
-                    p.name,
-                    theme::contrast(letter, fill)
-                );
-            }
+            let (fill, letter) = colors(p);
+            let ratio = theme::contrast(letter, fill);
+            assert!(ratio >= 4.5, "{}: {ratio:.2}", p.name);
         }
     }
 

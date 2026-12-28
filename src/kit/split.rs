@@ -63,6 +63,7 @@ pub struct SplitHandle<'a> {
     default_size: Option<f32>,
     label: String,
     seam: bool,
+    line_inset: f32,
     force: Option<ForceState>,
 }
 
@@ -93,6 +94,7 @@ impl<'a> SplitHandle<'a> {
             default_size: None,
             label: "Resize".to_owned(),
             seam: true,
+            line_inset: 0.0,
             force: None,
         }
     }
@@ -123,6 +125,12 @@ impl<'a> SplitHandle<'a> {
 
     /// Whether the 1 pt seam shows at rest (default on). Off where the panes are separated by
     /// something else, such as Deeper's gutter between two cards.
+    /// How much shorter the line is at each end than the handle, where the panes' corners are round.
+    pub fn line_inset(mut self, inset: f32) -> Self {
+        self.line_inset = inset;
+        self
+    }
+
     pub fn seam(mut self, seam: bool) -> Self {
         self.seam = seam;
         self
@@ -210,7 +218,8 @@ impl<'a> SplitHandle<'a> {
 
         let look = Look::of(&ctx, &response, id, self.force);
         if ui.is_rect_visible(rect) {
-            paint_seam(ui, self.axis, at, span, look, self.seam);
+            let line = Rangef::new(span.min + self.line_inset, span.max - self.line_inset);
+            paint_seam(ui, self.axis, at, line, look, self.seam);
         }
 
         let label = self.label;

@@ -1076,6 +1076,7 @@ pub struct ToolButton {
     disabled_reason: Option<String>,
     shortcut: Option<Shortcut>,
     icon_only: bool,
+    label_only: bool,
     min_width: f32,
     force: Option<ForceState>,
 }
@@ -1093,12 +1094,19 @@ impl ToolButton {
             disabled_reason: None,
             shortcut: None,
             icon_only: false,
+            label_only: false,
             min_width: 0.0,
             force: None,
         }
     }
     pub fn tooltip(mut self, text: impl Into<String>) -> Self {
         self.tooltip = Some(text.into());
+        self
+    }
+    /// Shows the label alone, for a tool whose name says it all; the spinner and the outcome of its
+    /// operation stand on the faded name. Ignored by an icon-only tool.
+    pub fn label_only(mut self, on: bool) -> Self {
+        self.label_only = on;
         self
     }
     /// Shows the icon alone: the label is its tooltip and its accessible name.
@@ -1164,19 +1172,27 @@ impl ToolButton {
         let caption =
             ui.painter()
                 .layout_no_wrap(self.label.clone(), caption_font, Color32::PLACEHOLDER);
+        // Its width stays while it works, so nothing beside it moves: the mark stands on the name.
+        let lone = self.label_only && !self.icon_only;
+        let marked = lone && !matches!(self.operation, Operation::Idle);
         let glyph = ui.painter().layout_no_wrap(
-            self.glyph.clone(),
+            if lone {
+                String::new()
+            } else {
+                self.glyph.clone()
+            },
             theme::icon_font(icon_size, self.toggled == Some(true) && enabled),
             Color32::PLACEHOLDER,
         );
+        let gap = if lone { 0.0 } else { gap };
         let badge = self.badge.as_ref().map(|b| {
             ui.painter().layout_no_wrap(
                 b.clone(),
-                FontId::new(11.5, FontFamily::Monospace),
+                FontId::new(m.chord_size, FontFamily::Monospace),
                 Color32::PLACEHOLDER,
             )
         });
-        let badge_w = badge.as_ref().map_or(0.0, |b| b.size().x + gap);
+        let badge_w = badge.as_ref().map_or(0.0, |b| b.size().x + m.tool_gap);
         let caption_w = if self.icon_only {
             0.0
         } else {
@@ -1257,7 +1273,11 @@ impl ToolButton {
                 &mut shapes,
                 mark(&ctx, response.id, self.operation),
                 Some(&glyph),
-                icon_pos + glyph.size() / 2.0,
+                if lone {
+                    caption_pos + caption.size() / 2.0
+                } else {
+                    icon_pos + glyph.size() / 2.0
+                },
                 icon_size,
                 icon_size * 0.36,
                 icon_color,
@@ -1265,14 +1285,16 @@ impl ToolButton {
             );
             if let Some(b) = &badge {
                 let at = pos2(
-                    x + glyph.size().x + caption_w + gap,
+                    x + glyph.size().x + caption_w + m.tool_gap,
                     rect.center().y - b.size().y / 2.0,
                 );
                 let badge_color = if enabled { p.accent } else { text_color };
                 shapes.push(Shape::galley(at, Arc::clone(b), badge_color));
             }
             if !self.icon_only {
-                shapes.push(Shape::galley(caption_pos, caption, text_color));
+                let faded = if marked { 0.3 } else { 1.0 };
+                let ink = text_color.gamma_multiply(faded);
+                shapes.insert(0, Shape::galley(caption_pos, caption, ink));
             }
             paint_scaled(&painter, shapes, rect.center(), scale);
         }

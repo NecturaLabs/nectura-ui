@@ -1,5 +1,5 @@
 //! The custom theme: Midnight, or Daylight for a light one, recoloured from a few choices. The
-//! accent hue and intensity recolour the theme's indigo family (accent, focus, selection, the
+//! accent hue and intensity recolour the theme's blue family (accent, focus, selection, the
 //! primary button and its tones); the tint gives every neutral (grounds, lines and text) a hue.
 //! Each colour keeps its relative luminance, so the base theme's contrast mostly holds as it is;
 //! a tint can round two near-black grounds closer, and a recoloured wash blends differently, so
@@ -16,8 +16,9 @@ use super::theme::{
     over,
 };
 
-/// Hue of the base themes' indigo family, in degrees: the default accent.
-pub const BASE_ACCENT_HUE: u16 = 275;
+/// Hue of the base themes' blue family, in degrees: the default accent. A theme saved while it was
+/// 275 asked for the indigo it showed, and still gets it.
+pub const BASE_ACCENT_HUE: u16 = 256;
 /// Chroma below which a colour counts as a neutral the tint recolours.
 const NEUTRAL: f32 = 0.04;
 /// How far from the base accent's hue a colour still belongs to its family, in degrees.
@@ -37,8 +38,8 @@ pub const HUES: [(u16, &str); 9] = [
     (95, "Yellow"),
     (150, "Green"),
     (205, "Teal"),
-    (250, "Blue"),
-    (BASE_ACCENT_HUE, "Indigo"),
+    (BASE_ACCENT_HUE, "Blue"),
+    (275, "Indigo"),
     (310, "Violet"),
     (350, "Pink"),
 ];

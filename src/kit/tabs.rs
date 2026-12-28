@@ -75,6 +75,8 @@ pub struct DocTab<'a> {
     tooltip: Option<String>,
     detail: Option<String>,
     ahead: usize,
+    /// The counts keep their room without being painted.
+    counts_hidden: bool,
     behind: usize,
     busy: bool,
 }
@@ -89,6 +91,7 @@ impl<'a> DocTab<'a> {
             tooltip: None,
             detail: None,
             ahead: 0,
+            counts_hidden: false,
             behind: 0,
             busy: false,
         }
@@ -109,6 +112,13 @@ impl<'a> DocTab<'a> {
     #[must_use]
     pub fn detail(mut self, text: impl Into<String>) -> Self {
         self.detail = Some(text.into());
+        self
+    }
+    /// Keeps the counts' room but does not paint them, for a tab whose counts already stand beside
+    /// it: no tab moves when another is chosen.
+    #[must_use]
+    pub fn counts_hidden(mut self, hidden: bool) -> Self {
+        self.counts_hidden = hidden;
         self
     }
     /// Commits to push and to pull; nothing shows when both are zero.
@@ -722,7 +732,7 @@ fn doc_tab(
         let g = painter.layout_job(name_job(tab.name, label_color, label_right - x));
         let label_w = g.size().x;
         painter.galley(pos2(x, cy - g.size().y / 2.0), g, label_color);
-        if let Some(g) = counts {
+        if let Some(g) = counts.filter(|_| !tab.counts_hidden) {
             painter.galley(pos2(x + label_w + GAP, cy - g.size().y / 2.0), g, p.accent);
         }
         if selected || hover > 0.0 {

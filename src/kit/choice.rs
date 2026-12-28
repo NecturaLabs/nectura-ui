@@ -82,7 +82,7 @@ pub struct Segmented<'a, T: PartialEq + Clone> {
     badges: Vec<(usize, usize)>,
     /// Segments that keep room for a two-digit count while they show none.
     badge_room: Vec<usize>,
-    strong_badges: bool,
+    bare: bool,
     label: String,
     equal: bool,
     compact: bool,
@@ -129,7 +129,7 @@ impl<'a, T: PartialEq + Clone> Segmented<'a, T> {
             content: c,
             badges: Vec::new(),
             badge_room: Vec::new(),
-            strong_badges: false,
+            bare: false,
             label: String::new(),
             equal: false,
             compact: false,
@@ -157,9 +157,10 @@ impl<'a, T: PartialEq + Clone> Segmented<'a, T> {
         self.badge_room.push(index);
         self
     }
-    /// Count badges on the `primary` fill (the view switcher's counts, spec 4.18 `strong`).
-    pub fn strong_badges(mut self, strong: bool) -> Self {
-        self.strong_badges = strong;
+    /// Places rather than values: no track behind them, only a quiet fill under the one shown, and
+    /// their counts as plain numbers.
+    pub fn bare(mut self, on: bool) -> Self {
+        self.bare = on;
         self
     }
     /// Only the chosen option shows its label; the others keep their icon (and count), with
@@ -254,19 +255,20 @@ impl<'a, T: PartialEq + Clone> Segmented<'a, T> {
             .iter()
             .enumerate()
             .map(|(i, (_, glyph, label))| {
-                let icon = glyph.map(|g| {
-                    ui.painter().layout_no_wrap(
-                        g.to_owned(),
-                        theme::icon_font(m.icon_md, chosen == Some(i)),
-                        Color32::PLACEHOLDER,
-                    )
-                });
                 // Compact: only the chosen option keeps its name.
                 let named = match self.content {
                     Content::IconOnly => false,
                     Content::IconAndText => !self.compact || chosen == Some(i),
                     Content::Text => true,
                 };
+                // A place that shows its name needs no picture of it.
+                let icon = glyph.filter(|_| !(self.bare && named)).map(|g| {
+                    ui.painter().layout_no_wrap(
+                        g.to_owned(),
+                        theme::icon_font(m.icon_md, chosen == Some(i)),
+                        Color32::PLACEHOLDER,
+                    )
+                });
                 let text = named.then(|| {
                     ui.painter().layout_no_wrap(
                         (*label).to_owned(),
@@ -276,7 +278,7 @@ impl<'a, T: PartialEq + Clone> Segmented<'a, T> {
                 });
                 let badge = self.badges.iter().find(|(at, _)| *at == i).map(|(_, n)| {
                     let b = Badge::new(count_text(*n)).mono();
-                    if self.strong_badges { b.strong() } else { b }
+                    if self.bare { b.plain() } else { b }
                 });
                 let parts = [
                     icon.as_ref().map(|g| g.size().x),
@@ -289,7 +291,9 @@ impl<'a, T: PartialEq + Clone> Segmented<'a, T> {
                 // The room the widest count ("99+") would take, when this segment keeps it free: the
                 // content stays centred in it.
                 let held = if self.badge_room.contains(&i) {
-                    let widest = Badge::new(count_text(100)).mono().measure(ui).x;
+                    let widest = Badge::new(count_text(100)).mono();
+                    let widest = if self.bare { widest.plain() } else { widest };
+                    let widest = widest.measure(ui).x;
                     let shown = badge.as_ref().map_or(0.0, |b| b.measure(ui).x);
                     (widest - shown).max(0.0)
                         + if badge.is_none() && n > 0 {
@@ -394,12 +398,14 @@ impl<'a, T: PartialEq + Clone> Segmented<'a, T> {
             let ink = painter.clone();
             let off_text = p.disabled_text;
             let radius = CornerRadius::same(m.radius);
-            paint::fill(
-                &painter,
-                track,
-                CornerRadius::same(m.radius.saturating_add(2)),
-                theme::Fill::flat(s.track),
-            );
+            if !self.bare {
+                paint::fill(
+                    &painter,
+                    track,
+                    CornerRadius::same(m.radius.saturating_add(2)),
+                    theme::Fill::flat(s.track),
+                );
+            }
             paint::control_rim(
                 &painter,
                 track,
@@ -417,7 +423,9 @@ impl<'a, T: PartialEq + Clone> Segmented<'a, T> {
                     rects.first().copied(),
                     force,
                 );
-                if enabled {
+                if enabled && self.bare && style == theme::Style::Standard {
+                    ink.rect_filled(thumb, radius, p.pressed());
+                } else if enabled {
                     paint::surface(
                         &ink,
                         thumb,
@@ -1090,7 +1098,7 @@ pub(crate) fn gallery(ui: &mut Ui) {
             ],
         )
         .badge(1, 12)
-        .strong_badges(true)
+        .bare(true)
         .compact(true)
         .option_shortcut(0, "1")
         .option_shortcut(1, "2")
