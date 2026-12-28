@@ -11,7 +11,7 @@ the API. Applications pin a commit through their submodule pointer; each release
 ### Added
 
 - `Palette::control_ring`, `kit::paint::control_rim`: a control's outline where the theme draws one.
-- `Palette::selected_place`: the neutral wash of the selected row in the chrome.
+- `Popover::above` and `Menu::submenu_with_value`, which shows the current choice beside the caret.
 - `ToolButton::icon_only` and `SearchField::launcher`.
 - `Crossfade`: fades the window from its old look to its new one, for a change of theme.
 - `TreeRow::current`: the row that is the current one of its kind (the checked-out branch), in the
@@ -28,6 +28,8 @@ the API. Applications pin a commit through their submodule pointer; each release
 
 - Buttons, select triggers, keycaps, segmented tracks and active tabs are told apart by their fill;
   only high contrast outlines them. Their contact shadows and highlights are gone in Standard.
+- A `Segmented` option answers a press before it is chosen, and a disabled one still shows its value.
+- A `Card` that is one button is told apart by its fill, without an outline.
 - Tonal buttons and ref pills are tinted with the saturated fill of their colour, not its pale text
   colour, which left them grey.
 - A button's shortcut reads at 4.5:1 instead of 40% of the label.
@@ -40,7 +42,7 @@ the API. Applications pin a commit through their submodule pointer; each release
 - A context menu outlines the row it acts on while it is open.
 - A dialog that follows another keeps the scrim up, and is never seen at another size than its own.
 - A `Banner`'s seam is the ordinary border; its tone is in the icon (high contrast has both).
-- A `Banner` and a `Callout` are neutral, with their tone in the icon and the edge. A wide wash of
+- A `Banner` and a `Callout` are neutral, with their tone in the icon; a danger callout is red. A wide wash of
   amber read as brown on dark themes and beige on light ones.
 - High contrast keeps the wash colours of the theme; only what is written on them is lifted.
 - A text field's counter stays `warning` however long the text is: it only advises.
