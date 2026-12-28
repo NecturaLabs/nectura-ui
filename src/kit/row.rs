@@ -72,7 +72,7 @@ impl RowKind {
 }
 
 /// The opaque colour of a row's background: its ground with the zebra, selection, hover and
-/// press overlays on top. The graph paints node rings and avatar rings in it.
+/// press overlays on top. The graph paints hollow nodes and avatar rings in it.
 #[expect(
     clippy::fn_params_excessive_bools,
     reason = "zebra, selection, hover and press are independent overlays"

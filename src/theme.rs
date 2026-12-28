@@ -293,7 +293,7 @@ pub const MIDNIGHT: Palette = Palette {
         elevated: hex(0x1B1C20),
         overlay: hex(0x1B1C20),
         field: hex(0x111214),
-        track: hex(0x1B1C20),
+        track: hex(0x232429),
         switch_off: hex(0x30323A),
         badge: hex(0x2B2D33),
         border: hex(0x303338),
@@ -307,7 +307,7 @@ pub const MIDNIGHT: Palette = Palette {
         raised: Fill::flat(hex(0x26282E)),
         raised_hover: Fill::flat(hex(0x2F3239)),
         raised_pressed: Fill::flat(hex(0x202227)),
-        thumb: Fill::flat(hex(0x2C2E35)),
+        thumb: Fill::flat(hex(0x383A42)),
         keycap: Fill::flat(hex(0x2F3138)),
         tab: Fill::flat(hex(0x26282E)),
         tooltip: Fill::flat(hex(0x2A2C32)),
@@ -331,7 +331,7 @@ pub const MIDNIGHT: Palette = Palette {
         pane_header: hex(0x0F1012),
         pane_header_seam: hex(0x303338),
         knob_edge: None,
-        disabled_fill: hex(0x1B1D21),
+        disabled_fill: hex(0x232429),
         disabled_edge: hex(0x34373C),
     },
     deeper: Surfaces {
@@ -424,7 +424,7 @@ pub const MIDNIGHT: Palette = Palette {
         pane_header: hex(0x191A1D),
         pane_header_seam: hex(0x323556),
         knob_edge: None,
-        disabled_fill: hex(0x1A1B1F),
+        disabled_fill: hex(0x25262C),
         disabled_edge: hex(0x34363D),
     },
     text: hex(0xECECEF),
@@ -507,12 +507,12 @@ pub const DAYLIGHT: Palette = Palette {
         track_edge: hex(0xC6C5CA),
         pane_edge: None,
         keycap_edge: hex(0xCDCED5),
-        raised: Fill::flat(hex(0xE9E9EE)),
+        raised: Fill::flat(hex(0xE7E7EC)),
         raised_hover: Fill::flat(hex(0xDFDFE6)),
         raised_pressed: Fill::flat(hex(0xD6D6DE)),
         thumb: Fill::flat(hex(0xFFFFFF)),
         keycap: Fill::flat(hex(0xE4E4EA)),
-        tab: Fill::flat(hex(0xE7E7EC)),
+        tab: Fill::flat(hex(0xFFFFFF)),
         tooltip: Fill::flat(hex(0x18181B)),
         tooltip_key: hex(0x2E2E33),
         tooltip_key_edge: hex(0x3C3C42),
@@ -534,7 +534,7 @@ pub const DAYLIGHT: Palette = Palette {
         pane_header: hex(0xFFFFFF),
         pane_header_seam: hex(0xD1D1D5),
         knob_edge: Some(hex(0x94949A)),
-        disabled_fill: hex(0xF0F0F2),
+        disabled_fill: hex(0xEAEAED),
         disabled_edge: hex(0xCCCBD0),
     },
     deeper: Surfaces {
@@ -624,7 +624,7 @@ pub const DAYLIGHT: Palette = Palette {
         pane_header: hex(0xFAFAFA),
         pane_header_seam: hex(0xCED1EE),
         knob_edge: Some(hex(0x898C92)),
-        disabled_fill: hex(0xF1F2F4),
+        disabled_fill: hex(0xE2E4E9),
         disabled_edge: hex(0xC2C4C9),
     },
     text: hex(0x18181B),
@@ -697,7 +697,7 @@ pub const OBSERVATORY: Palette = Palette {
         elevated: hex(0x161D2B),
         overlay: hex(0x181E2D),
         field: hex(0x0E131E),
-        track: hex(0x161D2B),
+        track: hex(0x202839),
         switch_off: hex(0x2A3346),
         badge: hex(0x232B3E),
         border: hex(0x2C3345),
@@ -711,7 +711,7 @@ pub const OBSERVATORY: Palette = Palette {
         raised: Fill::flat(hex(0x212A3B)),
         raised_hover: Fill::flat(hex(0x2A3449)),
         raised_pressed: Fill::flat(hex(0x1B2331)),
-        thumb: Fill::flat(hex(0x283247)),
+        thumb: Fill::flat(hex(0x35415B)),
         keycap: Fill::flat(hex(0x283145)),
         tab: Fill::flat(hex(0x222B3D)),
         tooltip: Fill::flat(hex(0x232B3E)),
@@ -735,7 +735,7 @@ pub const OBSERVATORY: Palette = Palette {
         pane_header: hex(0x0B0F19),
         pane_header_seam: hex(0x2C3345),
         knob_edge: None,
-        disabled_fill: hex(0x151C2A),
+        disabled_fill: hex(0x202839),
         disabled_edge: hex(0x2F3749),
     },
     deeper: Surfaces {
@@ -745,7 +745,7 @@ pub const OBSERVATORY: Palette = Palette {
         elevated: hex(0x1A2131),
         overlay: hex(0x1B2233),
         field: hex(0x0D111C),
-        track: hex(0x030612),
+        track: hex(0x262F44),
         switch_off: hex(0x2A3346),
         badge: hex(0x232B3E),
         border: hex(0x2B3344),
@@ -758,7 +758,7 @@ pub const OBSERVATORY: Palette = Palette {
         keycap_edge: hex(0x02040E),
         raised: Fill {
             top: hex(0x242D40),
-            bottom: hex(0x202839),
+            bottom: hex(0x232B3E),
         },
         raised_hover: Fill {
             top: hex(0x323D55),
@@ -828,7 +828,7 @@ pub const OBSERVATORY: Palette = Palette {
         pane_header: hex(0x1C2234),
         pane_header_seam: hex(0x454C8A),
         knob_edge: None,
-        disabled_fill: hex(0x171D2C),
+        disabled_fill: hex(0x232C3F),
         disabled_edge: hex(0x2E3749),
     },
     text: hex(0xEAEDF2),
@@ -1615,14 +1615,17 @@ impl Palette {
         Self::tint(self.selection, self.selection_alpha)
     }
 
-    /// Fill of the selected row in the chrome beside the content (the sidebar): where you are, in
-    /// neutral, so the accent wash marks one selection in the window. High contrast keeps
-    /// [`Self::selected`].
+    /// Fill of the selected row in the chrome beside the content (the sidebar): where you are, a
+    /// step quieter than the selection in the content, so one selection leads in the window. High
+    /// contrast keeps [`Self::selected`].
     pub fn selected_place(&self) -> Color32 {
         if self.strict {
             self.selected()
         } else {
-            self.overlay_alpha(24, 22)
+            Self::tint(
+                self.selection,
+                crate::saturate_u8(f32::from(self.selection_alpha) * 0.6),
+            )
         }
     }
 
@@ -2467,7 +2470,8 @@ pub fn material(style: Style, dark: bool, level: Elevation) -> &'static Material
             0,
             &[tinted(1, 2, 0, 56, T::Black), tinted(2, 6, 0, 20, T::Black)],
         ),
-        NONE,
+        // White on light chrome: a soft lift, not an outline, sets the active tab apart.
+        mat(0, &[layer(1, 2, 0, 26), layer(0, 0, 1, 13)]),
         NONE,
         NONE,
         mat(0, &[layer(14, 36, -10, 64), layer(2, 6, 0, 20)]),
@@ -3883,6 +3887,15 @@ mod tests {
                         over(p.hover(), over(sel, *bg)),
                     )
                 }));
+                // The sidebar's selected row, at rest and hovered.
+                let place = over(p.selected_place(), s.panel);
+                selrows.extend([
+                    ("selected place".to_owned(), place),
+                    (
+                        "hovered selected place".to_owned(),
+                        over(p.hover_strong(), place),
+                    ),
+                ]);
                 let warning_tint = over(p.warning_tint(), s.pane);
                 let diff = [
                     ("added_bg".to_owned(), s.added_bg),
@@ -5299,11 +5312,12 @@ mod tests {
     /// contrast by its ring.
     #[test]
     fn components_stand_apart_from_their_grounds() {
+        let mut failures = Vec::new();
         for p in every_palette() {
             for style in [Style::Standard, Style::Deeper] {
                 let s = p.surfaces(style);
                 let controls = if p.strict {
-                    [
+                    vec![
                         ("secondary button", s.raised_edge, 1.8),
                         ("active tab", s.tab_edge, 1.5),
                         ("segmented track", s.track_edge, 1.5),
@@ -5317,16 +5331,20 @@ mod tests {
                             .min_by(|a, b| contrast(*a, s.pane).total_cmp(&contrast(*b, s.pane)))
                             .unwrap_or(f.top)
                     };
-                    [
+                    vec![
                         ("secondary button", faintest(s.raised), 1.12),
                         ("hovered button", faintest(s.raised_hover), 1.2),
                         ("keycap", faintest(s.keycap), 1.15),
                         ("badge", s.badge, 1.08),
+                        ("segmented track", s.track, 1.05),
+                        ("disabled button", s.disabled_fill, 1.08),
                     ]
                 };
-                // The tab strip is chrome: its active tab only ever lies there.
+                // The tab strip is chrome: its active tab only ever lies there, apart by its fill or its lift.
                 assert!(
-                    p.strict || contrast(s.tab.top, s.panel) >= 1.07,
+                    p.strict
+                        || contrast(s.tab.top, s.panel) >= 1.07
+                        || !p.material(style, Elevation::Tab).layers.is_empty(),
                     "{} {style:?}: active tab",
                     p.name
                 );
@@ -5335,16 +5353,25 @@ mod tests {
                     ("floating layer", s.overlay_edge, 1.65),
                     ("seam", s.border, 1.35),
                 ]) {
-                    for ground in [s.pane, s.panel] {
+                    // A seam in a layer lies on its own fill, at the lines' lower floor.
+                    // A track lies on the action bar's card, never on Deeper's gutter.
+                    let grounds = match what {
+                        "seam" | "card" | "floating layer" => vec![s.pane, s.panel],
+                        "segmented track" => vec![s.pane, s.deck.top, s.overlay],
+                        _ => vec![s.pane, s.panel, s.overlay],
+                    };
+                    for ground in grounds {
                         let ratio = contrast(color, ground);
-                        assert!(
-                            ratio >= least,
-                            "{} {style:?}: {what} is {ratio:.2}:1, wanted {least}",
-                            p.name
-                        );
+                        if ratio < least {
+                            failures.push(format!(
+                                "{} {style:?}: {what} is {ratio:.2}:1, wanted {least}",
+                                p.name
+                            ));
+                        }
                     }
                 }
             }
         }
+        assert!(failures.is_empty(), "{}", failures.join("\n"));
     }
 }

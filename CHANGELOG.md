@@ -37,18 +37,11 @@ the API. Applications pin a commit through their submodule pointer; each release
 - The two top bars are one surface with no seam between them.
 - `Palette::tonal` and `Palette::pill` return their ring as an `Option`.
 
-### Removed
-
-- `Palette::fields` and `Fields`: plain metadata takes the text colours.
-- `Metrics::graph_ring`; `graph_head_halo` and its alpha are now `graph_head_ring` and
-  `graph_head_gap`.
-
 - A context menu outlines the row it acts on while it is open.
 - A dialog that follows another keeps the scrim up, and is never seen at another size than its own.
 - A `Banner`'s seam is the ordinary border; its tone is in the icon (high contrast has both).
 - A `Banner` and a `Callout` are neutral, with their tone in the icon and the edge. A wide wash of
   amber read as brown on dark themes and beige on light ones.
-- On a light theme a coloured `Callout` stands on the pane's colour with a full-strength edge.
 - High contrast keeps the wash colours of the theme; only what is written on them is lifted.
 - A text field's counter stays `warning` however long the text is: it only advises.
 - Tall `Skeleton` rows stand for a title and thinner lines instead of one thick bar.
@@ -70,6 +63,12 @@ the API. Applications pin a commit through their submodule pointer; each release
 - A `TextArea` shows its scroll bar only once its text is taller than its most rows.
 - Buttons, fields, cards, menus, tabs and seams stand out from the surface under them in every
   theme and style: their rings and lines are at least 1.35:1 to 1.8:1 against it, by kind.
+
+### Removed
+
+- `Palette::fields` and `Fields`: plain metadata takes the text colours.
+- `Metrics::graph_ring`; `graph_head_halo` and its alpha are now `graph_head_ring` and
+  `graph_head_gap`.
 
 ### Fixed
 

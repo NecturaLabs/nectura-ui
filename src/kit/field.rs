@@ -670,7 +670,7 @@ impl<'t> Core<'t> {
         let fill = if !enabled {
             Some(s.disabled_fill)
         } else if self.launcher {
-            Some(s.raised.top.lerp_to_gamma(s.raised_hover.top, hover_t))
+            Some(s.track.lerp_to_gamma(s.raised.top, hover_t))
         } else if self.read_only {
             None
         } else {

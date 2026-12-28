@@ -247,7 +247,7 @@ impl Deck {
 
 // --------------------------------------------------------------------------------------- Card
 
-/// A framed group: welcome action cards, settings theme cards, conflict cards. Standard: `panel`
+/// A framed group: settings theme cards, conflict cards. Standard: `panel`
 /// with a 1 pt `border` ring and no shadow. Deeper: `pane` with the `pane_edge` ring and the pane
 /// shadow. An interactive card hovers (`hover` over its fill, `edge` ring), selects (`focus` ring
 /// 1.5 pt and the accent wash) and shows the outside focus ring; it never lifts. An interactive
