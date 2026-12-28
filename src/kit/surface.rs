@@ -1009,7 +1009,6 @@ impl EmptyState {
     pub fn filtered(title: impl Into<String>) -> Self {
         Self::new(title)
             .icon(icon::FUNNEL_X)
-            .body("Nothing matches the current filters.")
             .action("Clear filters")
     }
 
@@ -1079,10 +1078,32 @@ impl EmptyState {
 
     /// Fills the available space; the value is the button clicked, if any.
     pub fn show(self, ui: &mut Ui) -> KitResponse<Option<EmptyAction>> {
+        let outer = ui.available_rect_before_wrap();
+        // In a short pane, give the message and its actions priority over the illustration.
+        // Extra lines or a second action must still be reachable.
+        if outer.height() < 260.0 {
+            return egui::ScrollArea::vertical()
+                .id_salt(("empty-scroll", self.id_salt))
+                .min_scrolled_height(0.0)
+                .auto_shrink([false, false])
+                .show(ui, |ui| {
+                    let area = Rect::from_min_size(
+                        ui.cursor().min,
+                        vec2(ui.available_width(), outer.height()),
+                    );
+                    let result = self.content(ui, area, outer.height() < 160.0);
+                    reveal_focus(ui);
+                    result
+                })
+                .inner;
+        }
+        self.content(ui, outer, false)
+    }
+
+    fn content(self, ui: &mut Ui, outer: Rect, short: bool) -> KitResponse<Option<EmptyAction>> {
         let ctx = ui.ctx().clone();
         let p = theme::palette(&ctx);
         let m = theme::metrics();
-        let outer = ui.available_rect_before_wrap();
         let id = ui.id().with(self.id_salt);
         let key = id.with("kit-empty-height");
         let width = outer.width().min(MAX_WIDTH);
@@ -1099,19 +1120,21 @@ impl EmptyState {
                 .layout(Layout::top_down(Align::Center)),
         );
         let mut clicked = None;
-        child.spacing_mut().item_spacing.y = theme::SM;
-        let compact = self.compact || outer.height() < 260.0;
-        match (self.art, compact) {
-            (Some(a), false) => {
-                art::show(&mut child, a, vec2(128.0, 96.0));
-            }
-            _ => {
-                if let Some(g) = &self.icon {
-                    child.label(egui::RichText::new(g).size(m.icon_hero).color(p.text_faint));
+        child.spacing_mut().item_spacing.y = if short { theme::XS } else { theme::SM };
+        if !short {
+            let compact = self.compact || outer.height() < 260.0;
+            match (self.art, compact) {
+                (Some(a), false) => {
+                    art::show(&mut child, a, vec2(128.0, 96.0));
+                }
+                _ => {
+                    if let Some(g) = &self.icon {
+                        child.label(egui::RichText::new(g).size(m.icon_hero).color(p.text_faint));
+                    }
                 }
             }
+            child.add_space(theme::XS);
         }
-        child.add_space(theme::XS);
         child.label(
             egui::RichText::new(&self.title)
                 .font(theme::heading(m.subtitle_size))
@@ -1128,7 +1151,7 @@ impl EmptyState {
             job.halign = Align::Center;
             child.add(egui::Label::new(job));
         }
-        if self.action.is_some() || self.link.is_some() {
+        if !short && (self.action.is_some() || self.link.is_some()) {
             child.add_space(theme::XS);
         }
         if let Some(a) = &self.action {
@@ -1167,7 +1190,10 @@ impl EmptyState {
             ctx.data_mut(|d| d.insert_temp(key, used));
             ctx.request_discard("empty state measured");
         }
-        let response = ui.allocate_rect(outer, Sense::hover());
+        let response = ui.allocate_rect(
+            outer.with_max_y(outer.bottom().max(child.min_rect().bottom())),
+            Sense::hover(),
+        );
         let spoken = match &self.body {
             Some(b) => format!("{}. {b}", self.title),
             None => self.title.clone(),
@@ -1177,6 +1203,21 @@ impl EmptyState {
             response,
             value: clicked,
         }
+    }
+}
+
+/// At the end of a scrolled pane, reveal a newly focused control and its focus ring.
+/// Moving the scroll bar afterwards must not snap it back to the same control.
+pub fn reveal_focus(ui: &Ui) {
+    if let Some(response) = ui
+        .memory(egui::Memory::focused)
+        .and_then(|id| ui.ctx().read_response(id))
+        && response.gained_focus()
+        && response.layer_id == ui.layer_id()
+        && ui.min_rect().contains(response.rect.center())
+        && !ui.clip_rect().contains_rect(response.rect)
+    {
+        ui.scroll_to_rect(response.rect.expand(theme::SM), None);
     }
 }
 
@@ -1955,6 +1996,28 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn an_empty_list_keeps_clear_filters_in_view_at_double_zoom() {
+        let ctx = ctx();
+        let mut button = None;
+        let input = egui::RawInput {
+            screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(450.0, 76.0))),
+            ..Default::default()
+        };
+        ctx.enable_accesskit();
+        let mut out = ctx.run_ui(input, |ui| {
+            EmptyState::filtered("No pull requests match these filters").show(ui);
+        });
+        out.textures_delta.clear();
+        for (_, node) in out.platform_output.accesskit_update.unwrap().nodes {
+            if node.label() == Some("Clear filters") {
+                button = node.bounds();
+            }
+        }
+        let bounds = button.unwrap();
+        assert!(bounds.y0 >= 0.0 && bounds.y1 <= 76.0, "{bounds:?}");
     }
 
     #[test]

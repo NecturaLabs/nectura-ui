@@ -1793,6 +1793,11 @@ impl Roving {
         ctx.data_mut(|d| d.get_temp_mut_or_default::<RovingState>(self.id).moved)
     }
 
+    /// Cancel a queued transfer when a click leaves the list for another pane.
+    pub fn cancel_focus(&self, ctx: &egui::Context) {
+        ctx.data_mut(|d| d.get_temp_mut_or_default::<RovingState>(self.id).pending = None);
+    }
+
     /// Moves focus to row `index` when it is next shown (a tree row's parent or first child).
     pub fn focus(&self, ctx: &egui::Context, index: usize) {
         let index = index.min(self.len.saturating_sub(1));
