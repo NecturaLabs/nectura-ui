@@ -266,6 +266,16 @@ impl<'a> ToastCard<'a> {
         let rect = response.rect;
         out.clicked = self.clickable && response.clicked();
         out.focused |= response.has_focus();
+        if response.has_focus() && super::focus_visible(&ctx) {
+            let radius = Layer::Toast.radius();
+            super::paint::focus_ring(
+                ui.painter(),
+                rect,
+                radius,
+                p.focus,
+                egui::Color32::TRANSPARENT,
+            );
+        }
         let origin = rect.right_center();
         overlay::transform_since(
             &ctx,
@@ -387,6 +397,28 @@ mod tests {
         assert!(room(&DENSE).y < room(&COMFORTABLE).y);
         assert_eq!(DEEPER_DENSE.toast_pad, DENSE.toast_pad);
         assert_eq!(DEEPER_COMFORTABLE.toast_pad, COMFORTABLE.toast_pad);
+    }
+
+    /// A card that a key can activate shows when it has focus, as any other control.
+    #[test]
+    fn a_focused_card_is_ringed() {
+        let ctx = context();
+        let focus = theme::palette(&ctx).focus;
+        let ringed = |out: &egui::FullOutput| {
+            out.shapes.iter().any(|c| {
+                matches!(&c.shape, egui::Shape::Rect(r)
+                    if r.stroke.color == focus && r.rect.width() > 100.0)
+            })
+        };
+        let draw = |ui: &mut Ui| {
+            let _ = ToastCard::new(Id::new("card"), Tone::Success, "Pushed")
+                .clickable(true)
+                .show(ui);
+        };
+        let tab = || crate::kit::testkit::key(egui::Key::Tab);
+        assert!(!ringed(&run(&ctx, Vec::new(), draw)));
+        run(&ctx, tab(), draw);
+        assert!(ringed(&run(&ctx, Vec::new(), draw)));
     }
 
     fn context() -> egui::Context {
