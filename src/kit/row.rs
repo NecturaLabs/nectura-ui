@@ -1722,6 +1722,8 @@ struct RovingState {
     pending: Option<usize>,
     /// The row an arrow moved from and to this frame.
     moved: Option<(usize, usize)>,
+    /// The row [`step_focused`] asked for: the focused row hands focus on to it.
+    jump: Option<usize>,
     /// Whether the stop row was shown this frame, and the frame before.
     stop_shown: bool,
     stop_shown_before: bool,
@@ -1729,6 +1731,36 @@ struct RovingState {
     stand_in: bool,
     /// Enabled rows observed in the last render (and those already shown this render).
     enabled: Vec<bool>,
+}
+
+/// Rows Page Up and Page Down move in a list.
+const PAGE: usize = 10;
+
+/// The list that has focus: what [`step_focused`] moves in.
+fn focused_list_key() -> Id {
+    Id::new("kit-roving-focused")
+}
+
+/// Moves keyboard focus `rows` further in the [`Roving`] list that has it (to the first or last row
+/// for a very small or large number), or scrolls the pane that has it
+/// ([`surface::scroll_stop`](super::surface::scroll_stop)) that many lines. For a host with keys of
+/// its own for moving, such as vim's. False when neither has focus.
+pub fn step_focused(ctx: &egui::Context, rows: isize) -> bool {
+    if super::surface::scroll_focused(ctx, rows) {
+        return true;
+    }
+    let Some(list) = Roving::focused_list(ctx) else {
+        return false;
+    };
+    ctx.data_mut(|d| {
+        let st = d.get_temp_mut_or_default::<RovingState>(list);
+        if let Some((at, _)) = st.focused {
+            let last = st.enabled.len().saturating_sub(1);
+            st.jump = Some(at.saturating_add_signed(rows).min(last));
+        }
+    });
+    ctx.request_repaint();
+    true
 }
 
 /// Find the next enabled row along the requested axis. Unknown virtualized rows stay eligible
@@ -1767,7 +1799,7 @@ impl Roving {
         len: usize,
         initial: Option<usize>,
     ) -> Self {
-        let id = Id::new(("kit-roving", Id::new(id_salt)));
+        let id = Self::list_id(id_salt);
         let last = len.saturating_sub(1);
         ctx.data_mut(|d| {
             let st = d.get_temp_mut_or_default::<RovingState>(id);
@@ -1795,6 +1827,24 @@ impl Roving {
             len,
             columns: 1,
         }
+    }
+
+    /// The list that has keyboard focus, as [`Roving::list_id`] names it.
+    pub fn focused_list(ctx: &egui::Context) -> Option<Id> {
+        let list: Id = ctx.data(|d| d.get_temp(focused_list_key()))?;
+        let row = ctx.data(|d| d.get_temp::<RovingState>(list))?.focused?.1;
+        ctx.memory(|m| m.has_focus(row)).then_some(list)
+    }
+
+    /// What [`Roving::focused_list`] calls the list made with `id_salt`.
+    pub fn list_id(id_salt: impl std::hash::Hash + std::fmt::Debug) -> Id {
+        Id::new(("kit-roving", Id::new(id_salt)))
+    }
+
+    /// The row focus is moving to that is not shown yet, for a view that places its rows itself
+    /// and scrolls to it.
+    pub fn pending(&self, ctx: &egui::Context) -> Option<usize> {
+        ctx.data_mut(|d| d.get_temp_mut_or_default::<RovingState>(self.id).pending)
     }
 
     /// The list's selection follows the keyboard (History): call it with the selected row before
@@ -1825,6 +1875,32 @@ impl Roving {
     /// The rows an arrow moved from and to this frame, once the rows have been shown.
     pub fn moved(&self, ctx: &egui::Context) -> Option<(usize, usize)> {
         ctx.data_mut(|d| d.get_temp_mut_or_default::<RovingState>(self.id).moved)
+    }
+
+    /// Whether a row of the list has keyboard focus: its keys are the list's to take.
+    pub fn has_focus(&self, ctx: &egui::Context) -> bool {
+        ctx.data_mut(|d| d.get_temp_mut_or_default::<RovingState>(self.id).focused)
+            .is_some_and(|(_, id)| ctx.memory(|m| m.has_focus(id)))
+    }
+
+    /// Senses clicks and keyboard focus on a row the caller paints itself (a line of code): row
+    /// `index`, widget `id`, in `rect`. Paint its focus from [`Response::has_focus`] and
+    /// [`focus_visible`](super::focus_visible).
+    pub fn interact(&self, ui: &Ui, rect: Rect, id: Id, index: usize) -> Response {
+        self.register(ui.ctx(), index, true);
+        let sense = if self.takes_tab(ui.ctx(), index, Some(id)) {
+            Sense::click()
+        } else {
+            Sense::CLICK
+        };
+        let response = ui.interact(rect, id, sense);
+        self.row(ui, &response, index, false);
+        response
+    }
+
+    /// Row `index` is there but takes no focus (a heading between the rows): the arrows pass it.
+    pub fn skip(&self, ctx: &egui::Context, index: usize) {
+        self.register(ctx, index, false);
     }
 
     /// Cancel a queued transfer when a click leaves the list for another pane.
@@ -1923,15 +1999,46 @@ impl Roving {
                     }
                 })
             };
+            let jump = ctx
+                .data_mut(|d| {
+                    d.insert_temp(focused_list_key(), self.id);
+                    d.get_temp_mut_or_default::<RovingState>(self.id)
+                        .jump
+                        .take()
+                })
+                .or_else(|| {
+                    let pressed = |key| ui.input_mut(|i| i.consume_key(Modifiers::NONE, key));
+                    let page = PAGE * self.columns;
+                    if pressed(Key::Home) {
+                        Some(0)
+                    } else if pressed(Key::End) {
+                        Some(self.len.saturating_sub(1))
+                    } else if pressed(Key::PageDown) {
+                        Some((index + page).min(self.len.saturating_sub(1)))
+                    } else if pressed(Key::PageUp) {
+                        Some(index.saturating_sub(page))
+                    } else {
+                        None
+                    }
+                });
             let mut move_by = step(Key::ArrowDown, Key::ArrowUp, self.columns);
             if horizontal {
                 move_by = move_by.or_else(|| step(Key::ArrowRight, Key::ArrowLeft, 1));
             }
-            move_by.and_then(|(by, forward)| {
-                ctx.data_mut(|d| {
-                    let st = d.get_temp_mut_or_default::<RovingState>(self.id);
-                    next_enabled_row(index, self.len, by, forward, &st.enabled)
-                })
+            ctx.data_mut(|d| {
+                let st = d.get_temp_mut_or_default::<RovingState>(self.id);
+                let open = |at: usize| st.enabled.get(at).copied().unwrap_or(true);
+                match (jump, move_by) {
+                    // The nearest row that takes focus, towards the end of the list first.
+                    (Some(to), _) if open(to) => Some(to),
+                    (Some(to), _) => next_enabled_row(to, self.len, 1, true, &st.enabled)
+                        .or_else(|| next_enabled_row(to, self.len, 1, false, &st.enabled)),
+                    (None, Some((by, forward))) => {
+                        next_enabled_row(index, self.len, by, forward, &st.enabled)
+                    }
+                    (None, None) => None,
+                }
+                .filter(|to| *to != index)
             })
         } else {
             None
@@ -2475,6 +2582,59 @@ mod tests {
         let next = focus_after(&ctx, vec![key(Key::ArrowDown)], &mut show);
         assert_eq!(next.as_deref(), Some("Row 5"), "the arrow moves on from it");
         assert_eq!(*moves.borrow(), [(4, 5)]);
+    }
+
+    /// Home, End and the page keys go through a list, past its disabled rows, and the host's own
+    /// motions ([`step_focused`]) do the same in whichever list has focus, also rows the caller
+    /// paints itself.
+    #[test]
+    fn home_end_pages_and_the_hosts_motions_move_in_the_focused_list() {
+        let ctx = ctx();
+        ctx.enable_accesskit();
+        let mut show = |ui: &mut Ui| {
+            let list = Roving::new(ui.ctx(), "motion-list", 30, Some(0));
+            for i in 0..30 {
+                if i == 29 {
+                    ListRow::new(("motion-row", i))
+                        .label("Row 29")
+                        .enabled(false)
+                        .roving(list, i)
+                        .show(ui);
+                    continue;
+                }
+                let rect = ui.allocate_space(vec2(100.0, 10.0)).1;
+                let r = list.interact(ui, rect, ui.id().with(("motion-row", i)), i);
+                r.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, format!("Row {i}")));
+            }
+        };
+        assert!(!step_focused(&ctx, 1), "no list has focus");
+        run(&ctx, Vec::new(), &mut show);
+        let first = focus_after(&ctx, vec![key(Key::Tab)], &mut show);
+        assert_eq!(first.as_deref(), Some("Row 0"));
+        for (pressed, wanted) in [
+            (Key::PageDown, "Row 10"),
+            (Key::End, "Row 28"),
+            (Key::PageUp, "Row 18"),
+            (Key::Home, "Row 0"),
+        ] {
+            let at = focus_after(&ctx, vec![key(pressed)], &mut show);
+            assert_eq!(at.as_deref(), Some(wanted), "{pressed:?}");
+        }
+        for (rows, wanted) in [
+            (1, "Row 1"),
+            (12, "Row 13"),
+            (-3, "Row 10"),
+            (isize::MAX, "Row 28"),
+            (isize::MIN, "Row 0"),
+        ] {
+            assert!(step_focused(&ctx, rows));
+            let at = focus_after(&ctx, Vec::new(), &mut show);
+            assert_eq!(at.as_deref(), Some(wanted), "{rows}");
+        }
+        assert_eq!(
+            Roving::focused_list(&ctx),
+            Some(Roving::list_id("motion-list"))
+        );
     }
 
     /// Arrow keys pressed in frames one after the other stay in the list: the row that has just got

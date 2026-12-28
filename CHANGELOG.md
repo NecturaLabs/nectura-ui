@@ -15,6 +15,10 @@ the API. Applications pin a commit through their submodule pointer; each release
 - `ToolButton::icon_only` and `SearchField::launcher`.
 - `Popover::gap`, `UnderlineTabs::seam`, `LinkButton::quiet` and `LinkButton::mono`.
 - `Roving::cancel_focus` and `surface::reveal_focus`.
+- `Roving::interact`, `skip`, `has_focus` and `pending`: one Tab stop for rows an application paints
+  itself, such as lines of code. `row::step_focused` moves in whichever list or pane has focus, for an
+  application's own motion keys, and Home, End and the page keys go through every `Roving` list.
+- `surface::scroll_stop`: a pane that only scrolls takes keyboard focus and scrolls with the keys.
 - `Palette::disabled_icon`, `Palette::danger_ground`, `theme::fuller` and `Metrics::tool_group_gap`.
 - `Crossfade`: fades the window from its old look to its new one, for a change of theme.
 - `TreeRow::current`: the row that is the current one of its kind (the checked-out branch), in the
@@ -93,6 +97,11 @@ the API. Applications pin a commit through their submodule pointer; each release
   its first 600 characters and, when there are more, how many characters it has. A screen reader
   still gets the whole label. A cut value's tooltip replaces the one set with `Select::tooltip`.
 - `Select::fit_to_options` is no wider than the room its host has.
+- A popover, a menu and a select's list are no Tab stops themselves; each was one, without a name.
+- Tab goes round an open menu instead of leaving it open behind the page, and closes a select's list
+  and goes on to the next control. The option the arrows reach in a list is announced.
+- A notification card that has keyboard focus has a focus ring.
+- `overlay::scroll_body` scrolls to a control that takes focus out of sight.
 
 ## [0.1.0] - 2026-11-18
 
