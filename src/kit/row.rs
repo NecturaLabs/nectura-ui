@@ -124,11 +124,13 @@ pub fn zebra(index: usize) -> bool {
 /// colours of its state.
 #[derive(Debug, Clone, Copy)]
 pub struct RowCtx {
+    /// The outer row bounds, including its horizontal padding.
     pub rect: Rect,
     /// `rect` less the horizontal padding.
     pub content: Rect,
     /// Hover, 0 to 1.
     pub hover: f32,
+    /// Whether this row is part of the selection.
     pub selected: bool,
     /// The opaque background colour (for rings drawn on the row).
     pub ground: Color32,
@@ -485,6 +487,7 @@ impl std::fmt::Debug for ListRow<'_> {
 }
 
 impl<'a> ListRow<'a> {
+    /// Starts an enabled list row with a stable identity and no selection.
     pub fn new(id_salt: impl std::hash::Hash + std::fmt::Debug) -> Self {
         Self {
             id_salt: Id::new(id_salt),
@@ -565,6 +568,7 @@ impl<'a> ListRow<'a> {
         self.roving = Some((list, index));
         self
     }
+    /// Sets the selected appearance and accessibility state independently of the keyboard cursor.
     pub fn selected(mut self, selected: bool) -> Self {
         self.selected = selected;
         self
@@ -586,6 +590,7 @@ impl<'a> ListRow<'a> {
         self.zebra = self.kind == RowKind::History && zebra(index);
         self
     }
+    /// Controls whether the row responds to input. Rows are enabled by default.
     pub fn enabled(mut self, enabled: bool) -> Self {
         self.enabled = enabled;
         self
@@ -601,6 +606,7 @@ impl<'a> ListRow<'a> {
         self.ground = Some(ground);
         self
     }
+    /// Sets the leading glyph beside the label.
     pub fn icon(mut self, glyph: &str) -> Self {
         self.icon = Some(glyph.to_owned());
         self
@@ -610,6 +616,7 @@ impl<'a> ListRow<'a> {
         self.label = text.into();
         self
     }
+    /// Shows secondary text beside the label; it may be cut short in a narrow row.
     pub fn detail(mut self, text: impl Into<String>) -> Self {
         self.detail = Some(text.into());
         self
@@ -630,10 +637,12 @@ impl<'a> ListRow<'a> {
         self.indent = indent;
         self
     }
+    /// Adds a tooltip eligible under the current tooltip settings.
     pub fn tooltip(mut self, text: impl Into<String>) -> Self {
         self.tooltip = Some(text.into());
         self
     }
+    /// Explains why a disabled row cannot be activated.
     pub fn disabled_reason(mut self, text: impl Into<String>) -> Self {
         self.disabled_reason = Some(text.into());
         self
@@ -859,7 +868,9 @@ impl Widget for ListRow<'_> {
 /// Right on an open one into its first child. The view moves its cursor.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TreeNav {
+    /// Move to the containing row.
     Parent,
+    /// Move to the first child of the open row.
     FirstChild,
 }
 
@@ -901,6 +912,8 @@ impl std::fmt::Debug for TreeRow<'_> {
 }
 
 impl<'a> TreeRow<'a> {
+    /// Starts an enabled sidebar row at the given nesting level. The salt identifies the row across
+    /// frames.
     pub fn new(id_salt: impl std::hash::Hash + std::fmt::Debug, depth: usize) -> Self {
         Self {
             id_salt: Id::new(id_salt),
@@ -958,14 +971,17 @@ impl<'a> TreeRow<'a> {
         self.open = Some(open);
         self
     }
+    /// Uses another row kind's height and surface instead of the sidebar defaults.
     pub fn kind(mut self, kind: RowKind) -> Self {
         self.kind = kind;
         self
     }
+    /// Sets the glyph beside the disclosure chevron, if present.
     pub fn icon(mut self, glyph: &str) -> Self {
         self.icon = Some(glyph.to_owned());
         self
     }
+    /// Sets the visible row text and, unless overridden, its accessible name.
     pub fn label(mut self, text: impl Into<String>) -> Self {
         self.label = text.into();
         self
@@ -976,6 +992,7 @@ impl<'a> TreeRow<'a> {
         self.accessible = Some(name.into());
         self
     }
+    /// Sets the right-aligned text at the end of the row.
     pub fn trailing(mut self, text: impl Into<String>) -> Self {
         self.trailing = Some(text.into());
         self
@@ -985,6 +1002,7 @@ impl<'a> TreeRow<'a> {
         self.indent = indent;
         self
     }
+    /// Marks the row as selected, independently of keyboard focus or expansion.
     pub fn selected(mut self, selected: bool) -> Self {
         self.selected = selected;
         self
@@ -995,10 +1013,12 @@ impl<'a> TreeRow<'a> {
         self.current = current;
         self
     }
+    /// Marks the row under an application-managed keyboard cursor.
     pub fn cursor(mut self, cursor: bool) -> Self {
         self.cursor = cursor;
         self
     }
+    /// Controls whether the tree row can be activated or expanded. Defaults to enabled.
     pub fn enabled(mut self, enabled: bool) -> Self {
         self.enabled = enabled;
         self
@@ -1017,6 +1037,7 @@ impl<'a> TreeRow<'a> {
         self.show(ui)
     }
 
+    /// Shows the row and returns any navigation request for the caller to handle.
     pub fn show(self, ui: &mut Ui) -> KitResponse<Option<TreeNav>> {
         let m = theme::metrics();
         let p = theme::palette(ui.ctx());
@@ -1346,6 +1367,7 @@ impl std::fmt::Debug for Disclosure<'_> {
 }
 
 impl<'a> Disclosure<'a> {
+    /// Creates a labelled header backed by the caller's open state.
     pub fn new(
         id_salt: impl std::hash::Hash + std::fmt::Debug,
         label: impl Into<String>,
@@ -1359,6 +1381,7 @@ impl<'a> Disclosure<'a> {
             icon_tone: None,
         }
     }
+    /// Adds a leading glyph to the header.
     pub fn icon(mut self, glyph: &str) -> Self {
         self.icon = Some(glyph.to_owned());
         self
@@ -1368,6 +1391,8 @@ impl<'a> Disclosure<'a> {
         self.icon_tone = Some(tone);
         self
     }
+    /// Shows the header and runs the body only while open. The value contains the body's result, if
+    /// drawn.
     pub fn show<R>(self, ui: &mut Ui, body: impl FnOnce(&mut Ui) -> R) -> KitResponse<Option<R>> {
         let id = ui.id().with(self.id_salt);
         let mut open = *self.open;
@@ -1435,6 +1460,7 @@ impl std::fmt::Debug for SectionHeader<'_> {
 }
 
 impl<'a> SectionHeader<'a> {
+    /// Starts a section header with no count, action, or collapse control.
     pub fn new(title: impl Into<String>) -> Self {
         Self {
             title: title.into(),
@@ -1446,10 +1472,12 @@ impl<'a> SectionHeader<'a> {
             force: None,
         }
     }
+    /// Sets the glyph before the title.
     pub fn icon(mut self, glyph: &str) -> Self {
         self.icon = Some(glyph.to_owned());
         self
     }
+    /// Adds an item count beside the section title.
     pub fn count(mut self, n: usize) -> Self {
         self.count = Some(n);
         self
@@ -1649,7 +1677,9 @@ pub fn claim_arrows(ui: &Ui, horizontal: bool) {
 /// one, Shift selects the range from the anchor (Ctrl+Shift adds it).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Selection {
+    /// The selected row indices, in ascending order.
     pub rows: BTreeSet<usize>,
+    /// The index used as the start of a range selection, if one has been set.
     pub anchor: Option<usize>,
 }
 
@@ -1679,6 +1709,7 @@ impl Selection {
         }
     }
 
+    /// Returns whether this row index is selected.
     pub fn contains(&self, index: usize) -> bool {
         self.rows.contains(&index)
     }

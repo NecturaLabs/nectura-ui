@@ -217,6 +217,7 @@ pub struct Checkbox<'a> {
 }
 
 impl<'a> Checkbox<'a> {
+    /// Borrows a boolean; the checkbox starts in its ordinary two-state mode.
     pub fn new(value: &'a mut bool, label: impl Into<String>) -> Self {
         Self {
             value,
@@ -229,22 +230,27 @@ impl<'a> Checkbox<'a> {
             force: None,
         }
     }
+    /// Shows the mixed state; activation sets the borrowed value to true.
     pub fn indeterminate(mut self, indeterminate: bool) -> Self {
         self.indeterminate = indeterminate;
         self
     }
+    /// Whether activation can change the value, subject to the parent UI.
     pub fn enabled(mut self, enabled: bool) -> Self {
         self.enabled = enabled;
         self
     }
+    /// Adds help shown on hover or keyboard focus.
     pub fn tooltip(mut self, text: impl Into<String>) -> Self {
         self.tooltip = Some(text.into());
         self
     }
+    /// Explains why the checkbox is unavailable.
     pub fn disabled_reason(mut self, text: impl Into<String>) -> Self {
         self.disabled_reason = Some(text.into());
         self
     }
+    /// Identifies this checkbox within its parent UI if its label varies.
     pub fn id_salt(mut self, salt: impl std::hash::Hash + std::fmt::Debug) -> Self {
         self.id_salt = Some(Id::new(salt));
         self
@@ -254,6 +260,7 @@ impl<'a> Checkbox<'a> {
         self.show(ui)
     }
 
+    /// Draws the checkbox, updates the value on activation and reports a change.
     pub fn show(self, ui: &mut Ui) -> Response {
         let ctx = ui.ctx().clone();
         let p = theme::palette(&ctx);
@@ -371,6 +378,7 @@ pub struct Radio {
 }
 
 impl Radio {
+    /// Builds an option with caller-owned selection and its visible label.
     pub fn new(selected: bool, label: impl Into<String>) -> Self {
         Self {
             selected,
@@ -383,18 +391,22 @@ impl Radio {
             force: None,
         }
     }
+    /// Whether the option can be activated, subject to the parent UI.
     pub fn enabled(mut self, enabled: bool) -> Self {
         self.enabled = enabled;
         self
     }
+    /// Adds help shown on hover or keyboard focus.
     pub fn tooltip(mut self, text: impl Into<String>) -> Self {
         self.tooltip = Some(text.into());
         self
     }
+    /// Explains why the option is unavailable.
     pub fn disabled_reason(mut self, text: impl Into<String>) -> Self {
         self.disabled_reason = Some(text.into());
         self
     }
+    /// Identifies the option within its parent UI if its label varies.
     pub fn id_salt(mut self, salt: impl std::hash::Hash + std::fmt::Debug) -> Self {
         self.id_salt = Some(Id::new(salt));
         self
@@ -409,6 +421,7 @@ impl Radio {
         self.show(ui)
     }
 
+    /// Draws the option; use its response to update caller-owned selection.
     pub fn show(self, ui: &mut Ui) -> Response {
         let ctx = ui.ctx().clone();
         let p = theme::palette(&ctx);
@@ -585,10 +598,12 @@ impl<'a, T: PartialEq + Clone> RadioGroup<'a, T> {
         self.horizontal = true;
         self
     }
+    /// Whether the radio group can change selection, subject to the parent UI.
     pub fn enabled(mut self, enabled: bool) -> Self {
         self.enabled = enabled;
         self
     }
+    /// Identifies the group within its parent UI.
     pub fn id_salt(mut self, salt: impl std::hash::Hash + std::fmt::Debug) -> Self {
         self.id_salt = Some(Id::new(salt));
         self
@@ -705,6 +720,7 @@ pub struct Switch<'a> {
 }
 
 impl<'a> Switch<'a> {
+    /// Borrows a boolean and displays its label beside the switch by default.
     pub fn new(value: &'a mut bool, label: impl Into<String>) -> Self {
         Self {
             value,
@@ -723,18 +739,22 @@ impl<'a> Switch<'a> {
         self.show_label = show;
         self
     }
+    /// Whether activation can change the value, subject to the parent UI.
     pub fn enabled(mut self, enabled: bool) -> Self {
         self.enabled = enabled;
         self
     }
+    /// Adds help shown on hover or keyboard focus.
     pub fn tooltip(mut self, text: impl Into<String>) -> Self {
         self.tooltip = Some(text.into());
         self
     }
+    /// Explains why the switch is unavailable.
     pub fn disabled_reason(mut self, text: impl Into<String>) -> Self {
         self.disabled_reason = Some(text.into());
         self
     }
+    /// Identifies this switch within its parent UI if its label varies.
     pub fn id_salt(mut self, salt: impl std::hash::Hash + std::fmt::Debug) -> Self {
         self.id_salt = Some(Id::new(salt));
         self
@@ -744,6 +764,7 @@ impl<'a> Switch<'a> {
         self.show(ui)
     }
 
+    /// Draws the switch, updates the value on activation and reports a change.
     pub fn show(self, ui: &mut Ui) -> Response {
         let ctx = ui.ctx().clone();
         let p = theme::palette(&ctx);

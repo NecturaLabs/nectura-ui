@@ -25,6 +25,7 @@ the API. Applications pin a commit through their submodule pointer; each release
 - `Tone::Information` (cyan), `Tone::Done` (violet) and `Tone::Quiet` (slate), with the `Palette`
   colours `information`, `done` and `quiet` in every theme and at high contrast. An application
   that matches every `Tone`, uses `Tone::ALL` as an array or writes a `Palette` has to add them.
+- Documentation for every public item; `missing_docs` keeps it that way.
 - `DialogWidth::Wide`: a dialog width for lists whose rows have several columns, set by
   `dialog_width_wide` and capped to the modal room.
 - `TreeRow::glyph_chevron`: a row with children and no icon draws its chevron in the icon
