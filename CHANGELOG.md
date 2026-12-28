@@ -10,6 +10,9 @@ the API. Applications pin a commit through their submodule pointer; each release
 
 ### Added
 
+- `Crossfade`: fades the window from its old look to its new one, for a change of theme.
+- `TreeRow::current`: the row that is the current one of its kind (the checked-out branch), in the
+  main text colour and semibold, apart from the selection.
 - `Palette::wash`: the base colour of a badge's, chip's or pill's fill.
 - `Dialog::icon_tone`: the tone of a dialog's icon where it is not destructive, so a question
   asked because something may go wrong has an amber triangle rather than an accent one.
@@ -20,6 +23,9 @@ the API. Applications pin a commit through their submodule pointer; each release
 
 ### Changed
 
+- A context menu outlines the row it acts on while it is open.
+- A dialog that follows another keeps the scrim up, and is never seen at another size than its own.
+- A `Banner`'s seam is the ordinary border; its tone is in the icon (high contrast has both).
 - A `Banner` and a `Callout` are neutral, with their tone in the icon and the edge. A wide wash of
   amber read as brown on dark themes and beige on light ones.
 - On a light theme a coloured `Callout` stands on the pane's colour with a full-strength edge.

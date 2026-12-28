@@ -590,7 +590,7 @@ impl From<String> for NoticeAction {
     }
 }
 
-/// The alpha of a notice's edge in its tone: a banner's seam and a callout's outline.
+/// The alpha of a callout's outline in its tone.
 const NOTICE_EDGE_ALPHA: u8 = 110;
 
 /// A notice's edge: its tone, or the ordinary border for one that only informs.
@@ -606,7 +606,7 @@ fn notice_edge(tone: Tone, p: &Palette) -> Color32 {
 }
 
 /// A full-width notice at the top of a view (a merge or rebase in progress): a neutral strip a
-/// step above the chrome, a seam and an icon in the tone, title, body and up to two ghost actions at
+/// step above the chrome, an icon in the tone, title, body and up to two ghost actions at
 /// the right, each of which may be disabled with a reason. It grows in over `BASE` when it
 /// appears. Every view shows a repository state with this one layout.
 #[derive(Debug, Clone)]
@@ -678,14 +678,15 @@ impl Banner {
             let tone_c = self.tone.color(p);
             let painter = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
             // Neutral: a wash of amber as wide as the window is mud on a dark ground and beige on
-            // a light one. The tone is in the icon and the seam.
+            // a light one, and a coloured line on one side of a strip fits no other line around
+            // it. The tone is in the icon; only high contrast repeats it in the seam.
             painter.rect_filled(rect, CornerRadius::ZERO, s.elevated);
-            paint::seam_h(
-                &painter,
-                rect.x_range(),
-                rect.bottom() - 0.5,
-                notice_edge(self.tone, p),
-            );
+            let seam = if p.strict {
+                notice_edge(self.tone, p)
+            } else {
+                s.border
+            };
+            paint::seam_h(&painter, rect.x_range(), rect.bottom() - 0.5, seam);
             // The content slides down with the growing edge.
             let full_rect =
                 Rect::from_min_size(pos2(rect.left(), rect.bottom() - full), vec2(width, full));

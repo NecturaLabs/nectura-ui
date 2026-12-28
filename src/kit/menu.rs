@@ -471,9 +471,15 @@ fn context_at_key(popup: Id) -> Id {
     popup.with("kit-context-at")
 }
 
+/// The tallest thing a context menu outlines while it is open: a row, not a whole pane.
+const TARGET_MAX_HEIGHT: f32 = 64.0;
+/// How strong that outline is, below the focus ring's full strength.
+const TARGET_ALPHA: f32 = 0.6;
+
 /// A context menu on `response`, opened by a secondary click at the pointer, or by the key the
 /// host lists for its context-menu key (Shift+F10 by default) while `response` has keyboard
-/// focus, below it with its first item focused. Returns what `add` returned while it is open.
+/// focus, below it with its first item focused. The row it acts on is outlined while it is open.
+/// Returns what `add` returned while it is open.
 pub fn context<R>(response: &Response, add: impl FnOnce(&mut Menu<'_>) -> R) -> Option<R> {
     let ctx = &response.ctx;
     let id = Popup::default_response_id(response);
@@ -497,7 +503,18 @@ pub fn context<R>(response: &Response, add: impl FnOnce(&mut Menu<'_>) -> R) -> 
             .at_position(at),
         None => Popup::context_menu(response),
     };
-    show_popup(response, popup, Kind::Context, by_key, add)
+    let shown = show_popup(response, popup, Kind::Context, by_key, add);
+    if shown.is_some() && response.rect.height() <= TARGET_MAX_HEIGHT {
+        // What the menu acts on, which is not always the selected row.
+        paint::inset_outline(
+            &ctx.layer_painter(response.layer_id)
+                .with_clip_rect(response.interact_rect),
+            response.rect,
+            CornerRadius::same(theme::metrics().radius_sm),
+            theme::palette(ctx).focus.gamma_multiply(TARGET_ALPHA),
+        );
+    }
+    shown
 }
 
 /// The context menu every link has, opened by a secondary click or Shift+F10: copies where it
@@ -1320,6 +1337,35 @@ mod tests {
         }
         motion::set_reduced(false);
         assert!(seen.chosen, "the submenu's item could be chosen");
+    }
+
+    /// A row's context menu outlines the row while it is open, and a pane's does not.
+    #[test]
+    fn an_open_context_menu_outlines_its_row() {
+        for (height, outlined) in [(28.0, true), (300.0, false)] {
+            let ctx = context_();
+            let mut target = Rect::NOTHING;
+            let mut out = None;
+            let mut frame = |events: Vec<egui::Event>| {
+                out = Some(run(&ctx, events, |ui| {
+                    let r = ui.allocate_response(vec2(200.0, height), Sense::click());
+                    target = r.rect;
+                    context(&r, |m| {
+                        m.item(icon::TAG, "New tag…").show(m.ui);
+                    });
+                }));
+                target
+            };
+            let at = frame(Vec::new()).center();
+            for events in click(at, egui::PointerButton::Secondary) {
+                frame(events);
+            }
+            let rect = frame(Vec::new());
+            let found = out.expect("a frame").shapes.iter().any(
+                |c| matches!(&c.shape, Shape::Rect(r) if r.rect == rect && r.stroke.width > 0.0),
+            );
+            assert_eq!(found, outlined, "{height} pt tall");
+        }
     }
 
     #[test]

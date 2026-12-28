@@ -858,6 +858,7 @@ pub struct TreeRow<'a> {
     trailing: Option<String>,
     indent: f32,
     selected: bool,
+    current: bool,
     cursor: bool,
     enabled: bool,
     toggle_on_click: bool,
@@ -892,6 +893,7 @@ impl<'a> TreeRow<'a> {
             trailing: None,
             indent: 0.0,
             selected: false,
+            current: false,
             cursor: false,
             enabled: true,
             toggle_on_click: false,
@@ -964,6 +966,12 @@ impl<'a> TreeRow<'a> {
     }
     pub fn selected(mut self, selected: bool) -> Self {
         self.selected = selected;
+        self
+    }
+    /// The row is the current one of its kind (the checked-out branch), apart from the
+    /// selection: its label in `text` and weighted as if selected, and announced as current.
+    pub fn current(mut self, current: bool) -> Self {
+        self.current = current;
         self
     }
     pub fn cursor(mut self, cursor: bool) -> Self {
@@ -1132,7 +1140,7 @@ impl<'a> TreeRow<'a> {
                 };
                 let glyph = f.painter.layout_no_wrap(
                     g.clone(),
-                    theme::icon_font(m.icon_md, rc.selected),
+                    theme::icon_font(m.icon_md, rc.selected || self.current),
                     color,
                 );
                 f.painter.galley(
@@ -1155,19 +1163,24 @@ impl<'a> TreeRow<'a> {
                     .galley(pos2(right, cy - g.size().y / 2.0), g, color);
                 right -= GAP;
             }
-            let family = match (self.selected, self.kind.chrome()) {
+            let family = match (self.selected || self.current, self.kind.chrome()) {
                 (true, true) => theme::semibold(),
                 (true, false) => theme::medium(),
                 _ => FontFamily::Proportional,
             };
             let font = FontId::new(m.body_size, family);
+            let text = if self.current && f.enabled {
+                p.text
+            } else {
+                rc.text
+            };
             cut = f
                 .painter
-                .layout_no_wrap(self.label.clone(), font.clone(), rc.text)
+                .layout_no_wrap(self.label.clone(), font.clone(), text)
                 .size()
                 .x
                 > right - x;
-            paint_text(&f.painter, x, right, cy, &self.label, font, rc.text);
+            paint_text(&f.painter, x, right, cy, &self.label, font, text);
         }
         f.finish();
         let mut response = f.response;
@@ -1180,7 +1193,7 @@ impl<'a> TreeRow<'a> {
             &response,
             f.enabled,
             self.selected,
-            false,
+            self.current,
             spoken,
             egui::accesskit::Role::TreeItem,
         );

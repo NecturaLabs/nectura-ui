@@ -20,6 +20,7 @@ pub mod avatar;
 pub mod button;
 pub mod chip;
 pub mod choice;
+pub mod crossfade;
 pub mod field;
 pub mod gallery;
 pub mod glass;
