@@ -166,6 +166,8 @@ impl<'a> ToastCard<'a> {
             Tone::Warning => (icon::WARNING, p.warning),
             Tone::Danger => (icon::WARNING_CIRCLE, p.danger),
             Tone::Accent | Tone::Neutral => (icon::INFO, p.accent),
+            Tone::Information => (icon::INFO, p.information),
+            Tone::Draft => (icon::PENCIL_SIMPLE_LINE, p.draft),
         };
         let force = self.force.unwrap_or_default();
 
