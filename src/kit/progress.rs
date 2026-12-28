@@ -646,16 +646,31 @@ impl Skeleton {
                 }
             };
             let color = Self::fill_at(p, t);
-            let bar_h = (row_h * 0.42).round().max(6.0);
+            // A row much taller than a line stands for several: a title and thinner lines under it.
+            let lines = crate::saturate_usize((row_h / m.row_height).round()).max(1);
+            let pitch = if lines == 1 {
+                row_h
+            } else {
+                m.row_height * 0.7
+            };
+            let block = pitch * crate::count_f32(lines);
             for i in 0..self.rows {
-                let share = SKELETON_WIDTHS[i % SKELETON_WIDTHS.len()];
-                let top = rect.top() + row_h * crate::count_f32(i) + (row_h - bar_h) / 2.0;
-                let bar = Rect::from_min_size(
-                    pos2(rect.left() + theme::MD, top),
-                    vec2((width - 2.0 * theme::MD).max(0.0) * share, bar_h),
-                );
-                ui.painter()
-                    .rect_filled(bar, CornerRadius::same(m.radius_sm), color);
+                let row_top = rect.top() + row_h * crate::count_f32(i) + (row_h - block) / 2.0;
+                for line in 0..lines {
+                    let share = SKELETON_WIDTHS[(i + 2 * line) % SKELETON_WIDTHS.len()];
+                    let bar_h = match (lines, line) {
+                        (1, _) => (row_h * 0.42).round().max(6.0),
+                        (_, 0) => (m.body_size * 0.85).round(),
+                        _ => (m.meta_size * 0.6).round(),
+                    };
+                    let top = row_top + pitch * crate::count_f32(line) + (pitch - bar_h) / 2.0;
+                    let bar = Rect::from_min_size(
+                        pos2(rect.left() + theme::MD, top),
+                        vec2((width - 2.0 * theme::MD).max(0.0) * share, bar_h),
+                    );
+                    ui.painter()
+                        .rect_filled(bar, CornerRadius::same(m.radius_sm), color);
+                }
             }
         }
         response
