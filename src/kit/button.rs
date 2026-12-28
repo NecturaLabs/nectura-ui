@@ -1326,6 +1326,8 @@ pub struct LinkButton {
     url: Option<String>,
     size: Option<f32>,
     max_text_width: Option<f32>,
+    quiet: bool,
+    mono: bool,
     force: Option<ForceState>,
 }
 
@@ -1336,8 +1338,21 @@ impl LinkButton {
             url: None,
             size: None,
             max_text_width: None,
+            quiet: false,
+            mono: false,
             force: None,
         }
+    }
+    /// A fact that also leads somewhere (a commit's author, a parent's ID): in `text_dim` until the
+    /// pointer or the focus is on it, so a line of them reads as text and not as a row of links.
+    pub fn quiet(mut self) -> Self {
+        self.quiet = true;
+        self
+    }
+    /// In the code face: an ID.
+    pub fn mono(mut self) -> Self {
+        self.mono = true;
+        self
     }
     /// Leaves Canopy for the web page at `url`: appends "↗", names the address in a tooltip and
     /// offers to copy it.
@@ -1371,7 +1386,12 @@ impl LinkButton {
         let m = theme::metrics();
         let enabled = ui.is_enabled() && reason.is_none();
         let size = self.size.unwrap_or(m.body_size);
-        let font = FontId::new(size, theme::medium());
+        let family = if self.mono {
+            FontFamily::Monospace
+        } else {
+            theme::medium()
+        };
+        let font = FontId::new(size, family);
         let base_ink = if enabled { p.accent2 } else { p.disabled_text };
         let mut text = egui::text::LayoutJob::simple_singleline(self.text.clone(), font, base_ink);
         text.wrap.max_width = self.max_text_width.unwrap_or(f32::INFINITY);
@@ -1411,21 +1431,25 @@ impl LinkButton {
             }
             // Brighter under the pointer, a touch dimmer while pressed.
             let ink = if enabled {
-                p.accent2
-                    .lerp_to_gamma(p.text, 0.3 * st.hover)
+                let (rest, lit) = if self.quiet {
+                    (p.text_dim, 1.0)
+                } else {
+                    (p.accent2, 0.3)
+                };
+                rest.lerp_to_gamma(p.text, lit * st.hover.max(st.focus))
                     .gamma_multiply(1.0 - 0.2 * st.press)
             } else {
                 p.disabled_text
             };
             let baseline = rect.top() + g.rows.first().map_or(rect.height(), |r| r.rect().bottom());
             let text_w = g.size().x;
-            painter.galley(rect.min, g, ink);
+            painter.galley_with_override_text_color(rect.min, g, ink);
             if let Some(a) = arrow {
                 let at = pos2(
                     rect.left() + text_w + gap,
                     rect.center().y - a.size().y / 2.0,
                 );
-                painter.galley(at, a, ink);
+                painter.galley_with_override_text_color(at, a, ink);
             }
             // The underline fades in with the hover (always shown where the theme asks).
             let underline = if theme::design(&ctx).link_underline {

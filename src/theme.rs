@@ -1755,14 +1755,19 @@ impl Palette {
         (fill, ring, label)
     }
 
-    /// A ref pill in colour `c` (its lane's): the badge surface tinted with `c`, more for the
+    /// A ref pill in colour `c` (its lane's): a deep or a pale ground in its hue, more of it for the
     /// checked-out branch (`strong`). The label is white where white reads at 4.5:1 on the pill
     /// over every component surface, and otherwise `c` lifted that far ([`Palette::ink`]). Returns
     /// fill, ring ([`Self::control_ring`]) and label.
     pub fn pill(&self, c: Color32, strong: bool) -> (Color32, Option<Color32>, Color32) {
         let s = self.s();
-        let [rest, _, pressed] = if self.dark { PILL_DARK } else { PILL_LIGHT };
-        let fill = mix(s.badge, self.wash(c), if strong { pressed } else { rest });
+        // The lane's own hue, darkened or thinned: mixed into the grey badge ground, gold came out
+        // brown and green came out khaki.
+        let fill = if self.dark {
+            crate::contrast::deepened(c, PILL_DARK[usize::from(strong)])
+        } else {
+            mix(s.pane, self.wash(c), PILL_LIGHT[usize::from(strong)])
+        };
         let ring = self.control_ring(mix(s.badge, c, TONAL_RING));
         let white_reads = self
             .component_surfaces(s)
@@ -1915,12 +1920,14 @@ pub fn over(fg: Color32, bg: Color32) -> Color32 {
 }
 
 /// How much of its colour a tonal control's ground takes at rest, hovered and pressed, on dark
-/// and light themes and at high contrast ([`Palette::tonal`]), a ref pill's ([`Palette::pill`]),
-/// and the share in the ring of both at high contrast.
+/// and light themes and at high contrast ([`Palette::tonal`]), and the share in its ring and a ref
+/// pill's at high contrast.
 const TONAL_DARK: [f32; 3] = [0.46, 0.56, 0.64];
 const TONAL_LIGHT: [f32; 3] = [0.24, 0.32, 0.40];
-const PILL_DARK: [f32; 3] = [0.28, 0.34, 0.40];
-const PILL_LIGHT: [f32; 3] = [0.16, 0.22, 0.28];
+/// A ref pill's ground ([`Palette::pill`]), for a branch and for the checked-out one: on a dark
+/// theme the `OKLab` lightness of the lane's colour, on a light one its share over white.
+const PILL_DARK: [f32; 2] = [0.44, 0.51];
+const PILL_LIGHT: [f32; 2] = [0.24, 0.36];
 const TONAL_STRICT: [f32; 3] = [0.16, 0.22, 0.28];
 const TONAL_RING: f32 = 0.6;
 /// How far a tonal label on a dark theme moves from its colour to the text colour.
@@ -2044,8 +2051,6 @@ mod design {
         /// Links are underlined at rest, not only when hovered or focused: where the link colour
         /// alone does not set a link apart from body text, or for low vision (high contrast).
         pub link_underline: bool,
-        /// Section labels (sidebar sections, settings groups, table headers, menu headings).
-        pub labels: LabelStyle,
         /// Face of titles and headlines; body text stays Inter.
         pub heading: HeadingFace,
         pub graph: GraphStyle,
@@ -2140,13 +2145,6 @@ mod design {
         Lifted,
         /// No fill: an underline of `width` points in `Palette::focus` under the label.
         Underline { width: f32 },
-    }
-
-    /// Section labels, set in capitals at `Metrics::micro_size` in Inter Semibold: their
-    /// letter-spacing (em, times the label's size).
-    #[derive(Debug, Clone, Copy, PartialEq)]
-    pub struct LabelStyle {
-        pub tracking: f32,
     }
 
     /// Face of titles and headlines.
@@ -2257,10 +2255,6 @@ mod design {
         }
     }
 
-    const fn labels(tracking: f32) -> LabelStyle {
-        LabelStyle { tracking }
-    }
-
     const fn graph(node_scale: f32, line_scale: f32) -> GraphStyle {
         GraphStyle {
             node_scale,
@@ -2287,7 +2281,6 @@ mod design {
         hover: HoverStyle::Tint,
         active_tab: TabStyle::Lifted,
         link_underline: false,
-        labels: labels(0.07),
         heading: HeadingFace::Ui,
         graph: graph(1.0, 1.0),
         icons: IconWeight::Regular,
@@ -2323,7 +2316,6 @@ mod design {
         hover: HoverStyle::Tint,
         active_tab: TabStyle::Lifted,
         link_underline: false,
-        labels: labels(0.07),
         heading: HeadingFace::Ui,
         graph: graph(1.0, 1.0),
         icons: IconWeight::Regular,
@@ -2347,7 +2339,6 @@ mod design {
         hover: HoverStyle::Edge,
         active_tab: TabStyle::Underline { width: 3.0 },
         link_underline: true,
-        labels: labels(0.06),
         heading: HeadingFace::Hyperlegible,
         graph: graph(1.15, 1.25),
         icons: IconWeight::FillAccents,
@@ -2628,10 +2619,6 @@ fn shaped_layers(
         .map_or(layers, Vec::as_slice)
 }
 
-/// Deeper's focused-pane edge: `focus` at these alphas at the top, at 38% of the height, and gone
-/// from 70% (concept 4's `.c-diff::before`).
-pub const FOCUS_EDGE: [(f32, u8); 3] = [(0.0, 191), (0.38, 46), (0.70, 0)];
-
 // ------------------------------------------------------------------------------------- metrics
 
 /// Radius meaning "fully rounded" (half the shorter side).
@@ -2654,9 +2641,9 @@ pub struct Metrics {
     pub lead_size: f32,
     /// Metadata, toast body, field labels.
     pub meta_size: f32,
-    /// Ref pills, hints.
+    /// Ref pills, hints, section labels.
     pub small_size: f32,
-    /// Uppercase section labels.
+    /// Counts beside a row or a label.
     pub micro_size: f32,
     /// Diff text.
     pub mono_size: f32,
@@ -2721,7 +2708,6 @@ pub struct Metrics {
     pub history_columns: [f32; 4],
     pub row_height: f32,
     pub detail_info_width: f32,
-    pub detail_pad: egui::Vec2,
     pub detail_gap: f32,
     pub menu_item_height: f32,
     pub menu_pad: f32,
@@ -2843,17 +2829,16 @@ pub const COMFORTABLE: Metrics = Metrics {
     pane_header_height: 40.0,
     file_header_height: 36.0,
     sidebar_width: 236.0,
-    sidebar_pad: 6.0,
+    sidebar_pad: 8.0,
     sidebar_row_height: 26.0,
     section_header_height: 28.0,
     section_gap: 4.0,
     tree_indent: 14.0,
     history_row_height: 28.0,
     table_header_height: 30.0,
-    history_columns: [76.0, 162.0, 116.0, 82.0],
+    history_columns: [64.0, 162.0, 116.0, 82.0],
     row_height: 30.0,
     detail_info_width: 300.0,
-    detail_pad: vec2(14.0, 14.0),
     detail_gap: 10.0,
     menu_item_height: 30.0,
     menu_pad: 4.0,
@@ -2951,10 +2936,9 @@ pub const DENSE: Metrics = Metrics {
     section_gap: 2.0,
     history_row_height: 24.0,
     table_header_height: 26.0,
-    history_columns: [66.0, 150.0, 104.0, 74.0],
+    history_columns: [56.0, 150.0, 104.0, 74.0],
     row_height: 24.0,
     detail_info_width: 270.0,
-    detail_pad: vec2(12.0, 10.0),
     detail_gap: 8.0,
     menu_item_height: 24.0,
     palette_row_height: 32.0,
@@ -3232,13 +3216,8 @@ impl Metrics {
             ("history columns", format!("{:?}", self.history_columns)),
             ("row", f(self.row_height)),
             (
-                "detail info / pad / gap",
-                format!(
-                    "{} / {} / {}",
-                    self.detail_info_width,
-                    v2(self.detail_pad),
-                    self.detail_gap
-                ),
+                "detail info / gap",
+                format!("{} / {}", self.detail_info_width, self.detail_gap),
             ),
             (
                 "menu item / pad",
@@ -3363,23 +3342,12 @@ pub fn medium() -> FontFamily {
     FontFamily::Name("medium".into())
 }
 
-/// A section label (sidebar sections, settings groups, table column headers, menu headings): in
-/// capitals at `micro_size`, semibold, with the active theme's tracking ([`LabelStyle`]).
+/// A section label (sidebar sections, settings groups, table column headers, menu headings): as
+/// written, in sentence case, at `small_size` in Inter Medium. It names what follows and stays
+/// quieter than it, so it is neither in capitals nor bold.
 pub fn section_label(text: &str, color: Color32) -> egui::text::LayoutJob {
-    let style = active_design().labels;
-    let size = metrics().micro_size;
-    let mut job = egui::text::LayoutJob::default();
-    job.append(
-        &text.to_uppercase(),
-        0.0,
-        egui::TextFormat {
-            font_id: FontId::new(size, semibold()),
-            color,
-            extra_letter_spacing: style.tracking * size,
-            ..Default::default()
-        },
-    );
-    job
+    let font = FontId::new(metrics().small_size, medium());
+    egui::text::LayoutJob::simple_singleline(text.to_owned(), font, color)
 }
 
 /// A title or headline at `size` (`Metrics::title_size`, `headline_size`, `subtitle_size` for card
@@ -4986,7 +4954,6 @@ mod tests {
                 format!("{:?}", kind(&d.focus)),
                 format!("{:?}", d.hover),
                 format!("{:?}", kind(&d.active_tab)),
-                format!("{:.2}", d.labels.tracking),
                 format!("{:?}", d.heading),
                 format!("{:.2}{:.2}", d.graph.node_scale, d.graph.line_scale),
                 format!("{:?}", d.icons),
@@ -5083,7 +5050,6 @@ mod tests {
             let g = d.graph;
             assert!((0.8..=1.4).contains(&g.node_scale), "{}", id.name());
             assert!((0.8..=1.4).contains(&g.line_scale), "{}", id.name());
-            assert!((0.0..=0.2).contains(&d.labels.tracking), "{}", id.name());
             assert!((0.7..=1.3).contains(&d.motion.duration_scale()));
             assert!((1.0..=1.1).contains(&d.heading.size_scale()));
         }
@@ -5276,8 +5242,8 @@ mod tests {
         set_high_contrast(false);
     }
 
-    /// Section labels are capitals at `micro_size` in the theme's tracking; titles take its heading
-    /// face; active icons its icon weight.
+    /// Section labels read as written, small and medium in every theme; titles take the theme's
+    /// heading face; active icons its icon weight.
     #[test]
     fn labels_titles_and_icons_follow_the_theme() {
         let job_of = |id: ThemeId| {
@@ -5287,13 +5253,12 @@ mod tests {
         set_high_contrast(true);
         let contrast = job_of(ThemeId::Midnight);
         set_high_contrast(false);
-        assert_eq!(contrast.text, "BRANCHES");
+        assert_eq!(contrast.text, "Branches");
         let format = &contrast.sections[0].format;
         assert_eq!(
             format.font_id,
-            FontId::new(COMFORTABLE.micro_size, semibold())
+            FontId::new(COMFORTABLE.small_size, medium())
         );
-        assert!((format.extra_letter_spacing - 0.06 * COMFORTABLE.micro_size).abs() < 1e-4);
         look_set(
             ThemeId::Observatory,
             Style::Standard,

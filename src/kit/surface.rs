@@ -144,10 +144,10 @@ impl PaneHeader {
     }
 }
 
-/// A table column's header label: uppercase, `micro_size` semibold, tracked, `text_faint`.
+/// A table column's header label ([`theme::section_label`]), `text_faint`.
 pub fn column_label(ui: &mut Ui, text: &str) -> Response {
     let p = theme::palette(ui.ctx());
-    let g = super::row::caps_galley(ui, text, p.text_faint);
+    let g = super::row::label_galley(ui, text, p.text_faint);
     let (rect, response) = ui.allocate_exact_size(g.size(), Sense::hover());
     ui.painter().galley(rect.min, g, p.text_faint);
     response.widget_info(|| WidgetInfo::labeled(WidgetType::Label, true, text));

@@ -589,7 +589,7 @@ mod tests {
         }
 
         let cases: [(Section, &str); 2] = [
-            (("Style strip", style_strip), "DEEPER"),
+            (("Style strip", style_strip), "Deeper"),
             (
                 ("Fields", super::super::field::gallery),
                 "Live, with an icon, a clear button and a helper",
@@ -631,7 +631,7 @@ mod tests {
                     }
                     found
                 };
-                let captions = (rectangles("ON CONTENT"), rectangles("ON CHROME"));
+                let captions = (rectangles("On content"), rectangles("On chrome"));
                 assert_eq!((captions.0.len(), captions.1.len()), (1, 1));
                 let (content, chrome) = (captions.0[0], captions.1[0]);
                 if side_by_side {
