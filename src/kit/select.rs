@@ -691,8 +691,8 @@ impl<'a, T: PartialEq + Clone> Select<'a, T> {
                 let (rest, hover) = if p.dark || p.strict {
                     (s.raised, s.raised_hover)
                 } else {
-                    let field = look(p, style);
-                    (Fill::flat(field.wash), Fill::flat(field.hover_wash))
+                    let well = field::look(p, style);
+                    (Fill::flat(well.wash), Fill::flat(well.hover_wash))
                 };
                 let fill = super::button::blend(
                     super::button::blend(rest, hover, ist.hover.max(open_t)),
