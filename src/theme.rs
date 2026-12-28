@@ -1666,6 +1666,17 @@ impl Palette {
         }
     }
 
+    /// The ground of a danger callout: the removed lines' red, on a dark theme pulled towards the
+    /// raised grounds, where a box of it was the loudest thing on the page.
+    pub fn danger_ground(&self) -> Color32 {
+        let s = self.s();
+        if self.dark {
+            mix(s.removed_bg, s.elevated, 0.4)
+        } else {
+            s.removed_bg
+        }
+    }
+
     /// Highlight of a danger menu item (15% of `danger_base`).
     pub fn danger_highlight(&self) -> Color32 {
         Self::tint(self.danger_base, 38)
@@ -1910,6 +1921,14 @@ const TONAL_STRICT: [f32; 3] = [0.16, 0.22, 0.28];
 const TONAL_RING: f32 = 0.6;
 /// How far a tonal label on a dark theme moves from its colour to the text colour.
 const TONAL_LABEL: f32 = 0.6;
+
+/// `c` with its channels moved apart from the brightest by `by`: the same hue, more saturated. A
+/// grey stays the grey it is.
+pub fn fuller(c: Color32, by: f32) -> Color32 {
+    let top = f32::from(c.r().max(c.g()).max(c.b()));
+    let full = |v: u8| crate::saturate_u8((top - (top - f32::from(v)) * by).round());
+    Color32::from_rgb(full(c.r()), full(c.g()), full(c.b()))
+}
 
 /// `a` moved towards `b` by `t` (0 to 1).
 pub fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
@@ -4429,7 +4448,7 @@ mod tests {
                     for (name, ground) in [
                         ("banner", s.elevated),
                         ("callout", over(p.hover_strong(), bg)),
-                        ("danger callout", s.removed_bg),
+                        ("danger callout", p.danger_ground()),
                     ] {
                         let place = format!("{name} on {on}");
                         gate.need("text", p.text, &place, ground, text_min);

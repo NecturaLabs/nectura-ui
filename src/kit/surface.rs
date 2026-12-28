@@ -837,7 +837,7 @@ impl Callout {
             // A neutral box with the tone in its icon, except where something is wrong or at
             // risk: that box is red, so it is not read as one more section.
             .fill(if self.tone == Tone::Danger {
-                p.s().removed_bg
+                p.danger_ground()
             } else {
                 p.hover_strong()
             })
