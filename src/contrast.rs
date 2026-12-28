@@ -11,7 +11,7 @@
 
 use egui::Color32;
 
-use super::theme::{Fields, Fill, Palette, Surfaces, Syntax, contrast as ratio, luminance};
+use super::theme::{Fill, Palette, Surfaces, Syntax, contrast as ratio, luminance};
 
 fn to_linear(v: u8) -> f32 {
     let v = f32::from(v) / 255.0;
@@ -118,6 +118,14 @@ pub(crate) fn lifted(c: Color32) -> Color32 {
     const CHROMA: f32 = 1.25;
     let [_, a, b] = oklab(c);
     at_lightness(LIGHTNESS, a.hypot(b) * CHROMA, b.atan2(a))
+}
+
+/// `c` as a deep ground at lightness `l` (a ref pill on a dark theme): its hue, and the share of
+/// its chroma that stays calm behind white text. Mixing with a grey instead takes the hue away.
+pub(crate) fn deepened(c: Color32, l: f32) -> Color32 {
+    const CHROMA: f32 = 0.75;
+    let [_, a, b] = oklab(c);
+    at_lightness(l, a.hypot(b) * CHROMA, b.atan2(a))
 }
 
 /// `hue_of`'s hue and chroma at relative luminance `target`.
@@ -368,13 +376,6 @@ pub fn lift(base: &Palette, reference: &Palette, margin: f64) -> Palette {
             function: on.color(b.syntax.function, r.syntax.function),
             type_: on.color(b.syntax.type_, r.syntax.type_),
             constant: on.color(b.syntax.constant, r.syntax.constant),
-        },
-        fields: Fields {
-            number: on.color(b.fields.number, r.fields.number),
-            author: on.color(b.fields.author, r.fields.author),
-            time: on.color(b.fields.time, r.fields.time),
-            label: on.color(b.fields.label, r.fields.label),
-            comments: on.color(b.fields.comments, r.fields.comments),
         },
         standard,
         deeper,

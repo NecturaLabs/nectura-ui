@@ -692,9 +692,9 @@ impl<'a, T: PartialEq + Clone> Select<'a, T> {
                     ist.press,
                 );
                 let ring = if error.is_some() {
-                    p.danger_base
+                    Some(p.danger_base)
                 } else {
-                    s.raised_edge
+                    p.control_ring(s.raised_edge)
                 };
                 paint::surface(
                     &painter,
@@ -704,7 +704,7 @@ impl<'a, T: PartialEq + Clone> Select<'a, T> {
                     style,
                     Elevation::Control,
                     fill,
-                    Some(ring),
+                    ring,
                 );
                 let focus = if error.is_some() {
                     p.danger_base
@@ -722,7 +722,7 @@ impl<'a, T: PartialEq + Clone> Select<'a, T> {
                 }
             } else {
                 paint::fill(&painter, rect, radius, Fill::flat(s.disabled_fill));
-                paint::rim(&painter, rect, radius, s.disabled_edge);
+                paint::control_rim(&painter, rect, radius, p, s.disabled_edge);
             }
             // The caret brightens while the pointer is on the trigger or the list is open.
             let faint = if enabled {
@@ -1470,7 +1470,7 @@ pub(crate) fn gallery(ui: &mut Ui) {
         Select::new(&mut 1_u8, &STRATEGIES)
             .width(w)
             .size(Size::Sm)
-            .id(Id::new("gallery-select-small"))
+            .id_salt("gallery-select-small")
             .show(ui);
     });
 }

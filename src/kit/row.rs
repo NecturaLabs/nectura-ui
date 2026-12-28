@@ -31,7 +31,8 @@ pub enum RowKind {
     List,
     /// File rows in the changes and commit lists (`row_height`), rounded.
     File,
-    /// History table rows (`history_row_height`): full-span, zebra in Dense.
+    /// History table rows (`history_row_height`): zebra across the table in Dense, the hover and
+    /// selection grounds inset and rounded like every other list's.
     History,
     /// Sidebar items (`sidebar_row_height`) on the chrome: dim labels, the strong hover,
     /// semibold when selected.
@@ -55,9 +56,14 @@ impl RowKind {
         }
     }
 
-    /// Tables span the full width with square ends; lists are rounded.
-    fn rounded(self) -> bool {
-        self != Self::History
+    /// How far the hover and selection grounds stay clear of the row's ends: a table's rows span
+    /// its pane, every other list is inset already.
+    fn wash_inset(self) -> f32 {
+        if self == Self::History {
+            theme::metrics().sidebar_pad
+        } else {
+            0.0
+        }
     }
 
     fn chrome(self) -> bool {
@@ -72,7 +78,7 @@ impl RowKind {
 }
 
 /// The opaque colour of a row's background: its ground with the zebra, selection, hover and
-/// press overlays on top. The graph paints node rings and avatar rings in it.
+/// press overlays on top. The graph paints hollow nodes and avatar rings in it.
 #[expect(
     clippy::fn_params_excessive_bools,
     reason = "zebra, selection, hover and press are independent overlays"
@@ -94,7 +100,8 @@ pub fn ground(
         c = theme::over(p.selected(), c);
     }
     if hover > 0.0 {
-        let h = if strong_hover {
+        // Over the selection the light wash is enough, and keeps the row's faint text readable.
+        let h = if strong_hover && !selected {
             p.hover_strong()
         } else {
             p.hover()
@@ -169,6 +176,8 @@ pub fn section_tree_indent() -> f32 {
 /// Everything rows share up to their content: allocation, interaction, the ground layers.
 struct Frame {
     rect: Rect,
+    /// What the hover, the selection and the focus ring cover ([`RowKind::wash_inset`]).
+    wash: Rect,
     response: Response,
     painter: Painter,
     ctx: RowCtx,
@@ -246,13 +255,14 @@ fn frame(ui: &mut Ui, spec: &FrameSpec) -> Frame {
     let base = spec.ground.unwrap_or_else(|| spec.kind.ground(p));
     let strong = spec.kind.chrome();
     let ground = ground(p, base, spec.zebra, spec.selected, hover, pressed, strong);
-    let r = if spec.kind.rounded() { m.radius_sm } else { 0 };
+    let r = m.radius_sm;
     let radius = CornerRadius {
         nw: if spec.joined.0 { 0 } else { r },
         ne: if spec.joined.0 { 0 } else { r },
         sw: if spec.joined.1 { 0 } else { r },
         se: if spec.joined.1 { 0 } else { r },
     };
+    let wash = rect.shrink2(vec2(spec.kind.wash_inset(), 0.0));
     let clip = rect.intersect(ui.clip_rect());
     // A disabled row's grounds dim; its content stays readable in `disabled_text`.
     let painter = if enabled {
@@ -267,23 +277,27 @@ fn frame(ui: &mut Ui, spec: &FrameSpec) -> Frame {
         }
         let painter = &ground_painter;
         if spec.zebra {
-            painter.rect_filled(rect, radius, p.zebra());
+            painter.rect_filled(rect, CornerRadius::ZERO, p.zebra());
         }
         if spec.selected {
-            painter.rect_filled(rect, radius, p.selected());
+            painter.rect_filled(wash, radius, p.selected());
         }
         if hover > 0.0 {
-            let h = if strong { p.hover_strong() } else { p.hover() };
-            painter.rect_filled(rect, radius, h.gamma_multiply(hover));
+            let h = if strong && !spec.selected {
+                p.hover_strong()
+            } else {
+                p.hover()
+            };
+            painter.rect_filled(wash, radius, h.gamma_multiply(hover));
             if !spec.selected {
-                paint::hover_mark(painter, rect, radius, p, p.s(), hover);
+                paint::hover_mark(painter, wash, radius, p, p.s(), hover);
             }
         }
         if pressed {
-            painter.rect_filled(rect, radius, p.pressed());
+            painter.rect_filled(wash, radius, p.pressed());
         }
         if spec.selected {
-            paint::selection_mark(painter, rect, radius, p);
+            paint::selection_mark(painter, wash, radius, p);
         }
     }
     let lit = hover.max(f32::from(u8::from(spec.selected)));
@@ -324,6 +338,7 @@ fn frame(ui: &mut Ui, spec: &FrameSpec) -> Frame {
     };
     Frame {
         rect,
+        wash,
         response,
         painter,
         ctx,
@@ -340,7 +355,7 @@ impl Frame {
     fn finish(&self) {
         if self.cursor && (!self.ctx.selected || self.focused) {
             let p = theme::palette(self.painter.ctx());
-            paint::inset_ring(&self.painter, self.rect, self.radius, p.focus);
+            paint::inset_ring(&self.painter, self.wash, self.radius, p.focus);
         }
     }
 }
@@ -365,6 +380,10 @@ fn paint_text(
     job.wrap.max_rows = 1;
     job.wrap.break_anywhere = true;
     let g = painter.layout_job(job);
+    // If the only glyph left is the truncation mark, leave the slot blank.
+    if g.elided && g.rows.first().is_some_and(|row| row.glyphs.len() == 1) {
+        return x + g.size().x;
+    }
     let w = g.size().x;
     painter.galley(pos2(x, cy - g.size().y / 2.0), g, color);
     x + w
@@ -771,9 +790,11 @@ impl<'a> ListRow<'a> {
             add(&mut child);
         }
         if let Some(add) = actions {
+            // As far from the row's end as from its top: the button's hover sits inside the row's.
+            let end = f.rect.right() - (f.rect.height() - m.control_sm).max(0.0) / 2.0;
             let area = Rect::from_min_max(
-                pos2(rc.content.right() - actions_w, f.rect.top()),
-                pos2(rc.content.right(), f.rect.bottom()),
+                pos2(end - actions_w, f.rect.top()),
+                pos2(end, f.rect.bottom()),
             );
             // Tab goes from the row to its actions: they stay while one of them has focus, or
             // the focus they hold would vanish with them (A11Y-2).
@@ -1392,7 +1413,7 @@ impl<'a> Disclosure<'a> {
 
 // ------------------------------------------------------------------------------ SectionHeader
 
-/// A sidebar section's header: an uppercase label with an optional glyph, chevron, count and an
+/// A sidebar section's header: a small label with an optional glyph, chevron, count and an
 /// action that shows on hover. Click (or Enter) opens and closes a collapsible one.
 #[must_use = "call .show(ui) or ui.add(..)"]
 pub struct SectionHeader<'a> {
@@ -1520,7 +1541,7 @@ impl<'a> SectionHeader<'a> {
             );
             x += glyph.size().x + 6.0;
         }
-        let title = caps_galley(ui, &self.title, label_color);
+        let title = label_galley(ui, &self.title, label_color);
         painter.galley(pos2(x, cy - title.size().y / 2.0), title, label_color);
         let action_w = if self.action.is_some() { 22.0 } else { 0.0 };
         if let Some(n) = self.count {
@@ -1529,7 +1550,8 @@ impl<'a> SectionHeader<'a> {
                 FontId::new(m.micro_size, FontFamily::Monospace),
                 p.text_faint,
             );
-            let right = rect.right() - 6.0 - action_w;
+            // In line with the counts of the rows under it.
+            let right = rect.right() - PAD - action_w;
             painter.galley(
                 pos2(right - g.size().x, cy - g.size().y / 2.0),
                 g,
@@ -1594,10 +1616,31 @@ impl<'a> SectionHeader<'a> {
     }
 }
 
-/// A section label (section headers, table column headers) in the active theme's label style
-/// ([`theme::section_label`]: capitals or title case, its weight and tracking).
-pub fn caps_galley(ui: &Ui, text: &str, color: Color32) -> Arc<egui::Galley> {
+/// A section label (section headers, table column headers), laid out ([`theme::section_label`]).
+pub fn label_galley(ui: &Ui, text: &str, color: Color32) -> Arc<egui::Galley> {
     ui.painter().layout_job(theme::section_label(text, color))
+}
+
+/// Keeps an arrow key pressed this pass from moving the focus to the nearest widget. egui decides
+/// that as the pass begins, by what the focused widget claimed in the pass before; a row that has
+/// only just got the focus has claimed nothing yet, so a second quick press left the list (from
+/// History's table to the divider under it, which then moved with every press).
+pub fn claim_arrows(ui: &Ui, horizontal: bool) {
+    let pressed = ui.input(|i| {
+        i.raw.events.iter().any(|event| match event {
+            egui::Event::Key {
+                key, pressed: true, ..
+            } => match key {
+                Key::ArrowUp | Key::ArrowDown => true,
+                Key::ArrowLeft | Key::ArrowRight => horizontal,
+                _ => false,
+            },
+            _ => false,
+        })
+    });
+    if pressed {
+        ui.memory_mut(|m| m.move_focus(egui::FocusDirection::None));
+    }
 }
 
 // ---------------------------------------------------------------------------------- Selection
@@ -1784,6 +1827,11 @@ impl Roving {
         ctx.data_mut(|d| d.get_temp_mut_or_default::<RovingState>(self.id).moved)
     }
 
+    /// Cancel a queued transfer when a click leaves the list for another pane.
+    pub fn cancel_focus(&self, ctx: &egui::Context) {
+        ctx.data_mut(|d| d.get_temp_mut_or_default::<RovingState>(self.id).pending = None);
+    }
+
     /// Moves focus to row `index` when it is next shown (a tree row's parent or first child).
     pub fn focus(&self, ctx: &egui::Context, index: usize) {
         let index = index.min(self.len.saturating_sub(1));
@@ -1853,6 +1901,7 @@ impl Roving {
         }
         let horizontal = self.columns > 1;
         let target = if focused {
+            claim_arrows(ui, horizontal || tree);
             ui.memory_mut(|m| {
                 m.set_focus_lock_filter(
                     response.id,
@@ -2221,6 +2270,31 @@ mod tests {
         out
     }
 
+    #[test]
+    fn a_short_detail_slot_never_shows_just_an_ellipsis() {
+        let ctx = ctx();
+        let detail = "Maya Chen";
+        let mut seen = false;
+        for width in 100..190 {
+            let out = run(&ctx, Vec::new(), |ui| {
+                ui.set_max_width(crate::count_f32(width));
+                ListRow::new("author")
+                    .label("Add API docs")
+                    .detail(detail)
+                    .show(ui);
+            });
+            for shape in out.shapes {
+                if let Shape::Text(t) = shape.shape
+                    && t.galley.text() == detail
+                {
+                    seen = true;
+                    assert!(t.galley.rows[0].glyphs.len() > 1, "width {width}");
+                }
+            }
+        }
+        assert!(seen);
+    }
+
     /// A row too narrow for its label and detail cuts the label first when asked to keep the
     /// detail whole.
     #[test]
@@ -2401,6 +2475,34 @@ mod tests {
         let next = focus_after(&ctx, vec![key(Key::ArrowDown)], &mut show);
         assert_eq!(next.as_deref(), Some("Row 5"), "the arrow moves on from it");
         assert_eq!(*moves.borrow(), [(4, 5)]);
+    }
+
+    /// Arrow keys pressed in frames one after the other stay in the list: the row that has just got
+    /// the focus had claimed nothing when the next press came, and egui took the focus to the
+    /// nearest widget (the divider under History's table).
+    #[test]
+    fn quick_arrows_never_leave_the_list() {
+        let ctx = ctx();
+        let below = std::cell::Cell::new(None);
+        let mut show = |ui: &mut Ui| {
+            let list = Roving::new(ui.ctx(), "quick-list", 12, Some(0));
+            for i in 0..12 {
+                ListRow::new(("quick-row", i))
+                    .label(format!("Row {i}"))
+                    .roving(list, i)
+                    .show(ui);
+            }
+            below.set(Some(ui.button("below").id));
+        };
+        run(&ctx, Vec::new(), &mut show);
+        run(&ctx, vec![key(Key::Tab)], &mut show);
+        run(&ctx, Vec::new(), &mut show);
+        for press in 0..8 {
+            run(&ctx, vec![key(Key::ArrowDown)], &mut show);
+            let focused = ctx.memory(egui::Memory::focused);
+            assert!(focused.is_some(), "press {press}: the focus is somewhere");
+            assert_ne!(focused, below.get(), "press {press} left the list");
+        }
     }
 
     /// usersim F14: a selected row with keyboard focus shows the focus ring over its selection.

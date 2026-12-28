@@ -366,6 +366,19 @@ pub fn rim(painter: &Painter, rect: Rect, radius: CornerRadius, color: Color32) 
     painter.rect_stroke(rect, radius, Stroke::new(edge(), color), StrokeKind::Inside);
 }
 
+/// A control's rim in `edge` where the theme outlines its controls ([`Palette::control_ring`]).
+pub fn control_rim(
+    painter: &Painter,
+    rect: Rect,
+    radius: CornerRadius,
+    p: &Palette,
+    edge: Color32,
+) {
+    if let Some(c) = p.control_ring(edge) {
+        rim(painter, rect, radius, c);
+    }
+}
+
 /// The outside focus ring in the active theme's [`FocusStyle`], `color` around the control with the
 /// gap filled by `moat` (the surface behind): `Ring` a ring of its width at its offset, `Double` a
 /// ring with a 1 pt ring of the ground inside it so it reads on any fill. The painter must not clip
@@ -450,55 +463,18 @@ pub fn seam_v(painter: &Painter, x: f32, y: Rangef, color: Color32) {
     painter.vline(x, y, stroke);
 }
 
-/// Deeper's focused-pane edge: a 1 pt ring inside the pane, `focus` at `theme::FOCUS_EDGE`'s alphas
-/// from the top down, scaled by `t` (its fade-in).
-pub fn focus_edge(painter: &Painter, rect: Rect, radius: CornerRadius, focus: Color32, t: f32) {
-    if t <= 0.0 {
-        return;
-    }
-    let mut pts = Vec::new();
-    rounded_rectangle(&mut pts, rect.shrink(0.5), CornerRadiusF32::from(radius));
-    let (top, h) = (rect.top(), rect.height().max(1.0));
-    let stroke = PathStroke::new_uv(SEAM, move |_bbox: Rect, p: Pos2| {
-        let y = ((p.y - top) / h).clamp(0.0, 1.0);
-        Palette::tint(focus, crate::saturate_u8(focus_edge_alpha(y) * t))
-    })
-    .inside();
-    painter.add(Shape::Path(PathShape {
-        points: pts,
-        closed: true,
-        fill: Color32::TRANSPARENT,
-        stroke,
-    }));
-}
+/// How strong the focused pane's ring is (out of 255).
+const FOCUS_RING: f32 = 110.0;
 
-/// The focused-pane edge's alpha at `y` (0 at the top of the pane, 1 at the bottom).
-pub fn focus_edge_alpha(y: f32) -> f32 {
-    let stops = theme::FOCUS_EDGE;
-    for w in stops.windows(2) {
-        let ((y0, a0), (y1, a1)) = (w[0], w[1]);
-        if y <= y1 {
-            let k = ((y - y0) / (y1 - y0)).clamp(0.0, 1.0);
-            return f32::from(a0) + (f32::from(a1) - f32::from(a0)) * k;
-        }
-    }
-    f32::from(stops[stops.len() - 1].1)
-}
-
-/// Deeper's focused-pane edge on `card` at strength `t` (0 to 1): the [`focus_edge`] with its top
-/// edge lit, so the pane that holds the keyboard (History's table) reads as the one in front.
+/// Deeper's focused-pane edge on `card` at strength `t` (0 to 1): its hairline takes a little of
+/// `focus` all the way round. A lit top edge that faded down the sides met the grey edge halfway
+/// and read as a border of another box.
 pub fn pane_focus(painter: &Painter, card: Rect, radius: CornerRadius, focus: Color32, t: f32) {
     if t <= 0.0 {
         return;
     }
-    focus_edge(painter, card, radius, focus, t);
-    let r = f32::from(radius.nw);
-    let width = 1.5;
-    painter.hline(
-        (card.left() + r)..=(card.right() - r),
-        card.top() + width / 2.0,
-        Stroke::new(width, Palette::tint(focus, crate::saturate_u8(210.0 * t))),
-    );
+    let ring = Palette::tint(focus, crate::saturate_u8(FOCUS_RING * t));
+    painter.rect_stroke(card, radius, Stroke::new(SEAM, ring), StrokeKind::Inside);
 }
 
 /// A content pane in the active style. Standard: a flush `fill` with nothing else. Deeper: a
@@ -821,15 +797,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn focus_edge_fades_from_the_top() {
-        assert_eq!(focus_edge_alpha(0.0), 191.0);
-        assert!((focus_edge_alpha(0.38) - 46.0).abs() < 0.01);
-        assert_eq!(focus_edge_alpha(0.7), 0.0);
-        assert_eq!(focus_edge_alpha(1.0), 0.0);
-        assert!(focus_edge_alpha(0.2) < 191.0 && focus_edge_alpha(0.2) > 46.0);
-    }
-
-    #[test]
     fn the_glow_falls_off_without_a_hot_spot_or_an_edge() {
         assert!((glow_falloff(0.0) - 1.0).abs() < f32::EPSILON);
         assert!(glow_falloff(1.0).abs() < f32::EPSILON);
@@ -1092,11 +1059,13 @@ mod tests {
     }
 
     /// The pane that holds the keyboard reads as the one in front, the same wherever a pane is
-    /// painted (the window's content pane, the gallery): Deeper lights its top edge.
+    /// painted (the window's content pane, the gallery): Deeper rings it evenly in the focus
+    /// colour, with no edge stronger than another.
     #[test]
-    fn a_focused_pane_lights_its_top_edge() {
+    fn a_focused_pane_is_ringed_evenly() {
         let card = Rect::from_min_size(pos2(10.0, 10.0), vec2(200.0, 120.0));
-        let paint = |id: theme::ThemeId, focus: f32| {
+        let paint = |focus: f32| {
+            let id = theme::ThemeId::Midnight;
             let ctx = crate::kit::testkit::ctx_with(id, Style::Deeper, theme::Density::Comfortable);
             let p = theme::palette(&ctx);
             let shapes = crate::kit::testkit::frame(&ctx, Vec::new(), |ui| {
@@ -1104,22 +1073,22 @@ mod tests {
             });
             (p.focus, shapes)
         };
-        let top_lines = |focus_color: Color32, shapes: &[egui::epaint::ClippedShape]| {
+        let ring = |focus: Color32| Palette::tint(focus, crate::saturate_u8(FOCUS_RING));
+        let rings = |focus: Color32, shapes: &[egui::epaint::ClippedShape]| {
+            let is = |s: &Shape| matches!(s, Shape::Rect(r) if r.rect == card && r.stroke.color == ring(focus));
+            shapes.iter().filter(|c| is(&c.shape)).count()
+        };
+        let lines = |focus: Color32, shapes: &[egui::epaint::ClippedShape]| {
+            let hue = |c: Color32| c.b() > 2 * c.r().max(1);
             shapes
                 .iter()
-                .filter(|c| match &c.shape {
-                    Shape::LineSegment { points, stroke } => {
-                        (points[0].y - points[1].y).abs() < 0.01
-                            && points[0].y < card.top() + 2.0
-                            && stroke.color == Palette::tint(focus_color, 210)
-                    }
-                    _ => false,
-                })
+                .filter(|c| matches!(&c.shape, Shape::LineSegment { stroke, .. } if hue(stroke.color) && focus.b() > 0))
                 .count()
         };
-        let (focus, shapes) = paint(theme::ThemeId::Midnight, 1.0);
-        assert_eq!(top_lines(focus, &shapes), 1, "a lit top edge: {shapes:?}");
-        let (focus, shapes) = paint(theme::ThemeId::Midnight, 0.0);
-        assert_eq!(top_lines(focus, &shapes), 0, "no edge without focus");
+        let (focus, shapes) = paint(1.0);
+        assert_eq!(rings(focus, &shapes), 1, "one ring: {shapes:?}");
+        assert_eq!(lines(focus, &shapes), 0, "no edge of its own: {shapes:?}");
+        let (focus, shapes) = paint(0.0);
+        assert_eq!(rings(focus, &shapes), 0, "no ring without focus");
     }
 }

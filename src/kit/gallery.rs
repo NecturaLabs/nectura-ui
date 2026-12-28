@@ -419,10 +419,18 @@ fn elevation(ui: &mut Ui) {
             ui.spacing_mut().item_spacing = vec2(theme::SM, theme::SM);
             for &level in row {
                 let (body, ring, size) = match level {
-                    Elevation::Control => (s.raised, Some(s.raised_edge), vec2(84.0, m.control)),
+                    Elevation::Control => (
+                        s.raised,
+                        p.control_ring(s.raised_edge),
+                        vec2(84.0, m.control),
+                    ),
                     Elevation::Thumb => (s.thumb, None, vec2(84.0, m.control - 4.0)),
                     Elevation::Knob => (s.knob, s.knob_edge, Vec2::splat(m.switch_knob)),
-                    Elevation::Tab => (s.tab, Some(s.tab_edge), vec2(84.0, m.doc_tab_height)),
+                    Elevation::Tab => (
+                        s.tab,
+                        p.control_ring(s.tab_edge),
+                        vec2(84.0, m.doc_tab_height),
+                    ),
                     Elevation::Primary => (s.primary, None, vec2(84.0, m.control)),
                     Elevation::Danger => (s.danger_solid, None, vec2(84.0, m.control)),
                     Elevation::Floating => (
@@ -581,7 +589,7 @@ mod tests {
         }
 
         let cases: [(Section, &str); 2] = [
-            (("Style strip", style_strip), "DEEPER"),
+            (("Style strip", style_strip), "Deeper"),
             (
                 ("Fields", super::super::field::gallery),
                 "Live, with an icon, a clear button and a helper",
@@ -623,7 +631,7 @@ mod tests {
                     }
                     found
                 };
-                let captions = (rectangles("ON CONTENT"), rectangles("ON CHROME"));
+                let captions = (rectangles("On content"), rectangles("On chrome"));
                 assert_eq!((captions.0.len(), captions.1.len()), (1, 1));
                 let (content, chrome) = (captions.0[0], captions.1[0]);
                 if side_by_side {

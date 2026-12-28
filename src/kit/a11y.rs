@@ -96,7 +96,7 @@ fn reads_read_only(role: Role) -> bool {
 
 /// The name an unavailable control in `role` called `label` is announced by, when it differs:
 /// on Linux, for a role the adapter would call enabled, ", unavailable" after the label (once).
-fn unavailable_name(label: &str, role: Role) -> Option<String> {
+pub(crate) fn unavailable_name(label: &str, role: Role) -> Option<String> {
     (!ADAPTER_SPEAKS_DISABLED && !reads_read_only(role) && !label.ends_with(", unavailable"))
         .then(|| format!("{label}, unavailable"))
 }

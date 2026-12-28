@@ -29,6 +29,11 @@ use serde::{Deserialize, Serialize};
 
 pub use super::custom_theme::CustomTheme;
 
+/// Maximum opacity of the text-coloured wash in editable fields, at rest and on hover. Light
+/// themes take half: dark ink on a light ground weighs more, and a heavier one reads as disabled.
+pub(crate) const FIELD_DARK: [u8; 2] = [22, 28];
+pub(crate) const FIELD_LIGHT: [u8; 2] = [11, 16];
+
 pub const XS: f32 = 4.0;
 pub const SM: f32 = 8.0;
 pub const MD: f32 = 12.0;
@@ -132,11 +137,11 @@ pub struct Surfaces {
     pub on_tooltip_key: Color32,
     /// Switch thumb, on and off.
     pub knob: Fill,
-    /// Primary button, checked checkbox and radio, switch on, slider range, accent count badge.
+    /// Checked checkbox and radio, switch on, slider range, accent count badge and primary tint.
     pub primary: Fill,
     pub primary_hover: Fill,
     pub primary_pressed: Fill,
-    /// Danger button (confirmations and destructive primary actions) and its states.
+    /// Strong danger count badge. Destructive buttons use [`Palette::tonal`].
     pub danger_solid: Fill,
     pub danger_solid_hover: Fill,
     pub danger_solid_pressed: Fill,
@@ -258,28 +263,6 @@ pub struct Palette {
     pub lanes: [Color32; 10],
     /// Code colours in diffs. 4.5:1 on `pane`, `added_bg`, `removed_bg`.
     pub syntax: Syntax,
-    /// Colours of a request's fields in the list and the details header.
-    pub fields: Fields,
-}
-
-/// One colour for each field of a request (pull or merge request) row and details header, so the
-/// eye finds the number, the author or the age by colour as well as by place. The title is
-/// `text` and the state its tone's colour. Each is text-grade: 4.5:1 on the plain grounds, hovers
-/// and selected rows, and distinct from the others and from `text`, `text_dim` and `accent`
-/// (`every_theme_keeps_the_request_fields_apart`). A field is never told by colour alone: each also
-/// has its place, its icon or its wording.
-#[derive(Debug, Clone, Copy)]
-pub struct Fields {
-    /// The request's number (`#428`, `!428`).
-    pub number: Color32,
-    /// Who opened it.
-    pub author: Color32,
-    /// When it was last updated.
-    pub time: Color32,
-    /// Its labels: the ink, and the base of the tint behind each label.
-    pub label: Color32,
-    /// How many comments it has.
-    pub comments: Color32,
 }
 
 /// Syntax highlighting colours. Plain code uses `text`.
@@ -315,10 +298,10 @@ pub const MIDNIGHT: Palette = Palette {
         elevated: hex(0x1B1C20),
         overlay: hex(0x1B1C20),
         field: hex(0x111214),
-        track: hex(0x0C0D0F),
+        track: hex(0x232429),
         switch_off: hex(0x30323A),
         badge: hex(0x2B2D33),
-        border: hex(0x303338),
+        border: hex(0x2A2C31),
         edge: hex(0x3E4147),
         raised_edge: hex(0x43464C),
         overlay_edge: hex(0x3E4147),
@@ -326,12 +309,12 @@ pub const MIDNIGHT: Palette = Palette {
         track_edge: hex(0x383B40),
         pane_edge: None,
         keycap_edge: hex(0x0B0B0D),
-        raised: Fill::flat(hex(0x232529)),
-        raised_hover: Fill::flat(hex(0x2A2C32)),
-        raised_pressed: Fill::flat(hex(0x1E2023)),
-        thumb: Fill::flat(hex(0x26282E)),
-        keycap: Fill::flat(hex(0x24262B)),
-        tab: Fill::flat(hex(0x25272B)),
+        raised: Fill::flat(hex(0x2B2C32)),
+        raised_hover: Fill::flat(hex(0x37383F)),
+        raised_pressed: Fill::flat(hex(0x25262B)),
+        thumb: Fill::flat(hex(0x383A42)),
+        keycap: Fill::flat(hex(0x2F3138)),
+        tab: Fill::flat(hex(0x26282E)),
         tooltip: Fill::flat(hex(0x2A2C32)),
         tooltip_key: hex(0x24262B),
         tooltip_key_edge: hex(0x2B2D33),
@@ -349,11 +332,11 @@ pub const MIDNIGHT: Palette = Palette {
         added_gutter: hex(0x013820),
         removed_gutter: hex(0x5A1820),
         deck: Fill::flat(hex(0x151619)),
-        deck_edge: hex(0x303338),
+        deck_edge: hex(0x2A2C31),
         pane_header: hex(0x0F1012),
-        pane_header_seam: hex(0x303338),
+        pane_header_seam: hex(0x2A2C31),
         knob_edge: None,
-        disabled_fill: hex(0x1B1D21),
+        disabled_fill: hex(0x232429),
         disabled_edge: hex(0x34373C),
     },
     deeper: Surfaces {
@@ -366,7 +349,7 @@ pub const MIDNIGHT: Palette = Palette {
         track: hex(0x0B0C0E),
         switch_off: hex(0x30323A),
         badge: hex(0x2A2C32),
-        border: hex(0x303339),
+        border: hex(0x2B2D33),
         edge: hex(0x3E4048),
         raised_edge: hex(0x43464D),
         overlay_edge: hex(0x3E4048),
@@ -375,28 +358,28 @@ pub const MIDNIGHT: Palette = Palette {
         pane_edge: Some(hex(0x34373C)),
         keycap_edge: hex(0x08080A),
         raised: Fill {
-            top: hex(0x26282E),
-            bottom: hex(0x1D1E23),
+            top: hex(0x2B2D35),
+            bottom: hex(0x292B32),
         },
         raised_hover: Fill {
-            top: hex(0x2C2E35),
-            bottom: hex(0x222329),
+            top: hex(0x373A42),
+            bottom: hex(0x313440),
         },
         raised_pressed: Fill {
-            top: hex(0x1A1B1F),
-            bottom: hex(0x1F2025),
+            top: hex(0x25272D),
+            bottom: hex(0x282A31),
         },
         thumb: Fill {
             top: hex(0x2D2F36),
             bottom: hex(0x25272D),
         },
         keycap: Fill {
-            top: hex(0x2A2C32),
-            bottom: hex(0x202126),
+            top: hex(0x33353D),
+            bottom: hex(0x2D2F36),
         },
         tab: Fill {
-            top: hex(0x202227),
-            bottom: hex(0x1A1B20),
+            top: hex(0x27292F),
+            bottom: hex(0x222429),
         },
         tooltip: Fill {
             top: hex(0x2C2E35),
@@ -446,7 +429,7 @@ pub const MIDNIGHT: Palette = Palette {
         pane_header: hex(0x191A1D),
         pane_header_seam: hex(0x323556),
         knob_edge: None,
-        disabled_fill: hex(0x1A1B1F),
+        disabled_fill: hex(0x25262C),
         disabled_edge: hex(0x34363D),
     },
     text: hex(0xECECEF),
@@ -503,13 +486,6 @@ pub const MIDNIGHT: Palette = Palette {
         type_: hex(0x7BDAD9),
         constant: hex(0xF49CBB),
     },
-    fields: Fields {
-        number: hex(0xF2A26A),
-        author: hex(0x5ECAD6),
-        time: hex(0xB0C6EC),
-        label: hex(0xF197C2),
-        comments: hex(0xD1A1EF),
-    },
 };
 
 /// "Daylight" (concept 1 by day): white canvas, light-grey chrome and the same indigo.
@@ -528,7 +504,7 @@ pub const DAYLIGHT: Palette = Palette {
         track: hex(0xEFEFF1),
         switch_off: hex(0xD4D4DA),
         badge: hex(0xECECEF),
-        border: hex(0xD1D1D5),
+        border: hex(0xDCDCE0),
         edge: hex(0xBDBCC2),
         raised_edge: hex(0xB6B5BB),
         overlay_edge: hex(0xBDBCC1),
@@ -536,11 +512,11 @@ pub const DAYLIGHT: Palette = Palette {
         track_edge: hex(0xC6C5CA),
         pane_edge: None,
         keycap_edge: hex(0xCDCED5),
-        raised: Fill::flat(hex(0xFFFFFF)),
-        raised_hover: Fill::flat(hex(0xF6F6F8)),
-        raised_pressed: Fill::flat(hex(0xEFEFF2)),
+        raised: Fill::flat(hex(0xE6E6EA)),
+        raised_hover: Fill::flat(hex(0xDDDDE2)),
+        raised_pressed: Fill::flat(hex(0xD3D3D9)),
         thumb: Fill::flat(hex(0xFFFFFF)),
-        keycap: Fill::flat(hex(0xF3F3F5)),
+        keycap: Fill::flat(hex(0xE4E4EA)),
         tab: Fill::flat(hex(0xFFFFFF)),
         tooltip: Fill::flat(hex(0x18181B)),
         tooltip_key: hex(0x2E2E33),
@@ -559,11 +535,11 @@ pub const DAYLIGHT: Palette = Palette {
         added_gutter: hex(0xBDEDD2),
         removed_gutter: hex(0xFFD1CE),
         deck: Fill::flat(hex(0xF7F7F8)),
-        deck_edge: hex(0xD1D1D5),
+        deck_edge: hex(0xDCDCE0),
         pane_header: hex(0xFFFFFF),
-        pane_header_seam: hex(0xD1D1D5),
+        pane_header_seam: hex(0xDCDCE0),
         knob_edge: Some(hex(0x94949A)),
-        disabled_fill: hex(0xF0F0F2),
+        disabled_fill: hex(0xEDEDF0),
         disabled_edge: hex(0xCCCBD0),
     },
     deeper: Surfaces {
@@ -575,8 +551,8 @@ pub const DAYLIGHT: Palette = Palette {
         field: hex(0xFFFFFF),
         track: hex(0xE2E4E8),
         switch_off: hex(0xD4D4DA),
-        badge: hex(0xECECEF),
-        border: hex(0xC8C9CE),
+        badge: hex(0xDFE1E7),
+        border: hex(0xD2D3D8),
         edge: hex(0xB3B5BB),
         raised_edge: hex(0xACAEB4),
         overlay_edge: hex(0xB4B5BA),
@@ -585,24 +561,24 @@ pub const DAYLIGHT: Palette = Palette {
         pane_edge: Some(hex(0xC2C4C9)),
         keycap_edge: hex(0xC9CCD3),
         raised: Fill {
-            top: hex(0xFFFFFF),
-            bottom: hex(0xF4F5F7),
+            top: hex(0xEBECF1),
+            bottom: hex(0xE4E5EB),
         },
         raised_hover: Fill {
-            top: hex(0xFFFFFF),
-            bottom: hex(0xEEF0F3),
+            top: hex(0xE2E3E9),
+            bottom: hex(0xDADBE2),
         },
         raised_pressed: Fill {
-            top: hex(0xECEEF1),
-            bottom: hex(0xF2F3F5),
+            top: hex(0xD2D3DB),
+            bottom: hex(0xD6D7DE),
         },
         thumb: Fill {
             top: hex(0xFFFFFF),
             bottom: hex(0xF6F7F9),
         },
         keycap: Fill {
-            top: hex(0xFFFFFF),
-            bottom: hex(0xF0F1F4),
+            top: hex(0xDBDDE4),
+            bottom: hex(0xD6D8E0),
         },
         tab: Fill {
             top: hex(0xFFFFFF),
@@ -653,7 +629,7 @@ pub const DAYLIGHT: Palette = Palette {
         pane_header: hex(0xFAFAFA),
         pane_header_seam: hex(0xCED1EE),
         knob_edge: Some(hex(0x898C92)),
-        disabled_fill: hex(0xF1F2F4),
+        disabled_fill: hex(0xEFF0F3),
         disabled_edge: hex(0xC2C4C9),
     },
     text: hex(0x18181B),
@@ -667,14 +643,14 @@ pub const DAYLIGHT: Palette = Palette {
     selection_alpha: 26,
     on_accent: hex(0xFFFFFF),
     success: hex(0x006A4B),
-    warning: hex(0x805500),
+    warning: hex(0x924600),
     danger: hex(0xB2191F),
     danger_base: hex(0xD93D42),
     on_danger: hex(0xFFFFFF),
     tones: Tones {
         accent: hex(0x6E78E0),
         success: hex(0x23BA7D),
-        warning: hex(0xFFBA18),
+        warning: hex(0xFF9220),
         danger: hex(0xF05656),
     },
     diff_added: hex(0x016B3B),
@@ -710,13 +686,6 @@ pub const DAYLIGHT: Palette = Palette {
         type_: hex(0x006B70),
         constant: hex(0xA22C5E),
     },
-    fields: Fields {
-        number: hex(0xA03A00),
-        author: hex(0x02646D),
-        time: hex(0x375089),
-        label: hex(0x873761),
-        comments: hex(0x6E4188),
-    },
 };
 
 /// "Observatory" (Midnight until build 690): navy-ink night, a periwinkle signature and starlight
@@ -733,10 +702,10 @@ pub const OBSERVATORY: Palette = Palette {
         elevated: hex(0x161D2B),
         overlay: hex(0x181E2D),
         field: hex(0x0E131E),
-        track: hex(0x080D17),
+        track: hex(0x202839),
         switch_off: hex(0x2A3346),
         badge: hex(0x232B3E),
-        border: hex(0x2C3345),
+        border: hex(0x272E3E),
         edge: hex(0x384154),
         raised_edge: hex(0x3E465A),
         overlay_edge: hex(0x384155),
@@ -744,12 +713,12 @@ pub const OBSERVATORY: Palette = Palette {
         track_edge: hex(0x343B4C),
         pane_edge: None,
         keycap_edge: hex(0x050914),
-        raised: Fill::flat(hex(0x1D2533)),
-        raised_hover: Fill::flat(hex(0x242C3C)),
-        raised_pressed: Fill::flat(hex(0x191F2D)),
-        thumb: Fill::flat(hex(0x1D2435)),
-        keycap: Fill::flat(hex(0x1A2131)),
-        tab: Fill::flat(hex(0x202736)),
+        raised: Fill::flat(hex(0x242D40)),
+        raised_hover: Fill::flat(hex(0x2D384F)),
+        raised_pressed: Fill::flat(hex(0x1D2535)),
+        thumb: Fill::flat(hex(0x35415B)),
+        keycap: Fill::flat(hex(0x283145)),
+        tab: Fill::flat(hex(0x222B3D)),
         tooltip: Fill::flat(hex(0x232B3E)),
         tooltip_key: hex(0x1A2131),
         tooltip_key_edge: hex(0x21293B),
@@ -767,11 +736,11 @@ pub const OBSERVATORY: Palette = Palette {
         added_gutter: hex(0x003D2A),
         removed_gutter: hex(0x5A1A27),
         deck: Fill::flat(hex(0x111723)),
-        deck_edge: hex(0x2C3345),
+        deck_edge: hex(0x272E3E),
         pane_header: hex(0x0B0F19),
-        pane_header_seam: hex(0x2C3345),
+        pane_header_seam: hex(0x272E3E),
         knob_edge: None,
-        disabled_fill: hex(0x151C2A),
+        disabled_fill: hex(0x1E2637),
         disabled_edge: hex(0x2F3749),
     },
     deeper: Surfaces {
@@ -781,10 +750,10 @@ pub const OBSERVATORY: Palette = Palette {
         elevated: hex(0x1A2131),
         overlay: hex(0x1B2233),
         field: hex(0x0D111C),
-        track: hex(0x030612),
+        track: hex(0x262F44),
         switch_off: hex(0x2A3346),
         badge: hex(0x232B3E),
-        border: hex(0x2B3344),
+        border: hex(0x272F3F),
         edge: hex(0x384155),
         raised_edge: hex(0x3D465A),
         overlay_edge: hex(0x384155),
@@ -793,28 +762,28 @@ pub const OBSERVATORY: Palette = Palette {
         pane_edge: Some(hex(0x2E3748)),
         keycap_edge: hex(0x02040E),
         raised: Fill {
-            top: hex(0x21293B),
-            bottom: hex(0x1A2131),
+            top: hex(0x242D41),
+            bottom: hex(0x242D40),
         },
         raised_hover: Fill {
-            top: hex(0x262E41),
-            bottom: hex(0x1E2638),
+            top: hex(0x323D55),
+            bottom: hex(0x2D384F),
         },
         raised_pressed: Fill {
-            top: hex(0x181E2D),
-            bottom: hex(0x1A2030),
+            top: hex(0x242D41),
+            bottom: hex(0x273147),
         },
         thumb: Fill {
             top: hex(0x252D40),
             bottom: hex(0x1E2638),
         },
         keycap: Fill {
-            top: hex(0x222A3D),
-            bottom: hex(0x1B2233),
+            top: hex(0x2D374D),
+            bottom: hex(0x273044),
         },
         tab: Fill {
-            top: hex(0x1E2638),
-            bottom: hex(0x1A2030),
+            top: hex(0x242D41),
+            bottom: hex(0x1F2738),
         },
         tooltip: Fill {
             top: hex(0x272F42),
@@ -864,7 +833,7 @@ pub const OBSERVATORY: Palette = Palette {
         pane_header: hex(0x1C2234),
         pane_header_seam: hex(0x454C8A),
         knob_edge: None,
-        disabled_fill: hex(0x171D2C),
+        disabled_fill: hex(0x222A3D),
         disabled_edge: hex(0x2E3749),
     },
     text: hex(0xEAEDF2),
@@ -920,13 +889,6 @@ pub const OBSERVATORY: Palette = Palette {
         function: hex(0x8FD3F7),
         type_: hex(0xCDB8FF),
         constant: hex(0xF5A1C0),
-    },
-    fields: Fields {
-        number: hex(0xF6A56D),
-        author: hex(0x61CDD9),
-        time: hex(0x9CC0F0),
-        label: hex(0xF59AC5),
-        comments: hex(0xD4A4F2),
     },
 };
 
@@ -1131,13 +1093,6 @@ pub const CONTRAST_REFERENCE: Palette = Palette {
         function: hex(0x82CBF6),
         type_: hex(0x7BDAD9),
         constant: hex(0xFAA2C1),
-    },
-    fields: Fields {
-        number: hex(0xFED4B9),
-        author: hex(0x87F2FE),
-        time: hex(0xCFE0FF),
-        label: hex(0xFECEE4),
-        comments: hex(0xEDD2FE),
     },
 };
 
@@ -1683,6 +1638,22 @@ impl Palette {
         Self::tint(self.tones.accent, TONE_ALPHA)
     }
 
+    /// The glyph of a disabled icon-only button: [`Self::disabled_text`] stepped towards the pane
+    /// as far as it still reads at 3:1 on every ground, so a bare icon that does nothing is told
+    /// from one that does without a box around it. High contrast keeps `disabled_text`.
+    pub fn disabled_icon(&self) -> Color32 {
+        if self.strict {
+            return self.disabled_text;
+        }
+        let s = self.s();
+        let grounds = [s.pane, s.panel, s.bg, s.elevated, s.overlay];
+        (0..=20)
+            .rev()
+            .map(|i| mix(self.disabled_text, s.pane, crate::int_f32(i) / 20.0))
+            .find(|c| grounds.iter().all(|g| contrast(*c, *g) >= 3.0))
+            .unwrap_or(self.disabled_text)
+    }
+
     /// The colour behind a badge, a chip or a pill in the colour `c`, before its alpha. A status
     /// colour has its [`Tones`] one. On a light theme every other is lifted: a colour dark enough
     /// to read on white leaves a grey or beige wash there.
@@ -1697,6 +1668,17 @@ impl Palette {
             Some((_, wash)) => wash,
             None if self.dark => c,
             None => crate::contrast::lifted(c),
+        }
+    }
+
+    /// The ground of a danger callout: the removed lines' red, on a dark theme pulled towards the
+    /// raised grounds, where a box of it was the loudest thing on the page.
+    pub fn danger_ground(&self) -> Color32 {
+        let s = self.s();
+        if self.dark {
+            mix(s.removed_bg, s.elevated, 0.4)
+        } else {
+            s.removed_bg
         }
     }
 
@@ -1722,31 +1704,70 @@ impl Palette {
         ]
     }
 
-    /// A tonal control in colour `c` (the accent for a primary button, `danger` for a destructive
-    /// one): the raised control ground tinted with `c`, more on hover and press, a hairline of
-    /// `c` and the label in `c` lifted to 4.5:1 on it. Returns fill, ring and label.
-    pub fn tonal(&self, c: Color32, hover: f32, press: f32) -> (Fill, Color32, Color32) {
+    /// The ring of a control in its `edge`: only at high contrast. Everywhere else a control's
+    /// fill sets it apart, and a rim around every button, key and tab made the window a drawing of
+    /// outlines.
+    pub fn control_ring(&self, edge: Color32) -> Option<Color32> {
+        self.strict.then_some(edge)
+    }
+
+    /// A primary or destructive button. Dark themes keep the hue and lift the ground on
+    /// hover and press. Light themes tint white. High contrast tints the raised ground
+    /// lightly and adds a ring. The label reads at 4.5:1 in each state.
+    pub fn tonal(&self, c: Color32, hover: f32, press: f32) -> (Fill, Option<Color32>, Color32) {
         let s = self.s();
-        let t =
-            TONAL_REST + (TONAL_HOVER - TONAL_REST) * hover + (TONAL_PRESSED - TONAL_HOVER) * press;
-        let fill = Fill {
-            top: mix(s.raised.top, c, t),
-            bottom: mix(s.raised.bottom, c, t),
+        let vivid = self.dark && !self.strict;
+        let [rest, hovered, pressed] = match (self.strict, self.dark) {
+            (true, _) => TONAL_STRICT,
+            (false, true) => TONAL_DARK,
+            (false, false) => TONAL_LIGHT,
         };
-        let ring = mix(s.raised_edge, c, TONAL_RING);
+        let t = rest + (hovered - rest) * hover + (pressed - hovered) * press;
+        // The text-grade colours are pale on a dark theme and their tint is grey: the saturated
+        // fill of the same meaning keeps the button in colour.
+        let ink = if self.strict {
+            c
+        } else if c == self.accent {
+            self.standard.primary.top
+        } else if c == self.danger {
+            self.danger_base
+        } else {
+            c
+        };
+        let fill = if vivid {
+            Fill::flat(crate::contrast::deepened(ink, t))
+        } else if self.strict {
+            Fill {
+                top: mix(s.raised.top, ink, t),
+                bottom: mix(s.raised.bottom, ink, t),
+            }
+        } else {
+            Fill::flat(mix(s.pane, ink, t))
+        };
+        let ring = self.control_ring(mix(s.raised_edge, c, TONAL_RING));
+        let c = if vivid {
+            mix(c, self.text, TONAL_LABEL)
+        } else {
+            c
+        };
         let label = self.ink(self.ink(c, fill.top), fill.bottom);
         (fill, ring, label)
     }
 
-    /// A ref pill in colour `c` (its lane's): the badge surface tinted with `c` (more for the
-    /// checked-out branch, `strong`) and a hairline of `c`, the tonal look of [`Palette::tonal`]
-    /// at rest. The label is white where white reads at 4.5:1 on the pill over every component
-    /// surface, and otherwise `c` lifted that far ([`Palette::ink`]). Returns fill, ring and label.
-    pub fn pill(&self, c: Color32, strong: bool) -> (Color32, Color32, Color32) {
+    /// A ref pill in colour `c` (its lane's): a deep or a pale ground in its hue, more of it for the
+    /// checked-out branch (`strong`). The label is white where white reads at 4.5:1 on the pill
+    /// over every component surface, and otherwise `c` lifted that far ([`Palette::ink`]). Returns
+    /// fill, ring ([`Self::control_ring`]) and label.
+    pub fn pill(&self, c: Color32, strong: bool) -> (Color32, Option<Color32>, Color32) {
         let s = self.s();
-        let share = if strong { TONAL_PRESSED } else { TONAL_REST };
-        let fill = mix(s.badge, self.wash(c), share);
-        let ring = mix(s.badge, c, TONAL_RING);
+        // The lane's own hue, darkened or thinned: mixed into the grey badge ground, gold came out
+        // brown and green came out khaki.
+        let fill = if self.dark {
+            crate::contrast::deepened(c, PILL_DARK[usize::from(strong)])
+        } else {
+            mix(s.pane, self.wash(c), PILL_LIGHT[usize::from(strong)])
+        };
+        let ring = self.control_ring(mix(s.badge, c, TONAL_RING));
         let white_reads = self
             .component_surfaces(s)
             .iter()
@@ -1897,12 +1918,27 @@ pub fn over(fg: Color32, bg: Color32) -> Color32 {
     )
 }
 
-/// How much of its colour a tonal control's ground takes at rest, hovered and pressed, and its
-/// ring ([`Palette::tonal`]).
-const TONAL_REST: f32 = 0.16;
-const TONAL_HOVER: f32 = 0.22;
-const TONAL_PRESSED: f32 = 0.28;
-const TONAL_RING: f32 = 0.45;
+/// A tonal control's ground at rest, hovered and pressed ([`Palette::tonal`]): on dark themes the
+/// `OKLab` lightness of its colour, on light ones and at high contrast the share of its colour. High
+/// contrast ref pills use the same shares.
+const TONAL_DARK: [f32; 3] = [0.42, 0.47, 0.51];
+const TONAL_LIGHT: [f32; 3] = [0.24, 0.32, 0.40];
+/// A ref pill's ground ([`Palette::pill`]), for a branch and for the checked-out one: on a dark
+/// theme the `OKLab` lightness of the lane's colour, on a light one its share over white.
+const PILL_DARK: [f32; 2] = [0.44, 0.51];
+const PILL_LIGHT: [f32; 2] = [0.24, 0.36];
+const TONAL_STRICT: [f32; 3] = [0.16, 0.22, 0.28];
+const TONAL_RING: f32 = 0.6;
+/// How far a tonal label on a dark theme moves from its colour to the text colour.
+const TONAL_LABEL: f32 = 0.6;
+
+/// `c` with its channels moved apart from the brightest by `by`: the same hue, more saturated. A
+/// grey stays the grey it is.
+pub fn fuller(c: Color32, by: f32) -> Color32 {
+    let top = f32::from(c.r().max(c.g()).max(c.b()));
+    let full = |v: u8| crate::saturate_u8((top - (top - f32::from(v)) * by).round());
+    Color32::from_rgb(full(c.r()), full(c.g()), full(c.b()))
+}
 
 /// `a` moved towards `b` by `t` (0 to 1).
 pub fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
@@ -2014,8 +2050,6 @@ mod design {
         /// Links are underlined at rest, not only when hovered or focused: where the link colour
         /// alone does not set a link apart from body text, or for low vision (high contrast).
         pub link_underline: bool,
-        /// Section labels (sidebar sections, settings groups, table headers, menu headings).
-        pub labels: LabelStyle,
         /// Face of titles and headlines; body text stays Inter.
         pub heading: HeadingFace,
         pub graph: GraphStyle,
@@ -2112,13 +2146,6 @@ mod design {
         Underline { width: f32 },
     }
 
-    /// Section labels, set in capitals at `Metrics::micro_size` in Inter Semibold: their
-    /// letter-spacing (em, times the label's size).
-    #[derive(Debug, Clone, Copy, PartialEq)]
-    pub struct LabelStyle {
-        pub tracking: f32,
-    }
-
     /// Face of titles and headlines.
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum HeadingFace {
@@ -2153,7 +2180,7 @@ mod design {
     /// The history graph's drawing: round nodes on smooth curves, scaled per theme.
     #[derive(Debug, Clone, Copy, PartialEq)]
     pub struct GraphStyle {
-        /// Factor on `Metrics::graph_node_r` and `graph_head_halo`.
+        /// Factor on `Metrics::graph_node_r` and the ring around the checked-out commit.
         pub node_scale: f32,
         /// Factor on `Metrics::graph_edge` and `graph_merge_stroke`.
         pub line_scale: f32,
@@ -2227,10 +2254,6 @@ mod design {
         }
     }
 
-    const fn labels(tracking: f32) -> LabelStyle {
-        LabelStyle { tracking }
-    }
-
     const fn graph(node_scale: f32, line_scale: f32) -> GraphStyle {
         GraphStyle {
             node_scale,
@@ -2257,7 +2280,6 @@ mod design {
         hover: HoverStyle::Tint,
         active_tab: TabStyle::Lifted,
         link_underline: false,
-        labels: labels(0.07),
         heading: HeadingFace::Ui,
         graph: graph(1.0, 1.0),
         icons: IconWeight::Regular,
@@ -2293,7 +2315,6 @@ mod design {
         hover: HoverStyle::Tint,
         active_tab: TabStyle::Lifted,
         link_underline: false,
-        labels: labels(0.07),
         heading: HeadingFace::Ui,
         graph: graph(1.0, 1.0),
         icons: IconWeight::Regular,
@@ -2317,7 +2338,6 @@ mod design {
         hover: HoverStyle::Edge,
         active_tab: TabStyle::Underline { width: 3.0 },
         link_underline: true,
-        labels: labels(0.06),
         heading: HeadingFace::Hyperlegible,
         graph: graph(1.15, 1.25),
         icons: IconWeight::FillAccents,
@@ -2453,28 +2473,29 @@ pub fn material(style: Style, dark: bool, level: Elevation) -> &'static Material
     use Elevation as E;
     use ShadowTint as T;
     static STD_DARK: [Material; 10] = [
-        mat(11, &[layer(1, 1, 0, 77)]),
-        mat(13, &[layer(1, 2, 0, 115)]),
+        NONE,
+        NONE,
         mat(0, &[layer(1, 2, 0, 115)]),
         NONE,
-        mat(46, &[layer(1, 2, 0, 102)]),
-        mat(41, &[layer(1, 2, 0, 102)]),
+        NONE,
+        NONE,
         mat(0, &[layer(10, 28, -8, 166), layer(2, 6, 0, 77)]),
         NONE,
         NONE,
         NONE,
     ];
     static STD_LIGHT: [Material; 10] = [
-        mat(0, &[layer(1, 2, 0, 15)]),
+        NONE,
         mat(0, &[layer(1, 2, 0, 26), layer(0, 0, 1, 13)]),
         // Concept 1's contact shadow plus a soft halo (owner's amendment, with the knob ring).
         mat(
             0,
             &[tinted(1, 2, 0, 56, T::Black), tinted(2, 6, 0, 20, T::Black)],
         ),
+        // White on light chrome: a soft lift, not an outline, sets the active tab apart.
+        mat(0, &[layer(1, 2, 0, 26), layer(0, 0, 1, 13)]),
         NONE,
-        mat(46, &[tinted(1, 2, 0, 51, T::Primary)]),
-        mat(0, &[tinted(1, 2, 0, 51, T::Danger)]),
+        NONE,
         mat(0, &[layer(14, 36, -10, 64), layer(2, 6, 0, 20)]),
         NONE,
         NONE,
@@ -2597,20 +2618,7 @@ fn shaped_layers(
         .map_or(layers, Vec::as_slice)
 }
 
-/// Deeper's focused-pane edge: `focus` at these alphas at the top, at 38% of the height, and gone
-/// from 70% (concept 4's `.c-diff::before`).
-pub const FOCUS_EDGE: [(f32, u8); 3] = [(0.0, 191), (0.38, 46), (0.70, 0)];
-
 // ------------------------------------------------------------------------------------- metrics
-
-/// How tool buttons lay out their icon and caption.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ToolLayout {
-    /// Icon over caption (Comfortable).
-    Stacked,
-    /// Icon beside the label (Dense).
-    Inline,
-}
 
 /// Radius meaning "fully rounded" (half the shorter side).
 pub const FULL: u8 = u8::MAX;
@@ -2632,9 +2640,9 @@ pub struct Metrics {
     pub lead_size: f32,
     /// Metadata, toast body, field labels.
     pub meta_size: f32,
-    /// Ref pills, hints.
+    /// Ref pills, hints, section labels.
     pub small_size: f32,
-    /// Uppercase section labels.
+    /// Counts beside a row or a label.
     pub micro_size: f32,
     /// Diff text.
     pub mono_size: f32,
@@ -2677,14 +2685,13 @@ pub struct Metrics {
     pub search_trigger: egui::Vec2,
     pub action_bar_height: f32,
     pub tool_height: f32,
-    pub tool_layout: ToolLayout,
-    pub tool_min_width: f32,
     pub tool_pad: f32,
     pub tool_gap: f32,
     pub tool_caption: f32,
     pub toolbar_gap: f32,
+    /// The gap between two groups of tools, and how tall the line in it is at high contrast.
+    pub tool_group_gap: f32,
     pub tool_divider_height: f32,
-    pub tool_divider_margin: f32,
     pub status_bar_height: f32,
     pub pane_header_height: f32,
     pub file_header_height: f32,
@@ -2700,7 +2707,6 @@ pub struct Metrics {
     pub history_columns: [f32; 4],
     pub row_height: f32,
     pub detail_info_width: f32,
-    pub detail_pad: egui::Vec2,
     pub detail_gap: f32,
     pub menu_item_height: f32,
     pub menu_pad: f32,
@@ -2748,11 +2754,11 @@ pub struct Metrics {
     pub graph_lane: f32,
     pub graph_x0: f32,
     pub graph_node_r: f32,
-    pub graph_ring: f32,
     pub graph_edge: f32,
     pub graph_merge_stroke: f32,
-    pub graph_head_halo: f32,
-    pub graph_head_halo_alpha: u8,
+    /// The checked-out commit's ring: its width, and the gap between it and the node.
+    pub graph_head_ring: f32,
+    pub graph_head_gap: f32,
     /// Faint stripes on even history rows.
     pub zebra: bool,
 }
@@ -2785,7 +2791,7 @@ pub const COMFORTABLE: Metrics = Metrics {
     icon_sm: 13.0,
     icon_md: 15.0,
     icon_lg: 16.0,
-    icon_tool: 17.0,
+    icon_tool: 16.0,
     icon_toast: 18.0,
     icon_xl: 24.0,
     icon_hero: 32.0,
@@ -2807,34 +2813,31 @@ pub const COMFORTABLE: Metrics = Metrics {
     item_spacing: vec2(8.0, 6.0),
     field_pad_x: 10.0,
     field_label_gap: 6.0,
-    tab_strip_height: 42.0,
-    doc_tab_height: 30.0,
-    search_trigger: vec2(280.0, 30.0),
-    action_bar_height: 58.0,
-    tool_height: 46.0,
-    tool_layout: ToolLayout::Stacked,
-    tool_min_width: 54.0,
+    tab_strip_height: 40.0,
+    doc_tab_height: 28.0,
+    search_trigger: vec2(280.0, 28.0),
+    action_bar_height: 46.0,
+    tool_height: 30.0,
     tool_pad: 9.0,
-    tool_gap: 4.0,
-    tool_caption: 12.5,
-    toolbar_gap: 4.0,
-    tool_divider_height: 30.0,
-    tool_divider_margin: 8.0,
+    tool_gap: 6.0,
+    tool_caption: 13.0,
+    toolbar_gap: 2.0,
+    tool_group_gap: 20.0,
+    tool_divider_height: 20.0,
     status_bar_height: 28.0,
     pane_header_height: 40.0,
     file_header_height: 36.0,
     sidebar_width: 236.0,
-    sidebar_pad: 6.0,
+    sidebar_pad: 8.0,
     sidebar_row_height: 26.0,
     section_header_height: 28.0,
     section_gap: 4.0,
     tree_indent: 14.0,
     history_row_height: 28.0,
     table_header_height: 30.0,
-    history_columns: [76.0, 162.0, 116.0, 82.0],
+    history_columns: [64.0, 162.0, 116.0, 82.0],
     row_height: 30.0,
     detail_info_width: 300.0,
-    detail_pad: vec2(14.0, 14.0),
     detail_gap: 10.0,
     menu_item_height: 30.0,
     menu_pad: 4.0,
@@ -2877,14 +2880,13 @@ pub const COMFORTABLE: Metrics = Metrics {
     dialog_width: 420.0,
     dialog_width_form: 520.0,
     dialog_width_wide: 720.0,
-    graph_lane: 14.0,
+    graph_lane: 16.0,
     graph_x0: 18.0,
     graph_node_r: 4.2,
-    graph_ring: 2.0,
     graph_edge: 2.0,
     graph_merge_stroke: 2.0,
-    graph_head_halo: 5.2,
-    graph_head_halo_alpha: 61,
+    graph_head_ring: 1.75,
+    graph_head_gap: 2.0,
     zebra: false,
 };
 
@@ -2918,14 +2920,12 @@ pub const DENSE: Metrics = Metrics {
     search_trigger: vec2(240.0, 24.0),
     action_bar_height: 36.0,
     tool_height: 26.0,
-    tool_layout: ToolLayout::Inline,
-    tool_min_width: 0.0,
     tool_pad: 8.0,
     tool_gap: 6.0,
     tool_caption: 12.0,
     toolbar_gap: 2.0,
+    tool_group_gap: 14.0,
     tool_divider_height: 18.0,
-    tool_divider_margin: 6.0,
     status_bar_height: 24.0,
     pane_header_height: 32.0,
     file_header_height: 30.0,
@@ -2935,10 +2935,9 @@ pub const DENSE: Metrics = Metrics {
     section_gap: 2.0,
     history_row_height: 24.0,
     table_header_height: 26.0,
-    history_columns: [66.0, 150.0, 104.0, 74.0],
+    history_columns: [56.0, 150.0, 104.0, 74.0],
     row_height: 24.0,
     detail_info_width: 270.0,
-    detail_pad: vec2(12.0, 10.0),
     detail_gap: 8.0,
     menu_item_height: 24.0,
     palette_row_height: 32.0,
@@ -2984,7 +2983,7 @@ pub const DEEPER_COMFORTABLE: Metrics = Metrics {
     card_radius: 14,
     pane_radius: 10,
     pane_gutter: 6.0,
-    action_bar_height: 56.0,
+    action_bar_height: 46.0,
     ..COMFORTABLE
 };
 
@@ -3176,23 +3175,20 @@ impl Metrics {
             ("search trigger", v2(self.search_trigger)),
             (
                 "action bar / tool",
-                format!(
-                    "{} / {} ({:?})",
-                    self.action_bar_height, self.tool_height, self.tool_layout
-                ),
+                format!("{} / {}", self.action_bar_height, self.tool_height),
             ),
             (
-                "tool min w / pad / gap / caption",
-                format!(
-                    "{} / {} / {} / {}",
-                    self.tool_min_width, self.tool_pad, self.tool_gap, self.tool_caption
-                ),
-            ),
-            (
-                "toolbar gap / divider h / margin",
+                "tool pad / gap / caption",
                 format!(
                     "{} / {} / {}",
-                    self.toolbar_gap, self.tool_divider_height, self.tool_divider_margin
+                    self.tool_pad, self.tool_gap, self.tool_caption
+                ),
+            ),
+            (
+                "toolbar gap / group gap / divider h",
+                format!(
+                    "{} / {} / {}",
+                    self.toolbar_gap, self.tool_group_gap, self.tool_divider_height
                 ),
             ),
             ("status bar", f(self.status_bar_height)),
@@ -3219,13 +3215,8 @@ impl Metrics {
             ("history columns", format!("{:?}", self.history_columns)),
             ("row", f(self.row_height)),
             (
-                "detail info / pad / gap",
-                format!(
-                    "{} / {} / {}",
-                    self.detail_info_width,
-                    v2(self.detail_pad),
-                    self.detail_gap
-                ),
+                "detail info / gap",
+                format!("{} / {}", self.detail_info_width, self.detail_gap),
             ),
             (
                 "menu item / pad",
@@ -3323,18 +3314,15 @@ impl Metrics {
                 format!("{} / {}", self.graph_lane, self.graph_x0),
             ),
             (
-                "graph node / ring / edge / merge",
+                "graph node / edge / merge",
                 format!(
-                    "{} / {} / {} / {}",
-                    self.graph_node_r, self.graph_ring, self.graph_edge, self.graph_merge_stroke
+                    "{} / {} / {}",
+                    self.graph_node_r, self.graph_edge, self.graph_merge_stroke
                 ),
             ),
             (
-                "graph head halo",
-                format!(
-                    "+{} at {}",
-                    self.graph_head_halo, self.graph_head_halo_alpha
-                ),
+                "graph head ring / gap",
+                format!("{} / {}", self.graph_head_ring, self.graph_head_gap),
             ),
             ("zebra", self.zebra.to_string()),
         ]
@@ -3353,23 +3341,12 @@ pub fn medium() -> FontFamily {
     FontFamily::Name("medium".into())
 }
 
-/// A section label (sidebar sections, settings groups, table column headers, menu headings): in
-/// capitals at `micro_size`, semibold, with the active theme's tracking ([`LabelStyle`]).
+/// A section label (sidebar sections, settings groups, table column headers, menu headings): as
+/// written, in sentence case, at `small_size` in Inter Medium. It names what follows and stays
+/// quieter than it, so it is neither in capitals nor bold.
 pub fn section_label(text: &str, color: Color32) -> egui::text::LayoutJob {
-    let style = active_design().labels;
-    let size = metrics().micro_size;
-    let mut job = egui::text::LayoutJob::default();
-    job.append(
-        &text.to_uppercase(),
-        0.0,
-        egui::TextFormat {
-            font_id: FontId::new(size, semibold()),
-            color,
-            extra_letter_spacing: style.tracking * size,
-            ..Default::default()
-        },
-    );
-    job
+    let font = FontId::new(metrics().small_size, medium());
+    egui::text::LayoutJob::simple_singleline(text.to_owned(), font, color)
 }
 
 /// A title or headline at `size` (`Metrics::title_size`, `headline_size`, `subtitle_size` for card
@@ -3806,15 +3783,6 @@ mod tests {
         );
     }
 
-    /// How far apart two colours look: their `OKLab` distance, times 100.
-    fn oklab_distance(a: Color32, b: Color32) -> f32 {
-        let (a, b) = (
-            super::super::contrast::oklab(a),
-            super::super::contrast::oklab(b),
-        );
-        100.0 * ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt()
-    }
-
     /// Collects failed pairings so one run lists all of them.
     struct Gate {
         failures: Vec<String>,
@@ -3881,6 +3849,30 @@ mod tests {
         out
     }
 
+    #[test]
+    fn tonal_buttons_keep_their_colour_and_readable_labels_through_a_press() {
+        for p in every_palette() {
+            for ink in [p.accent, p.danger] {
+                let mut last = 0.0;
+                for (hover, press) in [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0)] {
+                    let (fill, ring, label) = p.tonal(ink, hover, press);
+                    assert_eq!(ring.is_some(), p.strict);
+                    for ground in [fill.top, fill.bottom] {
+                        assert!(contrast(label, ground) >= 4.5, "{label:?} on {ground:?}");
+                    }
+                    if p.dark && !p.strict {
+                        let [lightness, a, b] = crate::contrast::oklab(fill.top);
+                        assert!(lightness > last);
+                        last = lightness;
+                        if p.name == MIDNIGHT.name || p.name == OBSERVATORY.name {
+                            assert!(a.hypot(b) >= 0.1, "{} {ink:?} on {fill:?}", p.name);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     /// WCAG 2.2 for every pairing the views and the kit draw, in every theme and both styles
     /// (design spec 3.3 items 1, 3 and 5; `spec/themes.py` runs the same checks).
     #[test]
@@ -3918,6 +3910,12 @@ mod tests {
                         over(p.hover(), over(sel, *bg)),
                     )
                 }));
+                // The sidebar's selected row, at rest and hovered.
+                let place = over(sel, s.panel);
+                selrows.extend([
+                    ("selected place".to_owned(), place),
+                    ("hovered selected place".to_owned(), over(p.hover(), place)),
+                ]);
                 let warning_tint = over(p.warning_tint(), s.pane);
                 let diff = [
                     ("added_bg".to_owned(), s.added_bg),
@@ -4000,19 +3998,6 @@ mod tests {
                         ("removed_bg", s.removed_bg),
                     ] {
                         gate.need(&format!("syntax {what}"), fg, on, bg, 4.5);
-                    }
-                }
-
-                let fields = p.fields;
-                for (what, fg) in [
-                    ("number", fields.number),
-                    ("author", fields.author),
-                    ("time", fields.time),
-                    ("label", fields.label),
-                    ("comments", fields.comments),
-                ] {
-                    for (on, bg) in plain.iter().chain(&selrows) {
-                        gate.need(&format!("fields {what}"), fg, on, *bg, 4.5);
                     }
                 }
 
@@ -4189,49 +4174,6 @@ mod tests {
         assert!(failures.is_empty(), "{}", failures.join("\n"));
     }
 
-    /// The fields of a request each have a colour of their own: apart from each other and from the
-    /// neutral text and the accent, in every theme. High contrast pulls every colour toward the
-    /// ends of the lightness scale, so there the hue alone has to carry the difference. A custom
-    /// theme lets the person choose the accent and tint every neutral with a hue of their choosing,
-    /// so there the fields only have to differ from each other.
-    #[test]
-    fn every_theme_keeps_the_request_fields_apart() {
-        let mut failures = Vec::new();
-        for p in every_palette() {
-            let f = p.fields;
-            let fields = [
-                ("number", f.number),
-                ("author", f.author),
-                ("time", f.time),
-                ("label", f.label),
-                ("comments", f.comments),
-            ];
-            let others = [
-                ("text", p.text),
-                ("text_dim", p.text_dim),
-                ("text_faint", p.text_faint),
-                ("accent", p.accent),
-            ];
-            let (among, beside) = if p.strict { (3.0, 2.5) } else { (7.0, 6.0) };
-            let others: &[(&str, Color32)] = if p.name == "Custom" { &[] } else { &others };
-            for (i, (a, ca)) in fields.iter().enumerate() {
-                for (b, cb) in &fields[i + 1..] {
-                    let d = oklab_distance(*ca, *cb);
-                    if d < among {
-                        failures.push(format!("{}: {a} and {b} are {d:.1} apart", p.name));
-                    }
-                }
-                for (b, cb) in others {
-                    let d = oklab_distance(*ca, *cb);
-                    if d < beside {
-                        failures.push(format!("{}: {a} and {b} are {d:.1} apart", p.name));
-                    }
-                }
-            }
-        }
-        assert!(failures.is_empty(), "{}", failures.join("\n"));
-    }
-
     /// Pills, avatars and badges keep their hue and still read at 4.5:1 wherever they are drawn,
     /// in both styles.
     #[test]
@@ -4244,7 +4186,6 @@ mod tests {
                 colours.extend([
                     p.accent, p.accent2, p.success, p.warning, p.danger, p.text_dim,
                 ]);
-                colours.extend([p.fields.label, p.fields.comments]);
                 for c in colours {
                     let mut fills = vec![
                         s.badge,
@@ -4502,7 +4443,7 @@ mod tests {
                     for (name, ground) in [
                         ("banner", s.elevated),
                         ("callout", over(p.hover_strong(), bg)),
-                        ("light callout", s.pane),
+                        ("danger callout", p.danger_ground()),
                     ] {
                         let place = format!("{name} on {on}");
                         gate.need("text", p.text, &place, ground, text_min);
@@ -4903,7 +4844,7 @@ mod tests {
         let s = OBSERVATORY.standard;
         assert_eq!(
             [s.bg, s.panel, s.border, s.primary.top],
-            [hex(0x0B0F19), hex(0x111723), hex(0x2C3345), hex(0x646CD6)]
+            [hex(0x0B0F19), hex(0x111723), hex(0x272E3E), hex(0x646CD6)]
         );
         assert_eq!(OBSERVATORY.focus, hex(0x7F89FF));
         assert_eq!(
@@ -4956,7 +4897,7 @@ mod tests {
         let s = MIDNIGHT.standard;
         assert_eq!(
             [s.bg, s.panel, s.elevated, s.border],
-            [hex(0x0F1012), hex(0x151619), hex(0x1B1C20), hex(0x303338)]
+            [hex(0x0F1012), hex(0x151619), hex(0x1B1C20), hex(0x2A2C31)]
         );
         assert_eq!(
             [MIDNIGHT.text, MIDNIGHT.text_dim, MIDNIGHT.focus],
@@ -4965,7 +4906,7 @@ mod tests {
         let d = DAYLIGHT.standard;
         assert_eq!(
             [d.bg, d.panel, d.border],
-            [hex(0xFFFFFF), hex(0xF7F7F8), hex(0xD1D1D5)]
+            [hex(0xFFFFFF), hex(0xF7F7F8), hex(0xDCDCE0)]
         );
         assert_eq!(DAYLIGHT.text, hex(0x18181B));
         for p in [&MIDNIGHT, &DAYLIGHT] {
@@ -5036,7 +4977,6 @@ mod tests {
                 format!("{:?}", kind(&d.focus)),
                 format!("{:?}", d.hover),
                 format!("{:?}", kind(&d.active_tab)),
-                format!("{:.2}", d.labels.tracking),
                 format!("{:?}", d.heading),
                 format!("{:.2}{:.2}", d.graph.node_scale, d.graph.line_scale),
                 format!("{:?}", d.icons),
@@ -5133,7 +5073,6 @@ mod tests {
             let g = d.graph;
             assert!((0.8..=1.4).contains(&g.node_scale), "{}", id.name());
             assert!((0.8..=1.4).contains(&g.line_scale), "{}", id.name());
-            assert!((0.0..=0.2).contains(&d.labels.tracking), "{}", id.name());
             assert!((0.7..=1.3).contains(&d.motion.duration_scale()));
             assert!((1.0..=1.1).contains(&d.heading.size_scale()));
         }
@@ -5326,8 +5265,8 @@ mod tests {
         set_high_contrast(false);
     }
 
-    /// Section labels are capitals at `micro_size` in the theme's tracking; titles take its heading
-    /// face; active icons its icon weight.
+    /// Section labels read as written, small and medium in every theme; titles take the theme's
+    /// heading face; active icons its icon weight.
     #[test]
     fn labels_titles_and_icons_follow_the_theme() {
         let job_of = |id: ThemeId| {
@@ -5337,13 +5276,12 @@ mod tests {
         set_high_contrast(true);
         let contrast = job_of(ThemeId::Midnight);
         set_high_contrast(false);
-        assert_eq!(contrast.text, "BRANCHES");
+        assert_eq!(contrast.text, "Branches");
         let format = &contrast.sections[0].format;
         assert_eq!(
             format.font_id,
-            FontId::new(COMFORTABLE.micro_size, semibold())
+            FontId::new(COMFORTABLE.small_size, medium())
         );
-        assert!((format.extra_letter_spacing - 0.06 * COMFORTABLE.micro_size).abs() < 1e-4);
         look_set(
             ThemeId::Observatory,
             Style::Standard,
@@ -5387,31 +5325,77 @@ mod tests {
     }
 
     /// A control, a card, a floating layer and a seam can be told from the ground they lie on in
-    /// every theme: by its ring, or for a switch, badge or thumb by its fill.
+    /// every theme: a card, a layer and a seam by its line, a control by its fill, and at high
+    /// contrast by its ring. A seam is the softest: the grounds it parts differ already, and it is
+    /// there to be felt rather than seen (owner, 28 Dec 2026).
     #[test]
     fn components_stand_apart_from_their_grounds() {
+        let mut failures = Vec::new();
         for p in every_palette() {
             for style in [Style::Standard, Style::Deeper] {
                 let s = p.surfaces(style);
-                for (what, color, least) in [
-                    ("secondary button", s.raised_edge, 1.8),
+                let controls = if p.strict {
+                    vec![
+                        ("secondary button", s.raised_edge, 1.8),
+                        ("active tab", s.tab_edge, 1.5),
+                        ("segmented track", s.track_edge, 1.5),
+                        ("disabled button", s.disabled_edge, 1.4),
+                    ]
+                } else {
+                    assert_eq!(p.control_ring(s.raised_edge), None, "{}", p.name);
+                    let faintest = |f: Fill| {
+                        f.ends()
+                            .into_iter()
+                            .min_by(|a, b| contrast(*a, s.pane).total_cmp(&contrast(*b, s.pane)))
+                            .unwrap_or(f.top)
+                    };
+                    vec![
+                        ("secondary button", faintest(s.raised), 1.12),
+                        ("hovered button", faintest(s.raised_hover), 1.2),
+                        ("keycap", faintest(s.keycap), 1.15),
+                        ("badge", s.badge, 1.08),
+                        ("segmented track", s.track, 1.05),
+                        ("disabled button", s.disabled_fill, 1.08),
+                    ]
+                };
+                // The tab strip is chrome: its active tab only ever lies there, apart by its fill or its lift.
+                assert!(
+                    p.strict
+                        || contrast(s.tab.top, s.panel) >= 1.07
+                        || !p.material(style, Elevation::Tab).layers.is_empty(),
+                    "{} {style:?}: active tab",
+                    p.name
+                );
+                for (what, color, least) in controls.into_iter().chain([
                     ("card", s.edge, 1.65),
                     ("floating layer", s.overlay_edge, 1.65),
-                    ("active tab", s.tab_edge, 1.5),
-                    ("segmented track", s.track_edge, 1.5),
-                    ("disabled button", s.disabled_edge, 1.4),
-                    ("seam", s.border, 1.35),
-                ] {
-                    for ground in [s.pane, s.panel] {
+                    ("seam", s.border, 1.22),
+                ]) {
+                    // A seam in a layer lies on its own fill, at the lines' lower floor.
+                    // A track lies on the action bar's card, never on Deeper's gutter.
+                    let grounds = match what {
+                        "seam" | "card" | "floating layer" => vec![s.pane, s.panel],
+                        "segmented track" => vec![s.pane, s.deck.top, s.overlay],
+                        // Deeper's buttons lie on its white cards, never on the gutter between.
+                        "secondary button" | "hovered button" | "disabled button"
+                            if style == Style::Deeper && !p.strict =>
+                        {
+                            vec![s.pane, s.deck.top, s.overlay]
+                        }
+                        _ => vec![s.pane, s.panel, s.overlay],
+                    };
+                    for ground in grounds {
                         let ratio = contrast(color, ground);
-                        assert!(
-                            ratio >= least,
-                            "{} {style:?}: {what} is {ratio:.2}:1, wanted {least}",
-                            p.name
-                        );
+                        if ratio < least {
+                            failures.push(format!(
+                                "{} {style:?}: {what} is {ratio:.2}:1, wanted {least}",
+                                p.name
+                            ));
+                        }
                     }
                 }
             }
         }
+        assert!(failures.is_empty(), "{}", failures.join("\n"));
     }
 }

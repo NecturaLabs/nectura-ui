@@ -144,10 +144,10 @@ impl PaneHeader {
     }
 }
 
-/// A table column's header label: uppercase, `micro_size` semibold, tracked, `text_faint`.
+/// A table column's header label ([`theme::section_label`]), `text_faint`.
 pub fn column_label(ui: &mut Ui, text: &str) -> Response {
     let p = theme::palette(ui.ctx());
-    let g = super::row::caps_galley(ui, text, p.text_faint);
+    let g = super::row::label_galley(ui, text, p.text_faint);
     let (rect, response) = ui.allocate_exact_size(g.size(), Sense::hover());
     ui.painter().galley(rect.min, g, p.text_faint);
     response.widget_info(|| WidgetInfo::labeled(WidgetType::Label, true, text));
@@ -225,10 +225,14 @@ impl Deck {
                 );
             }
         } else {
-            // The bar that meets the content loses its seam in a theme that parts regions by
-            // tone; the tab strip above the action bar keeps it (both are the deck's fill).
+            // The two bars are one piece of chrome, parted by nothing but their rows; only the
+            // last one meets the content, over a seam. High contrast rules both.
             let strip = Rect::from_min_size(screen.min, vec2(screen.width(), m.tab_strip_height));
-            paint::deck_in(painter, strip, p, s, style);
+            if self.action_bar && !p.strict {
+                painter.rect_filled(strip, CornerRadius::ZERO, s.deck.top);
+            } else {
+                paint::deck_in(painter, strip, p, s, style);
+            }
             if self.action_bar {
                 let bar = Rect::from_min_size(
                     pos2(screen.left(), strip.bottom()),
@@ -243,7 +247,7 @@ impl Deck {
 
 // --------------------------------------------------------------------------------------- Card
 
-/// A framed group: welcome action cards, settings theme cards, conflict cards. Standard: `panel`
+/// A framed group: settings theme cards, conflict cards. Standard: `panel`
 /// with a 1 pt `border` ring and no shadow. Deeper: `pane` with the `pane_edge` ring and the pane
 /// shadow. An interactive card hovers (`hover` over its fill, `edge` ring), selects (`focus` ring
 /// 1.5 pt and the accent wash) and shows the outside focus ring; it never lifts. An interactive
@@ -401,6 +405,13 @@ impl Card {
                 s.pane_edge.unwrap_or(s.border),
                 Some(Elevation::Pane),
             )
+        } else if self.interactive && self.selected.is_none() && !p.strict {
+            // One big button: told apart by its fill, like the other buttons.
+            (
+                theme::over(p.hover_strong(), s.pane),
+                Color32::TRANSPARENT,
+                None,
+            )
         } else {
             (s.panel, s.border, None)
         };
@@ -420,6 +431,7 @@ impl Card {
         let ring = match (selected, self.ring) {
             (true, _) => None,
             (false, Some(t)) if !off => Some(t.color(p)),
+            (false, _) if rest_ring == Color32::TRANSPARENT => None,
             (false, _) => Some(rest_ring.lerp_to_gamma(s.edge, lit)),
         };
         let painter = &super::content_painter(ui);
@@ -590,18 +602,13 @@ impl From<String> for NoticeAction {
     }
 }
 
-/// The alpha of a callout's outline in its tone.
-const NOTICE_EDGE_ALPHA: u8 = 110;
-
-/// A notice's edge: its tone, or the ordinary border for one that only informs.
+/// A notice's edge at high contrast, the only place it has one: its tone, or the ordinary border
+/// for one that only informs. Elsewhere the tone is in the icon; a coloured line around a neutral
+/// strip or box matched no line near it.
 fn notice_edge(tone: Tone, p: &Palette) -> Color32 {
     match tone {
         Tone::Neutral => p.s().border,
-        // High contrast outlines a warning no weaker than a remark.
-        tone if p.strict => tone.color(p),
-        // A pale edge disappears on a light ground: there it is the tone's own colour, whole.
-        tone if !p.dark => p.wash(tone.color(p)),
-        tone => Palette::tint(p.wash(tone.color(p)), NOTICE_EDGE_ALPHA),
+        tone => tone.color(p),
     }
 }
 
@@ -750,9 +757,9 @@ const INSET_PAD: Margin = Margin::symmetric(10, 8);
 /// Gap between an empty state's keys and what they do (as between two chords of a sequence).
 const HINT_GAP: f32 = 6.0;
 
-/// An inline note in a pane or dialog, as wide as the room it is given: neutral, with the tone in its edge and icon,
-/// optional title, wrapped text and up to two ghost actions under it, their labels in line with
-/// the text. No side bar.
+/// An inline note in a pane or dialog, as wide as the room it is given: a neutral box, a red one
+/// for `Danger`, with the tone in its icon, an optional title, wrapped text and up to two ghost
+/// actions under it, their labels in line with the text. No side bar.
 #[derive(Debug, Clone)]
 #[must_use = "call .show(ui)"]
 pub struct Callout {
@@ -827,13 +834,18 @@ impl Callout {
             .unwrap_or_else(|| Id::new(("kit-callout", &self.text)));
         let mut clicked = None;
         let response = egui::Frame::new()
-            // Like the banner: neutral, with the tone in the edge and the icon.
-            .fill(match self.tone {
-                // Grey inside a coloured edge reads as disabled on a light ground.
-                tone if tone != Tone::Neutral && !p.dark => p.s().pane,
-                _ => p.hover_strong(),
+            // A neutral box with the tone in its icon, except where something is wrong or at
+            // risk: that box is red, so it is not read as one more section.
+            .fill(if self.tone == Tone::Danger {
+                p.danger_ground()
+            } else {
+                p.hover_strong()
             })
-            .stroke(Stroke::new(paint::edge(), notice_edge(self.tone, p)))
+            .stroke(if p.strict {
+                Stroke::new(paint::edge(), notice_edge(self.tone, p))
+            } else {
+                Stroke::NONE
+            })
             .corner_radius(CornerRadius::same(m.radius))
             .inner_margin(CALLOUT_PAD)
             .show(ui, |ui| {
@@ -965,8 +977,10 @@ pub struct EmptyState {
     art: Option<Art>,
     icon: Option<String>,
     action: Option<String>,
+    action_disabled_reason: Option<String>,
     action_min_width: f32,
     link: Option<String>,
+    link_disabled_reason: Option<String>,
     hints: Vec<(Shortcut, String)>,
     compact: bool,
     id_salt: Id,
@@ -982,8 +996,10 @@ impl EmptyState {
             art: None,
             icon: None,
             action: None,
+            action_disabled_reason: None,
             action_min_width: 0.0,
             link: None,
+            link_disabled_reason: None,
             hints: Vec::new(),
             compact: false,
         }
@@ -993,7 +1009,6 @@ impl EmptyState {
     pub fn filtered(title: impl Into<String>) -> Self {
         Self::new(title)
             .icon(icon::FUNNEL_X)
-            .body("Nothing matches the current filters.")
             .action("Clear filters")
     }
 
@@ -1025,6 +1040,12 @@ impl EmptyState {
         self.action = Some(label.into());
         self
     }
+    /// Shows the primary action as unavailable, with a tooltip and screen-reader description.
+    /// Has no effect if the state has no primary action.
+    pub fn action_disabled_reason(mut self, reason: impl Into<String>) -> Self {
+        self.action_disabled_reason = Some(reason.into());
+        self
+    }
     /// Minimum width of the primary action, bounded by the available pane.
     pub fn action_min_width(mut self, width: f32) -> Self {
         self.action_min_width = width.max(0.0);
@@ -1032,6 +1053,12 @@ impl EmptyState {
     }
     pub fn link(mut self, label: impl Into<String>) -> Self {
         self.link = Some(label.into());
+        self
+    }
+    /// Shows the secondary link as unavailable, with a tooltip and screen-reader description.
+    /// Has no effect if the state has no link.
+    pub fn link_disabled_reason(mut self, reason: impl Into<String>) -> Self {
+        self.link_disabled_reason = Some(reason.into());
         self
     }
     /// A keycap hint under the actions: the command's keys, then `what` it does.
@@ -1051,10 +1078,32 @@ impl EmptyState {
 
     /// Fills the available space; the value is the button clicked, if any.
     pub fn show(self, ui: &mut Ui) -> KitResponse<Option<EmptyAction>> {
+        let outer = ui.available_rect_before_wrap();
+        // In a short pane, give the message and its actions priority over the illustration.
+        // Extra lines or a second action must still be reachable.
+        if outer.height() < 260.0 {
+            return egui::ScrollArea::vertical()
+                .id_salt(("empty-scroll", self.id_salt))
+                .min_scrolled_height(0.0)
+                .auto_shrink([false, false])
+                .show(ui, |ui| {
+                    let area = Rect::from_min_size(
+                        ui.cursor().min,
+                        vec2(ui.available_width(), outer.height()),
+                    );
+                    let result = self.content(ui, area, outer.height() < 160.0);
+                    reveal_focus(ui);
+                    result
+                })
+                .inner;
+        }
+        self.content(ui, outer, false)
+    }
+
+    fn content(self, ui: &mut Ui, outer: Rect, short: bool) -> KitResponse<Option<EmptyAction>> {
         let ctx = ui.ctx().clone();
         let p = theme::palette(&ctx);
         let m = theme::metrics();
-        let outer = ui.available_rect_before_wrap();
         let id = ui.id().with(self.id_salt);
         let key = id.with("kit-empty-height");
         let width = outer.width().min(MAX_WIDTH);
@@ -1071,19 +1120,21 @@ impl EmptyState {
                 .layout(Layout::top_down(Align::Center)),
         );
         let mut clicked = None;
-        child.spacing_mut().item_spacing.y = theme::SM;
-        let compact = self.compact || outer.height() < 260.0;
-        match (self.art, compact) {
-            (Some(a), false) => {
-                art::show(&mut child, a, vec2(128.0, 96.0));
-            }
-            _ => {
-                if let Some(g) = &self.icon {
-                    child.label(egui::RichText::new(g).size(m.icon_hero).color(p.text_faint));
+        child.spacing_mut().item_spacing.y = if short { theme::XS } else { theme::SM };
+        if !short {
+            let compact = self.compact || outer.height() < 260.0;
+            match (self.art, compact) {
+                (Some(a), false) => {
+                    art::show(&mut child, a, vec2(128.0, 96.0));
+                }
+                _ => {
+                    if let Some(g) = &self.icon {
+                        child.label(egui::RichText::new(g).size(m.icon_hero).color(p.text_faint));
+                    }
                 }
             }
+            child.add_space(theme::XS);
         }
-        child.add_space(theme::XS);
         child.label(
             egui::RichText::new(&self.title)
                 .font(theme::heading(m.subtitle_size))
@@ -1100,21 +1151,25 @@ impl EmptyState {
             job.halign = Align::Center;
             child.add(egui::Label::new(job));
         }
-        if self.action.is_some() || self.link.is_some() {
+        if !short && (self.action.is_some() || self.link.is_some()) {
             child.add_space(theme::XS);
         }
-        if let Some(a) = &self.action
-            && Button::new(a.clone())
+        if let Some(a) = &self.action {
+            let mut button = Button::new(a.clone())
                 .primary()
                 .min_width(self.action_min_width.min(width))
-                .id_salt((self.id_salt, "action"))
-                .show(&mut child)
-                .clicked()
-        {
-            clicked = Some(EmptyAction::Primary);
+                .id_salt((self.id_salt, "action"));
+            if let Some(reason) = self.action_disabled_reason {
+                button = button.enabled(false).disabled_reason(reason);
+            }
+            if button.show(&mut child).clicked() {
+                clicked = Some(EmptyAction::Primary);
+            }
         }
         if let Some(l) = &self.link
-            && LinkButton::new(l.clone()).show(&mut child).clicked()
+            && LinkButton::new(l.clone())
+                .show_with_disabled_reason(&mut child, self.link_disabled_reason.as_deref())
+                .clicked()
         {
             clicked = Some(EmptyAction::Link);
         }
@@ -1135,7 +1190,10 @@ impl EmptyState {
             ctx.data_mut(|d| d.insert_temp(key, used));
             ctx.request_discard("empty state measured");
         }
-        let response = ui.allocate_rect(outer, Sense::hover());
+        let response = ui.allocate_rect(
+            outer.with_max_y(outer.bottom().max(child.min_rect().bottom())),
+            Sense::hover(),
+        );
         let spoken = match &self.body {
             Some(b) => format!("{}. {b}", self.title),
             None => self.title.clone(),
@@ -1145,6 +1203,21 @@ impl EmptyState {
             response,
             value: clicked,
         }
+    }
+}
+
+/// At the end of a scrolled pane, reveal a newly focused control and its focus ring.
+/// Moving the scroll bar afterwards must not snap it back to the same control.
+pub fn reveal_focus(ui: &Ui) {
+    if let Some(response) = ui
+        .memory(egui::Memory::focused)
+        .and_then(|id| ui.ctx().read_response(id))
+        && response.gained_focus()
+        && response.layer_id == ui.layer_id()
+        && ui.min_rect().contains(response.rect.center())
+        && !ui.clip_rect().contains_rect(response.rect)
+    {
+        ui.scroll_to_rect(response.rect.expand(theme::SM), None);
     }
 }
 
@@ -1531,7 +1604,7 @@ fn deck_sample(ui: &mut Ui, style: Style) {
         style,
         Elevation::Tab,
         s.tab,
-        Some(s.tab_edge),
+        p.control_ring(s.tab_edge),
     );
     painter.text(
         tab.left_center() + vec2(theme::SM + 2.0, 0.0),
@@ -1926,6 +1999,28 @@ mod tests {
     }
 
     #[test]
+    fn an_empty_list_keeps_clear_filters_in_view_at_double_zoom() {
+        let ctx = ctx();
+        let mut button = None;
+        let input = egui::RawInput {
+            screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(450.0, 76.0))),
+            ..Default::default()
+        };
+        ctx.enable_accesskit();
+        let mut out = ctx.run_ui(input, |ui| {
+            EmptyState::filtered("No pull requests match these filters").show(ui);
+        });
+        out.textures_delta.clear();
+        for (_, node) in out.platform_output.accesskit_update.unwrap().nodes {
+            if node.label() == Some("Clear filters") {
+                button = node.bounds();
+            }
+        }
+        let bounds = button.unwrap();
+        assert!(bounds.y0 >= 0.0 && bounds.y1 <= 76.0, "{bounds:?}");
+    }
+
+    #[test]
     fn an_empty_state_centres_itself_in_its_first_frame() {
         let ctx = ctx();
         let title_y = || {
@@ -2046,6 +2141,51 @@ mod tests {
             retry.description.as_deref(),
             Some("No SSH agent is available")
         );
+    }
+
+    #[test]
+    fn each_empty_state_action_can_be_unavailable_on_its_own() {
+        use egui::accesskit::Role;
+
+        let ctx = ctx();
+        for disable_primary in [true, false] {
+            let nodes = super::super::testkit::spoken(&ctx, |ui| {
+                let state = EmptyState::new("Nothing here")
+                    .action("Retry")
+                    .link("Open settings");
+                if disable_primary {
+                    state.action_disabled_reason("A retry is in progress")
+                } else {
+                    state.link_disabled_reason("Settings are loading")
+                }
+                .show(ui);
+            });
+            for (role, label, reason) in [
+                (
+                    Role::Button,
+                    "Retry",
+                    disable_primary.then_some("A retry is in progress"),
+                ),
+                (
+                    Role::Link,
+                    "Open settings",
+                    (!disable_primary).then_some("Settings are loading"),
+                ),
+            ] {
+                // Only where the platform's adapter does not say it itself.
+                let unavailable = super::super::a11y::unavailable_name(label, role);
+                let expected = match &unavailable {
+                    Some(name) if reason.is_some() => name,
+                    _ => label,
+                };
+                let control = nodes
+                    .iter()
+                    .find(|node| node.role == role && node.label.as_deref() == Some(expected))
+                    .expect("empty-state action");
+                assert_eq!(control.disabled, reason.is_some());
+                assert_eq!(control.description.as_deref(), reason);
+            }
+        }
     }
 
     /// A11Y-15: an action card is a button; a card that is one choice of a group (a theme) is a

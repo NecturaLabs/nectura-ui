@@ -301,15 +301,17 @@ impl Keycap {
         let m = theme::metrics();
         let radius = CornerRadius::same(m.keycap_radius);
         paint::fill(painter, rect, radius, s.keycap);
-        // The inner bottom line sits inside the 1 pt ring.
-        let inset = f32::from(m.keycap_radius);
-        paint::seam_h(
-            painter,
-            egui::Rangef::new(rect.left() + inset, rect.right() - inset),
-            rect.bottom() - 1.5 * paint::SEAM,
-            s.keycap_edge,
-        );
-        paint::rim(painter, rect, radius, s.edge);
+        if p.strict {
+            // The inner bottom line sits inside the 1 pt ring.
+            let inset = f32::from(m.keycap_radius);
+            paint::seam_h(
+                painter,
+                egui::Rangef::new(rect.left() + inset, rect.right() - inset),
+                rect.bottom() - 1.5 * paint::SEAM,
+                s.keycap_edge,
+            );
+            paint::rim(painter, rect, radius, s.edge);
+        }
         let g = self.galley(painter);
         painter.galley(rect.center() - g.size() / 2.0, g, p.text_dim);
     }

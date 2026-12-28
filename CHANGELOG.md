@@ -10,6 +10,12 @@ the API. Applications pin a commit through their submodule pointer; each release
 
 ### Added
 
+- `Palette::control_ring`, `kit::paint::control_rim`: a control's outline where the theme draws one.
+- `Popover::above` and `Menu::submenu_with_value`, which shows the current choice beside the caret.
+- `ToolButton::icon_only` and `SearchField::launcher`.
+- `Popover::gap`, `UnderlineTabs::seam`, `LinkButton::quiet` and `LinkButton::mono`.
+- `Roving::cancel_focus` and `surface::reveal_focus`.
+- `Palette::disabled_icon`, `Palette::danger_ground`, `theme::fuller` and `Metrics::tool_group_gap`.
 - `Crossfade`: fades the window from its old look to its new one, for a change of theme.
 - `TreeRow::current`: the row that is the current one of its kind (the checked-out branch), in the
   main text colour and semibold, apart from the selection.
@@ -20,15 +26,34 @@ the API. Applications pin a commit through their submodule pointer; each release
   `dialog_width_wide` and capped to the modal room.
 - `TreeRow::glyph_chevron`: a row with children and no icon draws its chevron in the icon
   column and its label in the label column, so folders and leaves at one level line up.
+- An empty state's primary action and secondary link can each be unavailable with their own
+  tooltip and accessible explanation.
 
 ### Changed
 
+- Buttons, select triggers, keycaps, segmented tracks and active tabs are told apart by their fill;
+  only high contrast outlines them. Their contact shadows and highlights are gone in Standard.
+- A `Segmented` option answers a press before it is chosen, and a disabled one still shows its value.
+- A `Card` that is one button is told apart by its fill, without an outline.
+- Tonal buttons and ref pills are tinted with the saturated fill of their colour, not its pale text
+  colour, which left them grey.
+- A button's shortcut reads at 4.5:1 instead of 40% of the label.
+- A disabled icon-only button is a faint bare icon instead of a box around it.
+- `ToolButton` is an icon beside its label in every density. `ToolLayout`, `ToolButton::layout`,
+  `Metrics::tool_layout` and `Metrics::tool_min_width` are removed; `tool_divider` is a gap.
+- The two top bars are one surface with no seam between them.
+- Seams are softer in every theme (at least 1.22:1), and the raised greys are neutral instead of
+  leaning blue.
+- `Palette::tonal` and `Palette::pill` return their ring as an `Option`.
+- Text fields have no outline at rest, only their fill; high contrast keeps it.
+- Section labels are in sentence case instead of capitals: `row::caps_galley` is now `label_galley`.
+- A dialog's icon is neutral, without a disc, unless `Dialog::icon_tone` or `destructive` says more.
+- `EmptyState::filtered` is its title and action, without a sentence between them.
 - A context menu outlines the row it acts on while it is open.
 - A dialog that follows another keeps the scrim up, and is never seen at another size than its own.
 - A `Banner`'s seam is the ordinary border; its tone is in the icon (high contrast has both).
-- A `Banner` and a `Callout` are neutral, with their tone in the icon and the edge. A wide wash of
+- A `Banner` and a `Callout` are neutral, with their tone in the icon; a danger callout is red. A wide wash of
   amber read as brown on dark themes and beige on light ones.
-- On a light theme a coloured `Callout` stands on the pane's colour with a full-strength edge.
 - High contrast keeps the wash colours of the theme; only what is written on them is lifted.
 - A text field's counter stays `warning` however long the text is: it only advises.
 - Tall `Skeleton` rows stand for a title and thinner lines instead of one thick bar.
@@ -49,7 +74,15 @@ the API. Applications pin a commit through their submodule pointer; each release
   wrapped text ended, short of the fields around it.
 - A `TextArea` shows its scroll bar only once its text is taller than its most rows.
 - Buttons, fields, cards, menus, tabs and seams stand out from the surface under them in every
-  theme and style: their rings and lines are at least 1.35:1 to 1.8:1 against it, by kind.
+  theme and style.
+
+### Removed
+
+- `LabelStyle`, `Design::labels`, `Metrics::detail_pad`, `Metrics::tool_divider_margin`,
+  `theme::FOCUS_EDGE`, `paint::focus_edge` and `paint::focus_edge_alpha`.
+- `Palette::fields` and `Fields`: plain metadata takes the text colours.
+- `Metrics::graph_ring`; `graph_head_halo` and its alpha are now `graph_head_ring` and
+  `graph_head_gap`.
 
 ### Fixed
 

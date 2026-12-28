@@ -62,6 +62,9 @@ fn slide(
 
 // ----------------------------------------------------------------------------------- Segmented
 
+/// How far a disabled control's thumb stands off its track, towards the text colour.
+const DISABLED_THUMB: f32 = 0.12;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Content {
     Text,
@@ -385,9 +388,8 @@ impl<'a, T: PartialEq + Clone> Segmented<'a, T> {
         }
 
         if ui.is_rect_visible(track) {
-            // A disabled control keeps its track; its thumb (the value) turns to the flat
-            // `disabled_fill` in its `disabled_edge`, and the labels stay readable, all at full
-            // strength.
+            // A disabled control keeps its track and a flat thumb, a step off the track, so the
+            // value still shows; the labels stay readable, all at full strength.
             let painter = super::content_painter(ui);
             let ink = painter.clone();
             let off_text = p.disabled_text;
@@ -398,10 +400,11 @@ impl<'a, T: PartialEq + Clone> Segmented<'a, T> {
                 CornerRadius::same(m.radius.saturating_add(2)),
                 theme::Fill::flat(s.track),
             );
-            paint::rim(
+            paint::control_rim(
                 &painter,
                 track,
                 CornerRadius::same(m.radius.saturating_add(2)),
+                p,
                 s.track_edge,
             );
             if let Some(i) = now {
@@ -426,13 +429,22 @@ impl<'a, T: PartialEq + Clone> Segmented<'a, T> {
                         None,
                     );
                 } else {
-                    paint::fill(&ink, thumb, radius, theme::Fill::flat(s.disabled_fill));
-                    paint::rim(&ink, thumb, radius, s.disabled_edge);
+                    paint::fill(
+                        &ink,
+                        thumb,
+                        radius,
+                        theme::Fill::flat(theme::mix(s.track, p.text, DISABLED_THUMB)),
+                    );
+                    paint::control_rim(&ink, thumb, radius, p, s.disabled_edge);
                 }
             }
             for (i, (seg, rect)) in segs.iter().zip(&rects).enumerate() {
                 let force = self.force.filter(|(at, _)| *at == i).map(|(_, f)| f);
                 let st = Interact::of(&ctx, &responses[i], live(i), force);
+                if st.press > 0.0 && now != Some(i) {
+                    // Held but not chosen yet: the segment answers the press.
+                    ink.rect_filled(*rect, radius, p.pressed().gamma_multiply(st.press));
+                }
                 let selected = anim::ease(
                     &ctx,
                     group_id.with(("kit-seg-on", i)),
@@ -692,6 +704,7 @@ pub struct UnderlineTabs<'a, T: PartialEq + Clone> {
     counts: Vec<(usize, String)>,
     label: String,
     closable: bool,
+    seam: bool,
     enabled: bool,
     id_salt: Option<Id>,
     force: Option<(usize, ForceState)>,
@@ -720,6 +733,7 @@ impl<'a, T: PartialEq + Clone> UnderlineTabs<'a, T> {
             counts: Vec::new(),
             label: String::new(),
             closable: false,
+            seam: true,
             enabled: true,
             id_salt: None,
             force: None,
@@ -734,6 +748,11 @@ impl<'a, T: PartialEq + Clone> UnderlineTabs<'a, T> {
     /// The tab list's accessible name.
     pub fn label(mut self, label: impl Into<String>) -> Self {
         self.label = label.into();
+        self
+    }
+    /// Hide the baseline when the parent draws its own separator.
+    pub fn seam(mut self, visible: bool) -> Self {
+        self.seam = visible;
         self
     }
     /// Each tab gets a close button (and closes on a middle click); `show` returns which.
@@ -903,12 +922,14 @@ impl<'a, T: PartialEq + Clone> UnderlineTabs<'a, T> {
             } else {
                 super::disabled_mark(p, s)
             };
-            paint::seam_h(
-                &painter,
-                row.x_range(),
-                row.bottom() - paint::SEAM * 0.5,
-                s.border,
-            );
+            if self.seam {
+                paint::seam_h(
+                    &painter,
+                    row.x_range(),
+                    row.bottom() - paint::SEAM * 0.5,
+                    s.border,
+                );
+            }
             let top_radius = CornerRadius {
                 nw: m.radius,
                 ne: m.radius,
