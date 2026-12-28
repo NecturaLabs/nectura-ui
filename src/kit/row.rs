@@ -31,7 +31,8 @@ pub enum RowKind {
     List,
     /// File rows in the changes and commit lists (`row_height`), rounded.
     File,
-    /// History table rows (`history_row_height`): full-span, zebra in Dense.
+    /// History table rows (`history_row_height`): zebra across the table in Dense, the hover and
+    /// selection grounds inset and rounded like every other list's.
     History,
     /// Sidebar items (`sidebar_row_height`) on the chrome: dim labels, the strong hover,
     /// semibold when selected.
@@ -56,8 +57,14 @@ impl RowKind {
     }
 
     /// Tables span the full width with square ends; lists are rounded.
-    fn rounded(self) -> bool {
-        self != Self::History
+    /// How far the hover and selection grounds stay clear of the row's ends: a table's rows span
+    /// its pane, every other list is inset already.
+    fn wash_inset(self) -> f32 {
+        if self == Self::History {
+            theme::metrics().sidebar_pad
+        } else {
+            0.0
+        }
     }
 
     fn chrome(self) -> bool {
@@ -170,6 +177,8 @@ pub fn section_tree_indent() -> f32 {
 /// Everything rows share up to their content: allocation, interaction, the ground layers.
 struct Frame {
     rect: Rect,
+    /// What the hover, the selection and the focus ring cover ([`RowKind::wash_inset`]).
+    wash: Rect,
     response: Response,
     painter: Painter,
     ctx: RowCtx,
@@ -247,13 +256,14 @@ fn frame(ui: &mut Ui, spec: &FrameSpec) -> Frame {
     let base = spec.ground.unwrap_or_else(|| spec.kind.ground(p));
     let strong = spec.kind.chrome();
     let ground = ground(p, base, spec.zebra, spec.selected, hover, pressed, strong);
-    let r = if spec.kind.rounded() { m.radius_sm } else { 0 };
+    let r = m.radius_sm;
     let radius = CornerRadius {
         nw: if spec.joined.0 { 0 } else { r },
         ne: if spec.joined.0 { 0 } else { r },
         sw: if spec.joined.1 { 0 } else { r },
         se: if spec.joined.1 { 0 } else { r },
     };
+    let wash = rect.shrink2(vec2(spec.kind.wash_inset(), 0.0));
     let clip = rect.intersect(ui.clip_rect());
     // A disabled row's grounds dim; its content stays readable in `disabled_text`.
     let painter = if enabled {
@@ -268,10 +278,10 @@ fn frame(ui: &mut Ui, spec: &FrameSpec) -> Frame {
         }
         let painter = &ground_painter;
         if spec.zebra {
-            painter.rect_filled(rect, radius, p.zebra());
+            painter.rect_filled(rect, CornerRadius::ZERO, p.zebra());
         }
         if spec.selected {
-            painter.rect_filled(rect, radius, p.selected());
+            painter.rect_filled(wash, radius, p.selected());
         }
         if hover > 0.0 {
             let h = if strong && !spec.selected {
@@ -279,16 +289,16 @@ fn frame(ui: &mut Ui, spec: &FrameSpec) -> Frame {
             } else {
                 p.hover()
             };
-            painter.rect_filled(rect, radius, h.gamma_multiply(hover));
+            painter.rect_filled(wash, radius, h.gamma_multiply(hover));
             if !spec.selected {
-                paint::hover_mark(painter, rect, radius, p, p.s(), hover);
+                paint::hover_mark(painter, wash, radius, p, p.s(), hover);
             }
         }
         if pressed {
-            painter.rect_filled(rect, radius, p.pressed());
+            painter.rect_filled(wash, radius, p.pressed());
         }
         if spec.selected {
-            paint::selection_mark(painter, rect, radius, p);
+            paint::selection_mark(painter, wash, radius, p);
         }
     }
     let lit = hover.max(f32::from(u8::from(spec.selected)));
@@ -329,6 +339,7 @@ fn frame(ui: &mut Ui, spec: &FrameSpec) -> Frame {
     };
     Frame {
         rect,
+        wash,
         response,
         painter,
         ctx,
@@ -345,7 +356,7 @@ impl Frame {
     fn finish(&self) {
         if self.cursor && (!self.ctx.selected || self.focused) {
             let p = theme::palette(self.painter.ctx());
-            paint::inset_ring(&self.painter, self.rect, self.radius, p.focus);
+            paint::inset_ring(&self.painter, self.wash, self.radius, p.focus);
         }
     }
 }
@@ -776,9 +787,11 @@ impl<'a> ListRow<'a> {
             add(&mut child);
         }
         if let Some(add) = actions {
+            // As far from the row's end as from its top: the button's hover sits inside the row's.
+            let end = f.rect.right() - (f.rect.height() - m.control_sm).max(0.0) / 2.0;
             let area = Rect::from_min_max(
-                pos2(rc.content.right() - actions_w, f.rect.top()),
-                pos2(rc.content.right(), f.rect.bottom()),
+                pos2(end - actions_w, f.rect.top()),
+                pos2(end, f.rect.bottom()),
             );
             // Tab goes from the row to its actions: they stay while one of them has focus, or
             // the focus they hold would vanish with them (A11Y-2).
@@ -1397,7 +1410,7 @@ impl<'a> Disclosure<'a> {
 
 // ------------------------------------------------------------------------------ SectionHeader
 
-/// A sidebar section's header: an uppercase label with an optional glyph, chevron, count and an
+/// A sidebar section's header: a small label with an optional glyph, chevron, count and an
 /// action that shows on hover. Click (or Enter) opens and closes a collapsible one.
 #[must_use = "call .show(ui) or ui.add(..)"]
 pub struct SectionHeader<'a> {
@@ -1525,7 +1538,7 @@ impl<'a> SectionHeader<'a> {
             );
             x += glyph.size().x + 6.0;
         }
-        let title = caps_galley(ui, &self.title, label_color);
+        let title = label_galley(ui, &self.title, label_color);
         painter.galley(pos2(x, cy - title.size().y / 2.0), title, label_color);
         let action_w = if self.action.is_some() { 22.0 } else { 0.0 };
         if let Some(n) = self.count {
@@ -1534,7 +1547,8 @@ impl<'a> SectionHeader<'a> {
                 FontId::new(m.micro_size, FontFamily::Monospace),
                 p.text_faint,
             );
-            let right = rect.right() - 6.0 - action_w;
+            // In line with the counts of the rows under it.
+            let right = rect.right() - PAD - action_w;
             painter.galley(
                 pos2(right - g.size().x, cy - g.size().y / 2.0),
                 g,
@@ -1599,9 +1613,8 @@ impl<'a> SectionHeader<'a> {
     }
 }
 
-/// A section label (section headers, table column headers) in the active theme's label style
-/// ([`theme::section_label`]: capitals or title case, its weight and tracking).
-pub fn caps_galley(ui: &Ui, text: &str, color: Color32) -> Arc<egui::Galley> {
+/// A section label (section headers, table column headers), laid out ([`theme::section_label`]).
+pub fn label_galley(ui: &Ui, text: &str, color: Color32) -> Arc<egui::Galley> {
     ui.painter().layout_job(theme::section_label(text, color))
 }
 
