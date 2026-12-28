@@ -201,6 +201,17 @@ pub struct Surfaces {
     pub disabled_edge: Color32,
 }
 
+impl Surfaces {
+    /// The band over a hunk of a diff: a step off the pane it lies in, in either style.
+    pub fn pane_header_band(&self) -> Color32 {
+        if self.panel == self.bg {
+            self.elevated
+        } else {
+            self.panel
+        }
+    }
+}
+
 /// The base colours of the status washes ([`Palette::success_tint`] and the rest). Dark themes
 /// use their text-grade status colours; light themes a brighter, more chromatic version of the
 /// same hue, so a 16% wash over a pale ground reads as a clean colour rather than a muddy grey.
@@ -974,7 +985,7 @@ pub const OBSERVATORY: Palette = Palette {
 /// ([`super::contrast::derive`]) keeps the ratios these colours keep against this ground.
 pub const CONTRAST_REFERENCE: Palette = Palette {
     name: "Contrast",
-    concept: "Midnight at full contrast: white type, strong outlines and a bright indigo focus ring, for low vision and glare.",
+    concept: "Midnight at full contrast: white type, strong outlines and a bright blue focus ring, for low vision and glare.",
     dark: true,
     strict: true,
     standard: Surfaces {
@@ -3157,7 +3168,7 @@ pub const COMFORTABLE: Metrics = Metrics {
 /// Concept 5's metrics.
 pub const DENSE: Metrics = Metrics {
     headline_size: 14.0,
-    subtitle_size: 13.5,
+    subtitle_size: 12.0,
     body_size: 12.0,
     lead_size: 12.0,
     meta_size: 12.0,
@@ -3964,7 +3975,7 @@ mod tests {
         }
     }
 
-    /// The accent recolours the indigo family and the tint the neutrals, at the base's luminance;
+    /// The accent recolours the blue family and the tint the neutrals, at the base's luminance;
     /// status colours, lanes and syntax stay the base's.
     #[test]
     fn custom_choices_recolour_the_accent_and_the_neutrals_only() {
@@ -5247,7 +5258,7 @@ mod tests {
     }
 
     /// Owner's lock (5 Oct 2026, round 2): the default look is concept 1 exactly. Midnight carries
-    /// its dark palette and Daylight its light one, both with the indigo primary, and both use
+    /// its dark palette and Daylight its light one, both with the blue primary, and both use
     /// concept 1's structure: flat ground, a wash with no bar, a lifted tab and a 2 pt focus ring
     /// 2 pt outside the control. The seams and rings are stronger than the concept's, so no
     /// component fades into the ground (owner, 22 Dec 2026). The accent is Canopy's own blue and the
@@ -5757,5 +5768,19 @@ mod tests {
             }
         }
         assert!(failures.is_empty(), "{}", failures.join("\n"));
+    }
+
+    /// The default accent hue is the base themes' own, so choosing Custom changes nothing yet.
+    #[test]
+    fn the_default_hue_is_the_base_themes() {
+        for p in [&MIDNIGHT, &DAYLIGHT] {
+            let [_, a, b] = crate::contrast::oklab(p.standard.primary.top);
+            let hue = b.atan2(a).to_degrees().rem_euclid(360.0);
+            assert!(
+                (hue - f32::from(crate::custom_theme::BASE_ACCENT_HUE)).abs() < 2.0,
+                "{}: {hue}",
+                p.name
+            );
+        }
     }
 }

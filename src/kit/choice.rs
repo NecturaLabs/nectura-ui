@@ -157,7 +157,6 @@ impl<'a, T: PartialEq + Clone> Segmented<'a, T> {
         self.badge_room.push(index);
         self
     }
-    /// Count badges on the `primary` fill (the view switcher's counts, spec 4.18 `strong`).
     /// Places rather than values: no track behind them, only a quiet fill under the one shown, and
     /// their counts as plain numbers.
     pub fn bare(mut self, on: bool) -> Self {

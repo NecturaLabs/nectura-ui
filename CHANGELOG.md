@@ -12,6 +12,7 @@ the API. Applications pin a commit through their submodule pointer; each release
 
 - `Palette::control_ring`, `kit::paint::control_rim`: a control's outline where the theme draws one.
 - `Popover::above` and `Menu::submenu_with_value`, which shows the current choice beside the caret.
+- `DocTab::counts_hidden`, `SplitHandle::line_inset` and `Surfaces::pane_header_band`.
 - `ToolButton::icon_only`, `ToolButton::label_only`, `Badge::plain` and `SearchField::launcher`.
 - `Popover::gap`, `UnderlineTabs::seam`, `LinkButton::quiet` and `LinkButton::mono`.
 - `Roving::cancel_focus` and `surface::reveal_focus`.
@@ -37,7 +38,7 @@ the API. Applications pin a commit through their submodule pointer; each release
 ### Changed
 
 - Midnight and Daylight have a blue accent of their own and neutral greys, and selection is
-  neutral. `accent2` is the accent. Observatory keeps its colours.
+  neutral. `accent2` is the accent. Observatory keeps its palette.
 - Light text on dark themes is drawn at its real weight, not egui's thicker default.
 - The type scale has fewer steps: 15, 13, 12 and 11 points.
 - `Badge`, `CountBadge` and ref pills are small tags. `Palette::pill` gives a trace of the lane, and a
