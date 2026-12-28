@@ -91,10 +91,11 @@ pub fn ground(
         c = theme::over(p.zebra(), c);
     }
     if selected {
-        c = theme::over(selection(p, strong_hover), c);
+        c = theme::over(p.selected(), c);
     }
     if hover > 0.0 {
-        let h = if strong_hover {
+        // Over the selection the light wash is enough, and keeps the row's faint text readable.
+        let h = if strong_hover && !selected {
             p.hover_strong()
         } else {
             p.hover()
@@ -105,15 +106,6 @@ pub fn ground(
         c = theme::over(p.pressed(), c);
     }
     c
-}
-
-/// The wash of a selected row: the accent's in the content, neutral in the chrome.
-fn selection(p: &Palette, chrome: bool) -> Color32 {
-    if chrome {
-        p.selected_place()
-    } else {
-        p.selected()
-    }
 }
 
 /// Whether row `index` (0-based) of a history table gets the zebra stripe: even rows counting
@@ -279,10 +271,14 @@ fn frame(ui: &mut Ui, spec: &FrameSpec) -> Frame {
             painter.rect_filled(rect, radius, p.zebra());
         }
         if spec.selected {
-            painter.rect_filled(rect, radius, selection(p, strong));
+            painter.rect_filled(rect, radius, p.selected());
         }
         if hover > 0.0 {
-            let h = if strong { p.hover_strong() } else { p.hover() };
+            let h = if strong && !spec.selected {
+                p.hover_strong()
+            } else {
+                p.hover()
+            };
             painter.rect_filled(rect, radius, h.gamma_multiply(hover));
             if !spec.selected {
                 paint::hover_mark(painter, rect, radius, p, p.s(), hover);
@@ -291,7 +287,7 @@ fn frame(ui: &mut Ui, spec: &FrameSpec) -> Frame {
         if pressed {
             painter.rect_filled(rect, radius, p.pressed());
         }
-        if spec.selected && (!strong || p.strict) {
+        if spec.selected {
             paint::selection_mark(painter, rect, radius, p);
         }
     }

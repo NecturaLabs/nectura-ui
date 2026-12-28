@@ -62,6 +62,9 @@ fn slide(
 
 // ----------------------------------------------------------------------------------- Segmented
 
+/// How far a disabled control's thumb stands off its track, towards the text colour.
+const DISABLED_THUMB: f32 = 0.12;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Content {
     Text,
@@ -385,9 +388,8 @@ impl<'a, T: PartialEq + Clone> Segmented<'a, T> {
         }
 
         if ui.is_rect_visible(track) {
-            // A disabled control keeps its track; its thumb (the value) turns to the flat
-            // `disabled_fill` in its `disabled_edge`, and the labels stay readable, all at full
-            // strength.
+            // A disabled control keeps its track and a flat thumb, a step off the track, so the
+            // value still shows; the labels stay readable, all at full strength.
             let painter = super::content_painter(ui);
             let ink = painter.clone();
             let off_text = p.disabled_text;
@@ -427,13 +429,22 @@ impl<'a, T: PartialEq + Clone> Segmented<'a, T> {
                         None,
                     );
                 } else {
-                    paint::fill(&ink, thumb, radius, theme::Fill::flat(s.disabled_fill));
+                    paint::fill(
+                        &ink,
+                        thumb,
+                        radius,
+                        theme::Fill::flat(theme::mix(s.track, p.text, DISABLED_THUMB)),
+                    );
                     paint::control_rim(&ink, thumb, radius, p, s.disabled_edge);
                 }
             }
             for (i, (seg, rect)) in segs.iter().zip(&rects).enumerate() {
                 let force = self.force.filter(|(at, _)| *at == i).map(|(_, f)| f);
                 let st = Interact::of(&ctx, &responses[i], live(i), force);
+                if st.press > 0.0 && now != Some(i) {
+                    // Held but not chosen yet: the segment answers the press.
+                    ink.rect_filled(*rect, radius, p.pressed().gamma_multiply(st.press));
+                }
                 let selected = anim::ease(
                     &ctx,
                     group_id.with(("kit-seg-on", i)),

@@ -1075,6 +1075,7 @@ pub struct Popover<'a> {
     id: Id,
     anchor: &'a Response,
     width: Option<f32>,
+    above: bool,
     open: Option<&'a mut bool>,
     force: Option<ForceState>,
 }
@@ -1085,9 +1086,15 @@ impl<'a> Popover<'a> {
             id: anchor.id.with(("kit-popover", Id::new(id_salt))),
             anchor,
             width: None,
+            above: false,
             open: None,
             force: None,
         }
+    }
+    /// Opens it above the anchor where there is room (default: below).
+    pub fn above(mut self) -> Self {
+        self.above = true;
+        self
     }
     /// The id to close it by ([`egui::Popup::close_id`]).
     pub fn id(&self) -> Id {
@@ -1115,6 +1122,7 @@ impl<'a> Popover<'a> {
             id,
             anchor,
             width,
+            above,
             open,
             force,
         } = self;
@@ -1126,7 +1134,11 @@ impl<'a> Popover<'a> {
             .kind(PopupKind::Popup)
             .frame(Frame::NONE)
             .gap(POPOVER_GAP)
-            .align(RectAlign::BOTTOM_START)
+            .align(if above {
+                RectAlign::TOP_START
+            } else {
+                RectAlign::BOTTOM_START
+            })
             .close_behavior(PopupCloseBehavior::CloseOnClickOutside);
         if let Some(w) = width {
             popup = popup.width(w);

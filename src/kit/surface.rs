@@ -405,6 +405,13 @@ impl Card {
                 s.pane_edge.unwrap_or(s.border),
                 Some(Elevation::Pane),
             )
+        } else if self.interactive && self.selected.is_none() && !p.strict {
+            // One big button: told apart by its fill, like the other buttons.
+            (
+                theme::over(p.hover_strong(), s.pane),
+                Color32::TRANSPARENT,
+                None,
+            )
         } else {
             (s.panel, s.border, None)
         };
@@ -424,6 +431,7 @@ impl Card {
         let ring = match (selected, self.ring) {
             (true, _) => None,
             (false, Some(t)) if !off => Some(t.color(p)),
+            (false, _) if rest_ring == Color32::TRANSPARENT => None,
             (false, _) => Some(rest_ring.lerp_to_gamma(s.edge, lit)),
         };
         let painter = &super::content_painter(ui);
@@ -749,9 +757,9 @@ const INSET_PAD: Margin = Margin::symmetric(10, 8);
 /// Gap between an empty state's keys and what they do (as between two chords of a sequence).
 const HINT_GAP: f32 = 6.0;
 
-/// An inline note in a pane or dialog, as wide as the room it is given: neutral, with the tone in its edge and icon,
-/// optional title, wrapped text and up to two ghost actions under it, their labels in line with
-/// the text. No side bar.
+/// An inline note in a pane or dialog, as wide as the room it is given: a neutral box, a red one
+/// for `Danger`, with the tone in its icon, an optional title, wrapped text and up to two ghost
+/// actions under it, their labels in line with the text. No side bar.
 #[derive(Debug, Clone)]
 #[must_use = "call .show(ui)"]
 pub struct Callout {
@@ -826,8 +834,13 @@ impl Callout {
             .unwrap_or_else(|| Id::new(("kit-callout", &self.text)));
         let mut clicked = None;
         let response = egui::Frame::new()
-            // Like the banner: a neutral box with the tone in its icon.
-            .fill(p.hover_strong())
+            // A neutral box with the tone in its icon, except where something is wrong or at
+            // risk: that box is red, so it is not read as one more section.
+            .fill(if self.tone == Tone::Danger {
+                p.s().removed_bg
+            } else {
+                p.hover_strong()
+            })
             .stroke(if p.strict {
                 Stroke::new(paint::edge(), notice_edge(self.tone, p))
             } else {

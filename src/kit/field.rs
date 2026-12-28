@@ -49,6 +49,8 @@ pub(crate) const FOCUS_HALO_ALPHA: u8 = 66;
 const ERROR_HALO_ALPHA: u8 = 46;
 /// The thickness of the focus line under a borderless search.
 const FOCUS_LINE: f32 = 2.0;
+/// How far the light launcher moves to a button's fill on hover.
+const LAUNCHER_HOVER: f32 = 0.35;
 /// The well: `text` at this alpha at most (less where a text colour would not read), and this
 /// much more while hovered.
 const WELL_ALPHA: u8 = 16;
@@ -670,7 +672,14 @@ impl<'t> Core<'t> {
         let fill = if !enabled {
             Some(s.disabled_fill)
         } else if self.launcher {
-            Some(s.track.lerp_to_gamma(s.raised.top, hover_t))
+            // On light chrome a grey button around a grey key is one smudge: white, lifted like
+            // the tab strip's active tab.
+            Some(if p.dark || p.strict {
+                s.track.lerp_to_gamma(s.raised.top, hover_t)
+            } else {
+                s.field
+                    .lerp_to_gamma(s.raised.top, hover_t * LAUNCHER_HOVER)
+            })
         } else if self.read_only {
             None
         } else {
@@ -680,7 +689,15 @@ impl<'t> Core<'t> {
             )
         };
         if !bare && let Some(fill) = fill {
-            painter.set(well_slot, Shape::rect_filled(rect, radius, fill));
+            let well = Shape::rect_filled(rect, radius, fill);
+            if self.launcher && enabled && !p.dark && !p.strict {
+                let lift = p.material(theme::style(), Elevation::Thumb);
+                let mut shapes = paint::shadow_shapes(rect, radius, p, &lift);
+                shapes.push(well);
+                painter.set(well_slot, Shape::Vec(shapes));
+            } else {
+                painter.set(well_slot, well);
+            }
         }
         let edge = if !enabled {
             (s.disabled_edge, s.disabled_edge)

@@ -45,6 +45,8 @@ const MAX_WIDTH: f32 = 360.0;
 const ITEM_PAD: f32 = 8.0;
 const ICON_COLUMN: f32 = 15.0;
 const ICON_GAP: f32 = 9.0;
+/// Room between a submenu's value and its caret.
+const VALUE_GAP: f32 = 8.0;
 /// Least room between the label and the shortcut, caret or check.
 const TRAILING_GAP: f32 = 24.0;
 /// Heading row height.
@@ -154,6 +156,27 @@ impl Menu<'_> {
         label: &str,
         add: impl FnOnce(&mut Menu<'_>) -> R,
     ) -> Option<R> {
+        self.submenu_of(glyph, label, None, add)
+    }
+
+    /// A submenu of choices, with the current one (`value`) shown before its caret.
+    pub fn submenu_with_value<R>(
+        &mut self,
+        glyph: &str,
+        label: &str,
+        value: &str,
+        add: impl FnOnce(&mut Menu<'_>) -> R,
+    ) -> Option<R> {
+        self.submenu_of(glyph, label, Some(value), add)
+    }
+
+    fn submenu_of<R>(
+        &mut self,
+        glyph: &str,
+        label: &str,
+        value: Option<&str>,
+        add: impl FnOnce(&mut Menu<'_>) -> R,
+    ) -> Option<R> {
         // The id the item's response gets from its salt (`MenuItem::show`), which egui's submenu
         // state is keyed by.
         let item_id = self.ui.id().with(Id::new(("kit-submenu", label)));
@@ -162,6 +185,7 @@ impl Menu<'_> {
             let item = self
                 .item(glyph, label)
                 .submenu_caret()
+                .value(value)
                 .id_salt(("kit-submenu", label));
             item.show(self.ui);
             return None;
@@ -170,6 +194,7 @@ impl Menu<'_> {
         let item = self
             .item(glyph, label)
             .submenu_caret()
+            .value(value)
             .open(open)
             .id_salt(("kit-submenu", label));
         let response = item.show(self.ui);
@@ -623,6 +648,8 @@ pub struct MenuItem {
     label: String,
     description: Option<String>,
     trailing: Trailing,
+    /// What a submenu's choice is now, before its caret.
+    value: Option<String>,
     checked: Option<bool>,
     danger: bool,
     enabled: bool,
@@ -643,6 +670,7 @@ impl MenuItem {
             label: label.into(),
             description: None,
             trailing: Trailing::None,
+            value: None,
             checked: None,
             danger: false,
             enabled: true,
@@ -691,6 +719,10 @@ impl MenuItem {
     }
     fn submenu_caret(mut self) -> Self {
         self.trailing = Trailing::Caret;
+        self
+    }
+    fn value(mut self, value: Option<&str>) -> Self {
+        self.value = value.map(str::to_owned);
         self
     }
     /// Its submenu is open: stays highlighted.
@@ -754,7 +786,13 @@ impl MenuItem {
             .size()
             .x
             .max(description.as_ref().map_or(0.0, |d| d.size().x));
-        let trailing_w = trailing.as_ref().map_or(0.0, |t| TRAILING_GAP + t.size().x);
+        let value = self.value.as_ref().map(|v| {
+            let font = FontId::proportional(m.meta_size);
+            ui.painter()
+                .layout_no_wrap(v.clone(), font, Color32::PLACEHOLDER)
+        });
+        let trailing_w = trailing.as_ref().map_or(0.0, |t| TRAILING_GAP + t.size().x)
+            + value.as_ref().map_or(0.0, |v| VALUE_GAP + v.size().x);
         let width = 2.0 * ITEM_PAD + icon_w + text_w + trailing_w;
         let sense = if enabled {
             Sense::click()
@@ -855,9 +893,16 @@ impl MenuItem {
                     Arc::clone(t),
                     color,
                 );
+                if let Some(v) = &value {
+                    let x = rect.right() - ITEM_PAD - t.size().x - VALUE_GAP - v.size().x;
+                    painter.galley(pos2(x, cy - v.size().y / 2.0), Arc::clone(v), detail_color);
+                }
             }
         }
-        let name = self.label.clone();
+        let name = match &self.value {
+            Some(value) => format!("{}: {value}", self.label),
+            None => self.label.clone(),
+        };
         let checked = self.checked;
         response.widget_info(|| match checked {
             Some(on) => WidgetInfo::selected(WidgetType::Checkbox, enabled, on, &name),

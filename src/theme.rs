@@ -304,9 +304,9 @@ pub const MIDNIGHT: Palette = Palette {
         track_edge: hex(0x383B40),
         pane_edge: None,
         keycap_edge: hex(0x0B0B0D),
-        raised: Fill::flat(hex(0x26282E)),
-        raised_hover: Fill::flat(hex(0x2F3239)),
-        raised_pressed: Fill::flat(hex(0x202227)),
+        raised: Fill::flat(hex(0x2B2D35)),
+        raised_hover: Fill::flat(hex(0x363943)),
+        raised_pressed: Fill::flat(hex(0x25272E)),
         thumb: Fill::flat(hex(0x383A42)),
         keycap: Fill::flat(hex(0x2F3138)),
         tab: Fill::flat(hex(0x26282E)),
@@ -353,16 +353,16 @@ pub const MIDNIGHT: Palette = Palette {
         pane_edge: Some(hex(0x34373C)),
         keycap_edge: hex(0x08080A),
         raised: Fill {
-            top: hex(0x2B2D33),
-            bottom: hex(0x26282D),
+            top: hex(0x2B2D35),
+            bottom: hex(0x292B32),
         },
         raised_hover: Fill {
             top: hex(0x373A42),
-            bottom: hex(0x2F3238),
+            bottom: hex(0x313440),
         },
         raised_pressed: Fill {
-            top: hex(0x22242A),
-            bottom: hex(0x26282E),
+            top: hex(0x25272D),
+            bottom: hex(0x282A31),
         },
         thumb: Fill {
             top: hex(0x2D2F36),
@@ -507,9 +507,9 @@ pub const DAYLIGHT: Palette = Palette {
         track_edge: hex(0xC6C5CA),
         pane_edge: None,
         keycap_edge: hex(0xCDCED5),
-        raised: Fill::flat(hex(0xE7E7EC)),
-        raised_hover: Fill::flat(hex(0xDFDFE6)),
-        raised_pressed: Fill::flat(hex(0xD6D6DE)),
+        raised: Fill::flat(hex(0xE3E4ED)),
+        raised_hover: Fill::flat(hex(0xDADBE6)),
+        raised_pressed: Fill::flat(hex(0xD0D2DF)),
         thumb: Fill::flat(hex(0xFFFFFF)),
         keycap: Fill::flat(hex(0xE4E4EA)),
         tab: Fill::flat(hex(0xFFFFFF)),
@@ -534,7 +534,7 @@ pub const DAYLIGHT: Palette = Palette {
         pane_header: hex(0xFFFFFF),
         pane_header_seam: hex(0xD1D1D5),
         knob_edge: Some(hex(0x94949A)),
-        disabled_fill: hex(0xEAEAED),
+        disabled_fill: hex(0xEDEDF0),
         disabled_edge: hex(0xCCCBD0),
     },
     deeper: Surfaces {
@@ -556,16 +556,16 @@ pub const DAYLIGHT: Palette = Palette {
         pane_edge: Some(hex(0xC2C4C9)),
         keycap_edge: hex(0xC9CCD3),
         raised: Fill {
-            top: hex(0xDFE1E8),
-            bottom: hex(0xDADCE4),
+            top: hex(0xE9ECF7),
+            bottom: hex(0xE0E4F1),
         },
         raised_hover: Fill {
-            top: hex(0xD5D7E0),
-            bottom: hex(0xCFD2DB),
+            top: hex(0xE0E4F2),
+            bottom: hex(0xD6DAEA),
         },
         raised_pressed: Fill {
-            top: hex(0xCED1DB),
-            bottom: hex(0xD0D3DC),
+            top: hex(0xD0D4E3),
+            bottom: hex(0xD4D8E6),
         },
         thumb: Fill {
             top: hex(0xFFFFFF),
@@ -624,7 +624,7 @@ pub const DAYLIGHT: Palette = Palette {
         pane_header: hex(0xFAFAFA),
         pane_header_seam: hex(0xCED1EE),
         knob_edge: Some(hex(0x898C92)),
-        disabled_fill: hex(0xE2E4E9),
+        disabled_fill: hex(0xEFF0F3),
         disabled_edge: hex(0xC2C4C9),
     },
     text: hex(0x18181B),
@@ -708,9 +708,9 @@ pub const OBSERVATORY: Palette = Palette {
         track_edge: hex(0x343B4C),
         pane_edge: None,
         keycap_edge: hex(0x050914),
-        raised: Fill::flat(hex(0x212A3B)),
-        raised_hover: Fill::flat(hex(0x2A3449)),
-        raised_pressed: Fill::flat(hex(0x1B2331)),
+        raised: Fill::flat(hex(0x242D40)),
+        raised_hover: Fill::flat(hex(0x2D384F)),
+        raised_pressed: Fill::flat(hex(0x1D2535)),
         thumb: Fill::flat(hex(0x35415B)),
         keycap: Fill::flat(hex(0x283145)),
         tab: Fill::flat(hex(0x222B3D)),
@@ -735,7 +735,7 @@ pub const OBSERVATORY: Palette = Palette {
         pane_header: hex(0x0B0F19),
         pane_header_seam: hex(0x2C3345),
         knob_edge: None,
-        disabled_fill: hex(0x202839),
+        disabled_fill: hex(0x1E2637),
         disabled_edge: hex(0x2F3749),
     },
     deeper: Surfaces {
@@ -757,16 +757,16 @@ pub const OBSERVATORY: Palette = Palette {
         pane_edge: Some(hex(0x2E3748)),
         keycap_edge: hex(0x02040E),
         raised: Fill {
-            top: hex(0x242D40),
-            bottom: hex(0x232B3E),
+            top: hex(0x242D41),
+            bottom: hex(0x242D40),
         },
         raised_hover: Fill {
             top: hex(0x323D55),
-            bottom: hex(0x2A344A),
+            bottom: hex(0x2D384F),
         },
         raised_pressed: Fill {
-            top: hex(0x1D2536),
-            bottom: hex(0x212A3C),
+            top: hex(0x242D41),
+            bottom: hex(0x273147),
         },
         thumb: Fill {
             top: hex(0x252D40),
@@ -828,7 +828,7 @@ pub const OBSERVATORY: Palette = Palette {
         pane_header: hex(0x1C2234),
         pane_header_seam: hex(0x454C8A),
         knob_edge: None,
-        disabled_fill: hex(0x232C3F),
+        disabled_fill: hex(0x222A3D),
         disabled_edge: hex(0x2E3749),
     },
     text: hex(0xEAEDF2),
@@ -1615,20 +1615,6 @@ impl Palette {
         Self::tint(self.selection, self.selection_alpha)
     }
 
-    /// Fill of the selected row in the chrome beside the content (the sidebar): where you are, a
-    /// step quieter than the selection in the content, so one selection leads in the window. High
-    /// contrast keeps [`Self::selected`].
-    pub fn selected_place(&self) -> Color32 {
-        if self.strict {
-            self.selected()
-        } else {
-            Self::tint(
-                self.selection,
-                crate::saturate_u8(f32::from(self.selection_alpha) * 0.6),
-            )
-        }
-    }
-
     /// Status tints (16% of the theme's [`Tones`]): dialog glyph discs.
     pub fn success_tint(&self) -> Color32 {
         Self::tint(self.tones.success, TONE_ALPHA)
@@ -1710,27 +1696,46 @@ impl Palette {
     }
 
     /// A tonal control in colour `c` (the accent for a primary button, `danger` for a destructive
-    /// one): the raised control ground tinted with the colour's own fill, more on hover and press,
-    /// and the label in `c` lifted to 4.5:1 on it. Returns fill, ring ([`Self::control_ring`]) and
-    /// label.
+    /// one), more of the colour on hover and press, and a label that reads at 4.5:1 on it. A dark
+    /// theme tints its raised control ground with the colour's own saturated fill under a nearly
+    /// white label; a light one tints white, because a tint of a grey ground is a dusty colour;
+    /// high contrast tints the ground with the text-grade colour, lightly, for the strongest label.
+    /// Returns fill, ring ([`Self::control_ring`]) and label.
     pub fn tonal(&self, c: Color32, hover: f32, press: f32) -> (Fill, Option<Color32>, Color32) {
         let s = self.s();
-        let [rest, hovered, pressed] = if self.dark { TONAL_DARK } else { TONAL_LIGHT };
+        let vivid = self.dark && !self.strict;
+        let [rest, hovered, pressed] = match (self.strict, self.dark) {
+            (true, _) => TONAL_STRICT,
+            (false, true) => TONAL_DARK,
+            (false, false) => TONAL_LIGHT,
+        };
         let t = rest + (hovered - rest) * hover + (pressed - hovered) * press;
         // The text-grade colours are pale on a dark theme and their tint is grey: the saturated
         // fill of the same meaning keeps the button in colour.
-        let ink = if c == self.accent {
+        let ink = if self.strict {
+            c
+        } else if c == self.accent {
             self.standard.primary.top
         } else if c == self.danger {
             self.danger_base
         } else {
             c
         };
+        let ground = if self.dark || self.strict {
+            s.raised
+        } else {
+            Fill::flat(s.pane)
+        };
         let fill = Fill {
-            top: mix(s.raised.top, ink, t),
-            bottom: mix(s.raised.bottom, ink, t),
+            top: mix(ground.top, ink, t),
+            bottom: mix(ground.bottom, ink, t),
         };
         let ring = self.control_ring(mix(s.raised_edge, c, TONAL_RING));
+        let c = if vivid {
+            mix(c, self.text, TONAL_LABEL)
+        } else {
+            c
+        };
         let label = self.ink(self.ink(c, fill.top), fill.bottom);
         (fill, ring, label)
     }
@@ -1741,7 +1746,7 @@ impl Palette {
     /// fill, ring ([`Self::control_ring`]) and label.
     pub fn pill(&self, c: Color32, strong: bool) -> (Color32, Option<Color32>, Color32) {
         let s = self.s();
-        let [rest, _, pressed] = if self.dark { PILL_DARK } else { TONAL_LIGHT };
+        let [rest, _, pressed] = if self.dark { PILL_DARK } else { PILL_LIGHT };
         let fill = mix(s.badge, self.wash(c), if strong { pressed } else { rest });
         let ring = self.control_ring(mix(s.badge, c, TONAL_RING));
         let white_reads = self
@@ -1895,12 +1900,16 @@ pub fn over(fg: Color32, bg: Color32) -> Color32 {
 }
 
 /// How much of its colour a tonal control's ground takes at rest, hovered and pressed, on dark
-/// and light themes ([`Palette::tonal`]), a ref pill's on dark ones ([`Palette::pill`]), and the
-/// share in the ring of both at high contrast.
+/// and light themes and at high contrast ([`Palette::tonal`]), a ref pill's ([`Palette::pill`]),
+/// and the share in the ring of both at high contrast.
 const TONAL_DARK: [f32; 3] = [0.46, 0.56, 0.64];
-const TONAL_LIGHT: [f32; 3] = [0.16, 0.22, 0.28];
+const TONAL_LIGHT: [f32; 3] = [0.24, 0.32, 0.40];
 const PILL_DARK: [f32; 3] = [0.28, 0.34, 0.40];
+const PILL_LIGHT: [f32; 3] = [0.16, 0.22, 0.28];
+const TONAL_STRICT: [f32; 3] = [0.16, 0.22, 0.28];
 const TONAL_RING: f32 = 0.6;
+/// How far a tonal label on a dark theme moves from its colour to the text colour.
+const TONAL_LABEL: f32 = 0.6;
 
 /// `a` moved towards `b` by `t` (0 to 1).
 pub fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
@@ -3888,13 +3897,10 @@ mod tests {
                     )
                 }));
                 // The sidebar's selected row, at rest and hovered.
-                let place = over(p.selected_place(), s.panel);
+                let place = over(sel, s.panel);
                 selrows.extend([
                     ("selected place".to_owned(), place),
-                    (
-                        "hovered selected place".to_owned(),
-                        over(p.hover_strong(), place),
-                    ),
+                    ("hovered selected place".to_owned(), over(p.hover(), place)),
                 ]);
                 let warning_tint = over(p.warning_tint(), s.pane);
                 let diff = [
@@ -4423,7 +4429,7 @@ mod tests {
                     for (name, ground) in [
                         ("banner", s.elevated),
                         ("callout", over(p.hover_strong(), bg)),
-                        ("light callout", s.pane),
+                        ("danger callout", s.removed_bg),
                     ] {
                         let place = format!("{name} on {on}");
                         gate.need("text", p.text, &place, ground, text_min);
@@ -5358,6 +5364,12 @@ mod tests {
                     let grounds = match what {
                         "seam" | "card" | "floating layer" => vec![s.pane, s.panel],
                         "segmented track" => vec![s.pane, s.deck.top, s.overlay],
+                        // Deeper's buttons lie on its white cards, never on the gutter between.
+                        "secondary button" | "hovered button" | "disabled button"
+                            if style == Style::Deeper && !p.strict =>
+                        {
+                            vec![s.pane, s.deck.top, s.overlay]
+                        }
                         _ => vec![s.pane, s.panel, s.overlay],
                     };
                     for ground in grounds {
