@@ -594,18 +594,13 @@ impl From<String> for NoticeAction {
     }
 }
 
-/// The alpha of a callout's outline in its tone.
-const NOTICE_EDGE_ALPHA: u8 = 110;
-
-/// A notice's edge: its tone, or the ordinary border for one that only informs.
+/// A notice's edge at high contrast, the only place it has one: its tone, or the ordinary border
+/// for one that only informs. Elsewhere the tone is in the icon; a coloured line around a neutral
+/// strip or box matched no line near it.
 fn notice_edge(tone: Tone, p: &Palette) -> Color32 {
     match tone {
         Tone::Neutral => p.s().border,
-        // High contrast outlines a warning no weaker than a remark.
-        tone if p.strict => tone.color(p),
-        // A pale edge disappears on a light ground: there it is the tone's own colour, whole.
-        tone if !p.dark => p.wash(tone.color(p)),
-        tone => Palette::tint(p.wash(tone.color(p)), NOTICE_EDGE_ALPHA),
+        tone => tone.color(p),
     }
 }
 
@@ -831,13 +826,13 @@ impl Callout {
             .unwrap_or_else(|| Id::new(("kit-callout", &self.text)));
         let mut clicked = None;
         let response = egui::Frame::new()
-            // Like the banner: neutral, with the tone in the edge and the icon.
-            .fill(match self.tone {
-                // Grey inside a coloured edge reads as disabled on a light ground.
-                tone if tone != Tone::Neutral && !p.dark => p.s().pane,
-                _ => p.hover_strong(),
+            // Like the banner: a neutral box with the tone in its icon.
+            .fill(p.hover_strong())
+            .stroke(if p.strict {
+                Stroke::new(paint::edge(), notice_edge(self.tone, p))
+            } else {
+                Stroke::NONE
             })
-            .stroke(Stroke::new(paint::edge(), notice_edge(self.tone, p)))
             .corner_radius(CornerRadius::same(m.radius))
             .inner_margin(CALLOUT_PAD)
             .show(ui, |ui| {
