@@ -1104,7 +1104,7 @@ impl ToolButton {
         self
     }
     /// Shows the label alone, for a tool whose name says it all; the spinner and the outcome of its
-    /// operation still take the icon's place. Ignored by an icon-only tool.
+    /// operation stand on the faded name. Ignored by an icon-only tool.
     pub fn label_only(mut self, on: bool) -> Self {
         self.label_only = on;
         self
@@ -1172,8 +1172,9 @@ impl ToolButton {
         let caption =
             ui.painter()
                 .layout_no_wrap(self.label.clone(), caption_font, Color32::PLACEHOLDER);
-        let marked = !matches!(self.operation, Operation::Idle);
-        let lone = self.label_only && !self.icon_only && !marked;
+        // Its width stays while it works, so nothing beside it moves: the mark stands on the name.
+        let lone = self.label_only && !self.icon_only;
+        let marked = lone && !matches!(self.operation, Operation::Idle);
         let glyph = ui.painter().layout_no_wrap(
             if lone {
                 String::new()
@@ -1272,7 +1273,11 @@ impl ToolButton {
                 &mut shapes,
                 mark(&ctx, response.id, self.operation),
                 Some(&glyph),
-                icon_pos + glyph.size() / 2.0,
+                if lone {
+                    caption_pos + caption.size() / 2.0
+                } else {
+                    icon_pos + glyph.size() / 2.0
+                },
                 icon_size,
                 icon_size * 0.36,
                 icon_color,
@@ -1287,7 +1292,9 @@ impl ToolButton {
                 shapes.push(Shape::galley(at, Arc::clone(b), badge_color));
             }
             if !self.icon_only {
-                shapes.push(Shape::galley(caption_pos, caption, text_color));
+                let faded = if marked { 0.3 } else { 1.0 };
+                let ink = text_color.gamma_multiply(faded);
+                shapes.insert(0, Shape::galley(caption_pos, caption, ink));
             }
             paint_scaled(&painter, shapes, rect.center(), scale);
         }
