@@ -2362,6 +2362,11 @@ pub struct Material {
     pub layers: &'static [ShadowLayer],
 }
 
+/// The tint that paints a picture in its own colours, at `opacity`.
+pub fn untinted(opacity: f32) -> Color32 {
+    Color32::WHITE.gamma_multiply(opacity)
+}
+
 /// The colour of a material's top highlight line: white at `alpha` (`Material::highlight`).
 pub fn highlight_line(alpha: u8) -> Color32 {
     Color32::from_white_alpha(alpha)

@@ -4,9 +4,9 @@
 //! The old look is a picture of the last frame, taken by the windowing backend and drawn over the
 //! new one while it fades, so nothing is laid out or painted in both looks.
 
-use egui::{Color32, Context, Event, LayerId, Order, Rect, TextureHandle, UserData, pos2};
+use egui::{Context, Event, LayerId, Order, Rect, TextureHandle, UserData, pos2};
 
-use super::super::motion;
+use super::super::{motion, theme};
 
 /// Seconds to wait for the picture before the change is made without it.
 const PATIENCE: f64 = 0.1;
@@ -18,32 +18,23 @@ const SECONDS: f32 = 0.2;
 /// Marks the picture as the crossfade's own among other screenshots.
 struct Shot;
 
-#[derive(Default)]
-enum State {
-    #[default]
-    Idle,
-    /// The picture was asked for at this time.
-    Asked(f64),
-    /// The picture fades, this many seconds in.
-    Fading(TextureHandle, f32),
-}
-
 /// Holds a change of look back for the frame it takes to picture the old one, then fades between
 /// them. Keep one per window; call [`Self::ready`] while a change waits and [`Self::paint`] at the
 /// end of every frame.
 #[derive(Default)]
 pub struct Crossfade {
-    state: State,
+    /// When a picture was asked for that has not come yet.
+    asked: Option<f64>,
+    /// The picture fading out, and how many seconds in it is.
+    fading: Option<(TextureHandle, f32)>,
 }
 
 impl std::fmt::Debug for Crossfade {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let state = match self.state {
-            State::Idle => "idle",
-            State::Asked(_) => "asked",
-            State::Fading(..) => "fading",
-        };
-        f.debug_tuple("Crossfade").field(&state).finish()
+        f.debug_struct("Crossfade")
+            .field("asked", &self.asked)
+            .field("fading", &self.fading.is_some())
+            .finish()
     }
 }
 
@@ -53,14 +44,15 @@ impl Crossfade {
     /// yes without one.
     pub fn ready(&mut self, ctx: &Context) -> bool {
         if motion::reduced() {
-            self.state = State::Idle;
+            *self = Self::default();
             return true;
         }
         let now = ctx.input(|i| i.time);
-        let State::Asked(since) = self.state else {
-            // A change during a fade starts from what the window shows by then.
+        let Some(since) = self.asked else {
+            // A change during a fade starts from what the window shows by then: the fade holds
+            // still until it is pictured ([`Self::paint`]).
             ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(UserData::new(Shot)));
-            self.state = State::Asked(now);
+            self.asked = Some(now);
             ctx.request_repaint();
             return false;
         };
@@ -78,7 +70,10 @@ impl Crossfade {
         match picture {
             Some(image) if image.width().max(image.height()) <= largest => {
                 let shot = ctx.load_texture("kit-crossfade", image, egui::TextureOptions::NEAREST);
-                self.state = State::Fading(shot, 0.0);
+                *self = Self {
+                    asked: None,
+                    fading: Some((shot, 0.0)),
+                };
                 true
             }
             None if now - since < PATIENCE => {
@@ -86,7 +81,7 @@ impl Crossfade {
                 false
             }
             _ => {
-                self.state = State::Idle;
+                *self = Self::default();
                 true
             }
         }
@@ -94,13 +89,15 @@ impl Crossfade {
 
     /// Paints what is left of the old look over everything.
     pub fn paint(&mut self, ctx: &Context) {
-        let State::Fading(shot, elapsed) = &mut self.state else {
+        let Some((shot, elapsed)) = &mut self.fading else {
             return;
         };
         let t = *elapsed / motion::time(SECONDS).max(motion::MAX_STEP);
-        *elapsed += motion::step(ctx);
+        if self.asked.is_none() {
+            *elapsed += motion::step(ctx);
+        }
         if t >= 1.0 {
-            self.state = State::Idle;
+            self.fading = None;
             return;
         }
         ctx.layer_painter(LayerId::new(Order::Debug, egui::Id::new("kit-crossfade")))
@@ -108,7 +105,7 @@ impl Crossfade {
                 shot.id(),
                 ctx.viewport_rect(),
                 Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)),
-                Color32::WHITE.gamma_multiply(1.0 - motion::EASE_IN_OUT.at(t)),
+                theme::untinted(1.0 - motion::EASE_IN_OUT.at(t)),
             );
         ctx.request_repaint();
     }
@@ -117,6 +114,7 @@ impl Crossfade {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use egui::Color32;
     use std::sync::Arc;
 
     fn frame(ctx: &Context, time: f64, events: Vec<Event>, f: impl FnMut(&Context)) -> usize {
@@ -162,20 +160,45 @@ mod tests {
         frame(&ctx, 0.03, vec![picture()], |c| ready = fade.ready(c));
         assert!(ready, "the picture is here");
         frame(&ctx, 0.05, Vec::new(), |c| fade.paint(c));
-        assert!(matches!(fade.state, State::Fading(..)));
+        assert!(fade.fading.is_some());
         frame(&ctx, 0.5, Vec::new(), |c| fade.paint(c));
-        assert!(
-            matches!(fade.state, State::Fading(..)),
-            "one slow frame does not end it"
-        );
+        assert!(fade.fading.is_some(), "one slow frame does not end it");
         for i in 0..8 {
             let time = 0.6 + f64::from(i) * 0.1;
             frame(&ctx, time, Vec::new(), |c| fade.paint(c));
         }
+        assert!(fade.fading.is_none(), "and the picture is freed");
+    }
+
+    /// A second change during a fade holds the first picture still until the next one is here,
+    /// so the window never snaps to the full look in between.
+    #[test]
+    fn a_change_during_a_fade_keeps_the_picture_up() {
+        motion::set_reduced(false);
+        let ctx = Context::default();
+        let mut fade = Crossfade::default();
+        frame(&ctx, 0.0, Vec::new(), |c| {
+            fade.ready(c);
+        });
+        frame(&ctx, 0.02, vec![picture()], |c| {
+            assert!(fade.ready(c));
+            fade.paint(c);
+        });
+        let mut ready = true;
+        for i in 0..4 {
+            let time = 0.04 + f64::from(i) * 0.02;
+            frame(&ctx, time, Vec::new(), |c| {
+                ready = fade.ready(c);
+                fade.paint(c);
+            });
+            assert!(!ready && fade.fading.is_some(), "frame {i}");
+        }
         assert!(
-            matches!(fade.state, State::Idle),
-            "and the picture is freed"
+            fade.fading.as_ref().is_some_and(|(_, at)| *at < 0.05),
+            "held still"
         );
+        frame(&ctx, 0.12, vec![picture()], |c| ready = fade.ready(c));
+        assert!(ready);
     }
 
     #[test]
