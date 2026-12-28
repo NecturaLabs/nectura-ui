@@ -124,14 +124,14 @@ impl<'a> SplitHandle<'a> {
         self
     }
 
-    /// Whether the 1 pt seam shows at rest (default on). Off where the panes are separated by
-    /// something else, such as Deeper's gutter between two cards.
     /// How much shorter the line is at each end than the handle, where the panes' corners are round.
     pub fn line_inset(mut self, inset: f32) -> Self {
         self.line_inset = inset;
         self
     }
 
+    /// Whether the 1 pt seam shows at rest (default on). Off where the panes are separated by
+    /// something else, such as Deeper's gutter between two cards.
     pub fn seam(mut self, seam: bool) -> Self {
         self.seam = seam;
         self
