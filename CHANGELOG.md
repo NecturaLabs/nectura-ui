@@ -51,6 +51,7 @@ the API. Applications pin a commit through their submodule pointer; each release
   leaning blue.
 - `Palette::tonal` and `Palette::pill` return their ring as an `Option`.
 - Text fields have no outline at rest, only their fill; high contrast keeps it.
+- A `Select` in a light theme has the text fields' fill, so a form's controls look alike.
 - Section labels are in sentence case instead of capitals: `row::caps_galley` is now `label_galley`.
 - A dialog's icon is neutral, without a disc, unless `Dialog::icon_tone` or `destructive` says more.
 - `EmptyState::filtered` is its title and action, without a sentence between them.
