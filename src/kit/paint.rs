@@ -366,6 +366,19 @@ pub fn rim(painter: &Painter, rect: Rect, radius: CornerRadius, color: Color32) 
     painter.rect_stroke(rect, radius, Stroke::new(edge(), color), StrokeKind::Inside);
 }
 
+/// A control's rim in `edge` where the theme outlines its controls ([`Palette::control_ring`]).
+pub fn control_rim(
+    painter: &Painter,
+    rect: Rect,
+    radius: CornerRadius,
+    p: &Palette,
+    edge: Color32,
+) {
+    if let Some(c) = p.control_ring(edge) {
+        rim(painter, rect, radius, c);
+    }
+}
+
 /// The outside focus ring in the active theme's [`FocusStyle`], `color` around the control with the
 /// gap filled by `moat` (the surface behind): `Ring` a ring of its width at its offset, `Double` a
 /// ring with a 1 pt ring of the ground inside it so it reads on any fill. The painter must not clip

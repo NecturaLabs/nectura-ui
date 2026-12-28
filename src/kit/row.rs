@@ -91,7 +91,7 @@ pub fn ground(
         c = theme::over(p.zebra(), c);
     }
     if selected {
-        c = theme::over(p.selected(), c);
+        c = theme::over(selection(p, strong_hover), c);
     }
     if hover > 0.0 {
         let h = if strong_hover {
@@ -105,6 +105,15 @@ pub fn ground(
         c = theme::over(p.pressed(), c);
     }
     c
+}
+
+/// The wash of a selected row: the accent's in the content, neutral in the chrome.
+fn selection(p: &Palette, chrome: bool) -> Color32 {
+    if chrome {
+        p.selected_place()
+    } else {
+        p.selected()
+    }
 }
 
 /// Whether row `index` (0-based) of a history table gets the zebra stripe: even rows counting
@@ -270,7 +279,7 @@ fn frame(ui: &mut Ui, spec: &FrameSpec) -> Frame {
             painter.rect_filled(rect, radius, p.zebra());
         }
         if spec.selected {
-            painter.rect_filled(rect, radius, p.selected());
+            painter.rect_filled(rect, radius, selection(p, strong));
         }
         if hover > 0.0 {
             let h = if strong { p.hover_strong() } else { p.hover() };
@@ -282,7 +291,7 @@ fn frame(ui: &mut Ui, spec: &FrameSpec) -> Frame {
         if pressed {
             painter.rect_filled(rect, radius, p.pressed());
         }
-        if spec.selected {
+        if spec.selected && (!strong || p.strict) {
             paint::selection_mark(painter, rect, radius, p);
         }
     }

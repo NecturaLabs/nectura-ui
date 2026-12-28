@@ -773,9 +773,15 @@ mod tests {
                         });
                         let colors = every_color(&shapes);
                         let at = format!("{id:?} {style:?} {name} (disabled Ui: {in_disabled_ui})");
+                        // A bare icon has no fill to say it is off, so its glyph is fainter.
+                        let label = if name == "icon button" {
+                            p.disabled_icon()
+                        } else {
+                            p.disabled_text
+                        };
                         assert!(
-                            colors.contains(&p.disabled_text),
-                            "{at}: label not in disabled_text: {colors:?}"
+                            colors.contains(&label),
+                            "{at}: label not in {label:?}: {colors:?}"
                         );
                         for c in &colors {
                             assert_eq!(c.a(), 255, "{at}: faded paint {c:?}");

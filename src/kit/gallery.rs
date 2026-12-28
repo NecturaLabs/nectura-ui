@@ -419,10 +419,18 @@ fn elevation(ui: &mut Ui) {
             ui.spacing_mut().item_spacing = vec2(theme::SM, theme::SM);
             for &level in row {
                 let (body, ring, size) = match level {
-                    Elevation::Control => (s.raised, Some(s.raised_edge), vec2(84.0, m.control)),
+                    Elevation::Control => (
+                        s.raised,
+                        p.control_ring(s.raised_edge),
+                        vec2(84.0, m.control),
+                    ),
                     Elevation::Thumb => (s.thumb, None, vec2(84.0, m.control - 4.0)),
                     Elevation::Knob => (s.knob, s.knob_edge, Vec2::splat(m.switch_knob)),
-                    Elevation::Tab => (s.tab, Some(s.tab_edge), vec2(84.0, m.doc_tab_height)),
+                    Elevation::Tab => (
+                        s.tab,
+                        p.control_ring(s.tab_edge),
+                        vec2(84.0, m.doc_tab_height),
+                    ),
                     Elevation::Primary => (s.primary, None, vec2(84.0, m.control)),
                     Elevation::Danger => (s.danger_solid, None, vec2(84.0, m.control)),
                     Elevation::Floating => (

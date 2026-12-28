@@ -21,7 +21,7 @@ use super::Shortcut;
 use super::overlay::TooltipExt;
 use super::{ForceState, Interact, Size, Tone, anim, paint};
 use crate::motion::{self, OUTCOME_HOLD, SHAKE, SHAKE_REACH, SHAKE_SWINGS};
-use crate::theme::{self, Elevation, Fill, Palette, Style, ToolLayout};
+use crate::theme::{self, Elevation, Fill, Palette, Style};
 
 /// What a [`Button`] is for. One primary per surface; danger confirms destruction.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
@@ -175,6 +175,8 @@ pub(super) fn spinner_due(ctx: &egui::Context, id: Id, loading: bool) -> bool {
 
 /// The outcome mark's size as it pops in, against its full size.
 const POP_FROM: f32 = 0.6;
+/// How far a button's shortcut steps from the label's colour towards the button's fill.
+const SHORTCUT_FADE: f32 = 0.35;
 
 /// What the operation a button starts is doing, shown in the button's icon place:
 /// `ToolButton::new(icon::ARROW_DOWN, "Fetch").operation(op)`. Pass it every frame.
@@ -605,7 +607,7 @@ impl Button {
                 // a label in `disabled_text`.
                 ButtonKind::Primary | ButtonKind::Danger | ButtonKind::Secondary if !enabled => (
                     Some(Fill::flat(s.disabled_fill)),
-                    Some(s.disabled_edge),
+                    p.control_ring(s.disabled_edge),
                     None,
                     p.disabled_text,
                     p.focus,
@@ -615,19 +617,13 @@ impl Button {
                 // hairline and its label in that colour.
                 ButtonKind::Primary => {
                     let (fill, ring, label) = p.tonal(p.accent, st.hover, st.press);
-                    (
-                        Some(fill),
-                        Some(ring),
-                        Some(Elevation::Control),
-                        label,
-                        p.focus,
-                    )
+                    (Some(fill), ring, Some(Elevation::Control), label, p.focus)
                 }
                 ButtonKind::Danger => {
                     let (fill, ring, label) = p.tonal(p.danger, st.hover, st.press);
                     (
                         Some(fill),
-                        Some(ring),
+                        ring,
                         Some(Elevation::Control),
                         label,
                         p.danger_base,
@@ -639,7 +635,7 @@ impl Button {
                         s.raised_pressed,
                         st.press,
                     )),
-                    Some(s.raised_edge),
+                    p.control_ring(s.raised_edge),
                     Some(Elevation::Control),
                     p.text,
                     p.focus,
@@ -717,11 +713,16 @@ impl Button {
             x += text.size().x;
             if let Some(c) = &chord {
                 x += theme::SM;
-                // A disabled label is already as faint as it may get.
-                let hint = if enabled {
-                    label.gamma_multiply(0.4)
-                } else {
-                    label
+                // A step quieter than the label, and never past reading: fading the label made
+                // the keys the hardest thing on the button to read. A disabled label is already as
+                // faint as it may get.
+                let hint = match fill {
+                    _ if !enabled || p.strict => label,
+                    Some(f) => {
+                        let quiet = theme::mix(label, f.top, SHORTCUT_FADE);
+                        p.ink(p.ink(quiet, f.top), f.bottom)
+                    }
+                    None => p.text_faint,
                 };
                 shapes.push(Shape::galley(
                     pos2(x, cy - c.size().y / 2.0),
@@ -891,13 +892,7 @@ impl IconButton {
             let ground = Color32::TRANSPARENT
                 .lerp_to_gamma(p.hover_strong(), st.hover)
                 .lerp_to_gamma(p.pressed(), st.press);
-            if !enabled {
-                // Like every disabled control it keeps its shape: the flat `disabled_fill` in its
-                // `disabled_edge` ring, so it does not read as an enabled icon a shade dimmer.
-                let s = p.surfaces(theme::style());
-                paint::fill(&painter, rect, radius, Fill::flat(s.disabled_fill));
-                paint::rim(&painter, rect, radius, s.disabled_edge);
-            } else if ground.a() > 0 {
+            if enabled && ground.a() > 0 {
                 painter.rect_filled(rect, radius, ground);
             }
             if enabled {
@@ -913,7 +908,9 @@ impl IconButton {
                 );
             }
             let rest = if !enabled {
-                p.disabled_text
+                // Bare like an enabled one, and far enough below it to be told apart: a box
+                // around the icons that do nothing made them look like the buttons.
+                p.disabled_icon()
             } else if self.active {
                 p.accent
             } else {
@@ -1053,7 +1050,7 @@ impl HelpMark {
 
 // --------------------------------------------------------------------------------- ToolButton
 
-/// An action-bar tool: icon over caption (Comfortable) or beside its label (Dense).
+/// An action-bar tool: an icon beside its label, bare until the pointer is on it.
 #[derive(Debug)]
 #[must_use = "call .show(ui) or ui.add(..)"]
 pub struct ToolButton {
@@ -1066,7 +1063,7 @@ pub struct ToolButton {
     enabled: bool,
     disabled_reason: Option<String>,
     shortcut: Option<Shortcut>,
-    layout: Option<ToolLayout>,
+    icon_only: bool,
     min_width: f32,
     force: Option<ForceState>,
 }
@@ -1083,7 +1080,7 @@ impl ToolButton {
             enabled: true,
             disabled_reason: None,
             shortcut: None,
-            layout: None,
+            icon_only: false,
             min_width: 0.0,
             force: None,
         }
@@ -1092,7 +1089,12 @@ impl ToolButton {
         self.tooltip = Some(text.into());
         self
     }
-    /// A short count beside the icon (`↓3`).
+    /// Shows the icon alone: the label is its tooltip and its accessible name.
+    pub fn icon_only(mut self, on: bool) -> Self {
+        self.icon_only = on;
+        self
+    }
+    /// A short count after the label (`↓3`).
     pub fn badge(mut self, text: impl Into<String>) -> Self {
         self.badge = Some(text.into());
         self
@@ -1129,11 +1131,6 @@ impl ToolButton {
         self.shortcut = Some(command.into());
         self
     }
-    /// Overrides the density's layout (the gallery shows both).
-    pub fn layout(mut self, layout: ToolLayout) -> Self {
-        self.layout = Some(layout);
-        self
-    }
     pub fn min_width(mut self, width: f32) -> Self {
         self.min_width = width;
         self
@@ -1150,17 +1147,8 @@ impl ToolButton {
         let s = p.surfaces(style);
         let m = theme::metrics();
         let enabled = self.enabled && ui.is_enabled();
-        let layout = self.layout.unwrap_or(m.tool_layout);
-        let stacked = layout == ToolLayout::Stacked;
-        // Tool anatomy follows the layout: Comfortable's for stacked tools, Dense's for inline
-        // ones, whichever density is active (the gallery shows both).
-        let t = if stacked {
-            &theme::COMFORTABLE
-        } else {
-            &theme::DENSE
-        };
-        let (icon_size, caption_size, gap) = (t.icon_tool, t.tool_caption, t.tool_gap);
-        let caption_font = FontId::new(caption_size, theme::medium());
+        let (icon_size, gap) = (m.icon_tool, m.tool_gap);
+        let caption_font = FontId::new(m.tool_caption, theme::medium());
         let caption =
             ui.painter()
                 .layout_no_wrap(self.label.clone(), caption_font, Color32::PLACEHOLDER);
@@ -1176,14 +1164,14 @@ impl ToolButton {
                 Color32::PLACEHOLDER,
             )
         });
-        let badge_w = badge.as_ref().map_or(0.0, |b| b.size().x + 3.0);
-        let width = if stacked {
-            (caption.size().x.max(glyph.size().x + badge_w) + 2.0 * t.tool_pad)
-                .max(t.tool_min_width)
+        let badge_w = badge.as_ref().map_or(0.0, |b| b.size().x + gap);
+        let caption_w = if self.icon_only {
+            0.0
         } else {
-            glyph.size().x + badge_w + gap + caption.size().x + 2.0 * t.tool_pad
+            gap + caption.size().x
         };
-        let size = vec2(width.max(self.min_width), t.tool_height);
+        let width = glyph.size().x + caption_w + badge_w + 2.0 * m.tool_pad;
+        let size = vec2(width.max(self.min_width), m.tool_height);
         let sense = if !enabled {
             Sense::hover()
         } else if self.operation.running() {
@@ -1219,7 +1207,7 @@ impl ToolButton {
                         style,
                         Elevation::Control,
                         body,
-                        Some(s.raised_edge),
+                        p.control_ring(s.raised_edge),
                     );
                 } else {
                     let ground = Color32::TRANSPARENT
@@ -1246,27 +1234,12 @@ impl ToolButton {
             };
             let scale = anim::press_scale(&ctx, response.id, st.held, 0.96);
             let mut shapes = Vec::new();
-            let (icon_pos, caption_pos) = if stacked {
-                let block = glyph.size().y + gap + caption.size().y;
-                let top = rect.center().y - block / 2.0;
-                let icon_x = rect.center().x - f32::midpoint(glyph.size().x, badge_w);
-                (
-                    pos2(icon_x, top),
-                    pos2(
-                        rect.center().x - caption.size().x / 2.0,
-                        top + glyph.size().y + gap,
-                    ),
-                )
-            } else {
-                let x = rect.left() + t.tool_pad;
-                (
-                    pos2(x, rect.center().y - glyph.size().y / 2.0),
-                    pos2(
-                        x + glyph.size().x + badge_w + gap,
-                        rect.center().y - caption.size().y / 2.0,
-                    ),
-                )
-            };
+            let x = rect.left() + m.tool_pad;
+            let icon_pos = pos2(x, rect.center().y - glyph.size().y / 2.0);
+            let caption_pos = pos2(
+                x + glyph.size().x + gap,
+                rect.center().y - caption.size().y / 2.0,
+            );
             paint_mark(
                 &painter,
                 &mut shapes,
@@ -1280,13 +1253,15 @@ impl ToolButton {
             );
             if let Some(b) = &badge {
                 let at = pos2(
-                    icon_pos.x + glyph.size().x + 3.0,
-                    icon_pos.y + glyph.size().y / 2.0 - b.size().y / 2.0,
+                    x + glyph.size().x + caption_w + gap,
+                    rect.center().y - b.size().y / 2.0,
                 );
                 let badge_color = if enabled { p.accent } else { text_color };
                 shapes.push(Shape::galley(at, Arc::clone(b), badge_color));
             }
-            shapes.push(Shape::galley(caption_pos, caption, text_color));
+            if !self.icon_only {
+                shapes.push(Shape::galley(caption_pos, caption, text_color));
+            }
             paint_scaled(&painter, shapes, rect.center(), scale);
         }
         let name = self.label;
@@ -1301,7 +1276,7 @@ impl ToolButton {
             Some(self.tooltip.as_deref().unwrap_or(&name)),
             self.disabled_reason.as_deref(),
             self.shortcut,
-            true,
+            !self.icon_only,
         )
     }
 }
@@ -1312,13 +1287,17 @@ impl Widget for ToolButton {
     }
 }
 
-/// The 1 pt divider between tool button groups (`tool_divider`).
+/// The gap between two groups of tool buttons; at high contrast with a line in it.
 pub fn tool_divider(ui: &mut Ui) {
     let m = theme::metrics();
-    let s = theme::surfaces(ui.ctx());
-    let width = 2.0 * m.tool_divider_margin + paint::SEAM;
-    let (rect, _) = ui.allocate_exact_size(vec2(width, m.tool_divider_height), Sense::hover());
-    paint::seam_v(ui.painter(), rect.center().x, rect.y_range(), s.border);
+    let p = theme::palette(ui.ctx());
+    let (rect, _) = ui.allocate_exact_size(
+        vec2(m.tool_group_gap, m.tool_divider_height),
+        Sense::hover(),
+    );
+    if p.strict {
+        paint::seam_v(ui.painter(), rect.center().x, rect.y_range(), p.s().border);
+    }
 }
 
 // --------------------------------------------------------------------------------- LinkButton
@@ -1596,16 +1575,16 @@ impl<'a, T: PartialEq + Clone> SplitButton<'a, T> {
         if ui.is_rect_visible(rect) {
             let painter = super::content_painter(ui);
             let radius = CornerRadius::same(m.radius);
-            let ring = Some(if enabled && self.kind == ButtonKind::Primary {
+            let ring = if enabled && self.kind == ButtonKind::Primary {
                 p.tonal(p.accent, 0.0, 0.0).1
             } else {
-                s.raised_edge
-            });
+                p.control_ring(s.raised_edge)
+            };
             if enabled {
                 paint::surface(&painter, rect, radius, p, style, level, rest, ring);
             } else {
                 paint::fill(&painter, rect, radius, rest);
-                paint::rim(&painter, rect, radius, s.disabled_edge);
+                paint::control_rim(&painter, rect, radius, p, s.disabled_edge);
             }
             for (half, st, corners) in [
                 (
@@ -1814,26 +1793,26 @@ pub(crate) fn gallery(ui: &mut Ui) {
             .show(ui);
     });
     ui.add_space(theme::XS);
-    for layout in [ToolLayout::Stacked, ToolLayout::Inline] {
-        small(ui, &format!("Tool buttons, {layout:?}"));
-        ui.horizontal_wrapped(|ui| {
-            ui.spacing_mut().item_spacing.x = m.toolbar_gap;
-            let tool = |glyph: &str, label: &str| ToolButton::new(glyph, label).layout(layout);
-            tool(icon::ARROW_DOWN, "Pull").badge("↓3").show(ui);
-            tool(icon::ARROW_UP, "Push").show_forced(ui, ForceState::HOVER);
-            tool(icon::ARROWS_CLOCKWISE, "Fetch").show_forced(ui, ForceState::PRESSED);
-            tool_divider(ui);
-            tool(icon::GIT_BRANCH, "Branch").show_forced(ui, ForceState::FOCUS);
-            tool(icon::STACK, "Stash").toggled(true).show(ui);
-            tool(icon::ARROWS_CLOCKWISE, "Sync").running(true).show(ui);
-            tool(icon::TAG, "Tag")
-                .enabled(false)
-                .disabled_reason("Select a commit first")
-                .shortcut("Ctrl+Enter")
-                .min_width(m.tool_min_width)
-                .show(ui);
-        });
-    }
+    small(ui, "Tool buttons");
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing.x = m.toolbar_gap;
+        ToolButton::new(icon::ARROW_DOWN, "Pull")
+            .badge("↓3")
+            .show(ui);
+        ToolButton::new(icon::ARROW_UP, "Push").show_forced(ui, ForceState::HOVER);
+        ToolButton::new(icon::ARROWS_CLOCKWISE, "Fetch").show_forced(ui, ForceState::PRESSED);
+        tool_divider(ui);
+        ToolButton::new(icon::GIT_BRANCH, "Branch").show_forced(ui, ForceState::FOCUS);
+        ToolButton::new(icon::STACK, "Stash").toggled(true).show(ui);
+        ToolButton::new(icon::ARROWS_CLOCKWISE, "Sync")
+            .running(true)
+            .show(ui);
+        ToolButton::new(icon::TAG, "Tag")
+            .enabled(false)
+            .disabled_reason("Select a commit first")
+            .shortcut("Ctrl+Enter")
+            .show(ui);
+    });
     ui.add_space(theme::XS);
     gallery_operations(ui, &small);
     ui.add_space(theme::XS);
@@ -1924,7 +1903,6 @@ fn gallery_operations(ui: &mut Ui, small: &impl Fn(&mut Ui, &str)) {
                 .show(ui);
         }
         clicked = ToolButton::new(icon::ARROWS_CLOCKWISE, "Fetch")
-            .layout(ToolLayout::Inline)
             .operation(live)
             .show(ui)
             .clicked();
@@ -2123,11 +2101,15 @@ mod tests {
                     (fill.top, ring)
                 };
                 if style == Style::Standard {
-                    // The tonal look: the accent-tinted ground in its accent hairline.
-                    let (fills, rings, _) = paint(ButtonKind::Primary, true, false);
+                    // The tonal look: the accent-tinted ground, with no hairline and no shadow.
+                    let (fills, rings, shadow) = paint(ButtonKind::Primary, true, false);
                     let (fill, ring) = tonal(p.accent);
                     assert!(fills.contains(&fill), "{id:?}: {fills:?}");
-                    assert!(rings.contains(&ring), "{id:?}: {rings:?}");
+                    assert_eq!(ring, None, "{id:?}");
+                    assert!(
+                        rings.iter().all(|c| c.a() == 0) && !shadow,
+                        "{id:?}: {rings:?}"
+                    );
                 }
                 for kind in [
                     ButtonKind::Primary,
@@ -2139,7 +2121,10 @@ mod tests {
                         let at =
                             format!("{id:?} {style:?} {kind:?} (disabled Ui: {in_disabled_ui})");
                         assert!(fills.contains(&s.disabled_fill), "{at}: {fills:?}");
-                        assert!(rings.contains(&s.disabled_edge), "{at}: {rings:?}");
+                        assert!(
+                            !rings.contains(&s.disabled_edge),
+                            "{at}: its fill keeps its shape: {rings:?}"
+                        );
                         assert!(!shadow, "{at}: a disabled button casts a shadow");
                         for accent in [tonal(p.accent).0, tonal(p.danger).0] {
                             let muddy = accent.gamma_multiply(theme::DISABLED_ALPHA);
@@ -2154,16 +2139,16 @@ mod tests {
         }
     }
 
-    /// A disabled icon-only button keeps its shape, the flat `disabled_fill` in its
-    /// `disabled_edge` ring like every other disabled control, so it does not read as an enabled
-    /// one in a slightly dimmer colour; an enabled one at rest is a bare icon.
+    /// An icon-only button is a bare icon, enabled or not: a box around the ones that do nothing
+    /// made them look like the buttons. The disabled glyph is much fainter, not a shade.
     #[test]
-    fn a_disabled_icon_button_sits_on_the_disabled_fill_in_its_ring() {
+    fn a_disabled_icon_button_is_a_faint_bare_icon() {
         for id in theme::ThemeId::ALL {
             for style in Style::ALL {
                 let ctx = testkit::ctx_with(id, style, theme::Density::Comfortable);
                 let p = id.palette();
-                let s = p.surfaces(style);
+                let pane = p.surfaces(style).pane;
+                // How far the glyph stands out from the pane, and whether anything is behind it.
                 let paint = |enabled: bool, in_disabled_ui: bool| {
                     let shapes = frame(&ctx, Vec::new(), |ui| {
                         ui.add_enabled_ui(!in_disabled_ui, |ui| {
@@ -2173,33 +2158,28 @@ mod tests {
                                 .show(ui);
                         });
                     });
-                    let mut rects = Vec::new();
+                    let mut boxed = false;
+                    let mut ink = Color32::TRANSPARENT;
                     for c in &shapes {
-                        if let Shape::Rect(r) = &c.shape {
-                            rects.push((r.fill, r.stroke.color));
+                        match &c.shape {
+                            Shape::Rect(r) => boxed |= r.fill.a() > 0 || r.stroke.color.a() > 0,
+                            Shape::Text(t) => ink = t.fallback_color,
+                            _ => {}
                         }
                     }
-                    rects
+                    (theme::contrast(theme::over(ink, pane), pane), boxed)
                 };
+                let (live, boxed) = paint(true, false);
+                assert!(!boxed, "{id:?} {style:?}");
                 for (enabled, in_disabled_ui) in [(false, false), (true, true)] {
-                    let rects = paint(enabled, in_disabled_ui);
+                    let (off, boxed) = paint(enabled, in_disabled_ui);
                     let at = format!("{id:?} {style:?} (disabled Ui: {in_disabled_ui})");
+                    assert!(!boxed, "{at}: a box behind it");
                     assert!(
-                        rects.iter().any(|(fill, _)| *fill == s.disabled_fill),
-                        "{at}: {rects:?}"
-                    );
-                    assert!(
-                        rects.iter().any(|(_, ring)| *ring == s.disabled_edge),
-                        "{at}: {rects:?}"
+                        off >= 3.0 && off < live * 0.7,
+                        "{at}: {off:.2} of {live:.2}"
                     );
                 }
-                let rects = paint(true, false);
-                assert!(
-                    rects
-                        .iter()
-                        .all(|(fill, ring)| *fill != s.disabled_fill && *ring != s.disabled_edge),
-                    "{id:?} {style:?}: an enabled icon button shows the disabled look: {rects:?}"
-                );
             }
         }
     }

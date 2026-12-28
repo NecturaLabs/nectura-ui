@@ -398,10 +398,11 @@ impl<'a, T: PartialEq + Clone> Segmented<'a, T> {
                 CornerRadius::same(m.radius.saturating_add(2)),
                 theme::Fill::flat(s.track),
             );
-            paint::rim(
+            paint::control_rim(
                 &painter,
                 track,
                 CornerRadius::same(m.radius.saturating_add(2)),
+                p,
                 s.track_edge,
             );
             if let Some(i) = now {
@@ -427,7 +428,7 @@ impl<'a, T: PartialEq + Clone> Segmented<'a, T> {
                     );
                 } else {
                     paint::fill(&ink, thumb, radius, theme::Fill::flat(s.disabled_fill));
-                    paint::rim(&ink, thumb, radius, s.disabled_edge);
+                    paint::control_rim(&ink, thumb, radius, p, s.disabled_edge);
                 }
             }
             for (i, (seg, rect)) in segs.iter().zip(&rects).enumerate() {

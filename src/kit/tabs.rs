@@ -773,8 +773,8 @@ fn doc_tab(
     (resp, event)
 }
 
-/// The active tab's mark in the active theme's [`TabStyle`]: `Lifted` the `tab` fill with its
-/// `tab_edge` ring (and `Elevation::Tab` in Deeper); `Underline` no fill, a `focus` underline (the
+/// The active tab's mark in the active theme's [`TabStyle`]: `Lifted` the `tab` fill (and
+/// `Elevation::Tab` in Deeper); `Underline` no fill, a `focus` underline (the
 /// hover wash while hovered).
 pub(crate) fn active_tab(painter: &egui::Painter, rect: Rect, radius: CornerRadius, hover: f32) {
     let p = theme::palette(painter.ctx());
@@ -789,7 +789,7 @@ pub(crate) fn active_tab(painter: &egui::Painter, rect: Rect, radius: CornerRadi
             style,
             Elevation::Tab,
             s.tab,
-            Some(s.tab_edge),
+            p.control_ring(s.tab_edge),
         );
     };
     match theme::active_design().active_tab {

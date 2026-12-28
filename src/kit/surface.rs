@@ -225,10 +225,14 @@ impl Deck {
                 );
             }
         } else {
-            // The bar that meets the content loses its seam in a theme that parts regions by
-            // tone; the tab strip above the action bar keeps it (both are the deck's fill).
+            // The two bars are one piece of chrome, parted by nothing but their rows; only the
+            // last one meets the content, over a seam. High contrast rules both.
             let strip = Rect::from_min_size(screen.min, vec2(screen.width(), m.tab_strip_height));
-            paint::deck_in(painter, strip, p, s, style);
+            if self.action_bar && !p.strict {
+                painter.rect_filled(strip, CornerRadius::ZERO, s.deck.top);
+            } else {
+                paint::deck_in(painter, strip, p, s, style);
+            }
             if self.action_bar {
                 let bar = Rect::from_min_size(
                     pos2(screen.left(), strip.bottom()),
@@ -1531,7 +1535,7 @@ fn deck_sample(ui: &mut Ui, style: Style) {
         style,
         Elevation::Tab,
         s.tab,
-        Some(s.tab_edge),
+        p.control_ring(s.tab_edge),
     );
     painter.text(
         tab.left_center() + vec2(theme::SM + 2.0, 0.0),

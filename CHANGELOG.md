@@ -10,6 +10,9 @@ the API. Applications pin a commit through their submodule pointer; each release
 
 ### Added
 
+- `Palette::control_ring`, `kit::paint::control_rim`: a control's outline where the theme draws one.
+- `Palette::selected_place`: the neutral wash of the selected row in the chrome.
+- `ToolButton::icon_only` and `SearchField::launcher`.
 - `Crossfade`: fades the window from its old look to its new one, for a change of theme.
 - `TreeRow::current`: the row that is the current one of its kind (the checked-out branch), in the
   main text colour and semibold, apart from the selection.
@@ -22,6 +25,23 @@ the API. Applications pin a commit through their submodule pointer; each release
   column and its label in the label column, so folders and leaves at one level line up.
 
 ### Changed
+
+- Buttons, select triggers, keycaps, segmented tracks and active tabs are told apart by their fill;
+  only high contrast outlines them. Their contact shadows and highlights are gone in Standard.
+- Tonal buttons and ref pills are tinted with the saturated fill of their colour, not its pale text
+  colour, which left them grey.
+- A button's shortcut reads at 4.5:1 instead of 40% of the label.
+- A disabled icon-only button is a faint bare icon instead of a box around it.
+- `ToolButton` is an icon beside its label in every density. `ToolLayout`, `ToolButton::layout`,
+  `Metrics::tool_layout` and `Metrics::tool_min_width` are removed; `tool_divider` is a gap.
+- The two top bars are one surface with no seam between them.
+- `Palette::tonal` and `Palette::pill` return their ring as an `Option`.
+
+### Removed
+
+- `Palette::fields` and `Fields`: plain metadata takes the text colours.
+- `Metrics::graph_ring`; `graph_head_halo` and its alpha are now `graph_head_ring` and
+  `graph_head_gap`.
 
 - A context menu outlines the row it acts on while it is open.
 - A dialog that follows another keeps the scrim up, and is never seen at another size than its own.

@@ -259,6 +259,7 @@ struct Core<'t> {
     clearable: bool,
     loading: bool,
     read_only: bool,
+    launcher: bool,
     enabled: bool,
     tooltip: Option<String>,
     disabled_reason: Option<String>,
@@ -308,6 +309,7 @@ impl<'t> Core<'t> {
             clearable: false,
             loading: false,
             read_only: false,
+            launcher: false,
             enabled: true,
             tooltip: None,
             disabled_reason: None,
@@ -646,7 +648,7 @@ impl<'t> Core<'t> {
             && ui.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::Enter));
 
         let force = self.force.unwrap_or_default();
-        let hovered = interactive && (force.hover || response.hovered());
+        let hovered = (interactive || self.launcher) && (force.hover || response.hovered());
         let focused = force.focus || response.has_focus();
         let focus_t = match self.force {
             Some(f) => f32::from(u8::from(focused)) * f.progress.unwrap_or(1.0),
@@ -667,6 +669,8 @@ impl<'t> Core<'t> {
         // The well, the edge and the halo.
         let fill = if !enabled {
             Some(s.disabled_fill)
+        } else if self.launcher {
+            Some(s.raised.top.lerp_to_gamma(s.raised_hover.top, hover_t))
         } else if self.read_only {
             None
         } else {
@@ -698,7 +702,9 @@ impl<'t> Core<'t> {
         } else {
             None
         };
-        if !bare {
+        if self.launcher && !p.strict {
+            // A button that looks like a search: told apart by its fill, like the other buttons.
+        } else if !bare {
             paint_box(&painter, rect, radius, edge, halo);
         } else if interactive && focus_t > 0.0 {
             // The surface's own input has no box to ring: the line under it, over the seam the
@@ -1201,6 +1207,13 @@ impl<'t> SearchField<'t> {
     }
     pub fn size(mut self, size: Size) -> Self {
         self.core.size = size;
+        self
+    }
+    /// The field only stands for a search that opens elsewhere (the title bar's command search):
+    /// read-only, on a button's fill instead of a well with an edge.
+    pub fn launcher(mut self) -> Self {
+        self.core.read_only = true;
+        self.core.launcher = true;
         self
     }
     pub(crate) fn show_forced(mut self, ui: &mut Ui, force: ForceState) -> Response {
