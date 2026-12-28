@@ -290,6 +290,7 @@ fn fit(natural: &[f32], room: f32, gap: f32, floor: f32, keep: Option<usize>) ->
 }
 
 impl<'a> DocTabs<'a> {
+    /// Creates a tab strip with the supplied tabs and zero-based active index.
     pub fn new(tabs: &'a [DocTab<'a>], active: usize) -> Self {
         Self {
             tabs,
@@ -306,6 +307,7 @@ impl<'a> DocTabs<'a> {
         self.max_width = Some(width);
         self
     }
+    /// Sets a stable identity to distinguish tab strips in the same parent UI.
     pub fn id_salt(mut self, salt: impl std::hash::Hash + std::fmt::Debug) -> Self {
         self.id_salt = Id::new(salt);
         self

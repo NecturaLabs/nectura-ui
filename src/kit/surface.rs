@@ -80,6 +80,7 @@ pub struct PaneHeader {
 }
 
 impl PaneHeader {
+    /// Starts a header of the given kind at the top of a pane.
     pub fn new(kind: HeaderKind) -> Self {
         Self {
             kind,
@@ -93,6 +94,7 @@ impl PaneHeader {
         self
     }
 
+    /// Returns the header height in points for its kind and the active theme metrics.
     pub fn height(self) -> f32 {
         let m = theme::metrics();
         match self.kind {
@@ -169,6 +171,8 @@ pub struct Deck {
 }
 
 impl Deck {
+    /// Chooses the action bar when true or the repository tab strip when false, in the active
+    /// style.
     pub fn new(action_bar: bool) -> Self {
         Self {
             action_bar,
@@ -271,6 +275,7 @@ pub struct Card {
 }
 
 impl Card {
+    /// Starts a plain content card; it does not act as a button unless made interactive.
     pub fn new() -> Self {
         Self {
             id_salt: None,
@@ -303,6 +308,7 @@ impl Card {
         self.roving = Some((list, index));
         self
     }
+    /// Controls activation of an interactive card. A disabled parent also disables the card.
     pub fn enabled(mut self, enabled: bool) -> Self {
         self.enabled = enabled;
         self
@@ -328,14 +334,17 @@ impl Card {
         self.label = Some(label.into());
         self
     }
+    /// Adds a tooltip under the current tooltip settings.
     pub fn tooltip(mut self, text: impl Into<String>) -> Self {
         self.tooltip = Some(text.into());
         self
     }
+    /// Explains why an interactive card is disabled.
     pub fn disabled_reason(mut self, text: impl Into<String>) -> Self {
         self.disabled_reason = Some(text.into());
         self
     }
+    /// Supplies a stable ID salt for this card within its parent UI.
     pub fn id_salt(mut self, salt: impl std::hash::Hash + std::fmt::Debug) -> Self {
         self.id_salt = Some(Id::new(salt));
         self
@@ -345,6 +354,7 @@ impl Card {
         self
     }
 
+    /// Shows the card around the content and returns the card response and the content's result.
     pub fn show<R>(self, ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> KitResponse<R> {
         let ctx = ui.ctx().clone();
         let p = theme::palette(&ctx);
@@ -511,8 +521,8 @@ impl Default for Card {
 
 fn tone_glyph(tone: Tone) -> &'static str {
     match tone {
-        Tone::Neutral | Tone::Accent => icon::INFO,
-        Tone::Success => icon::CHECK_CIRCLE,
+        Tone::Neutral | Tone::Accent | Tone::Information | Tone::Quiet => icon::INFO,
+        Tone::Done | Tone::Success => icon::CHECK_CIRCLE,
         Tone::Warning => icon::WARNING,
         Tone::Danger => icon::WARNING_OCTAGON,
     }
@@ -521,7 +531,8 @@ fn tone_glyph(tone: Tone) -> &'static str {
 /// What a callout in `tone` is called to screen readers, which do not see its icon.
 fn tone_name(tone: Tone) -> &'static str {
     match tone {
-        Tone::Neutral | Tone::Accent => "Note",
+        Tone::Neutral | Tone::Accent | Tone::Information | Tone::Quiet => "Note",
+        Tone::Done => "Done",
         Tone::Success => "Success",
         Tone::Warning => "Warning",
         Tone::Danger => "Error",
@@ -541,6 +552,7 @@ pub struct NoticeAction {
 }
 
 impl NoticeAction {
+    /// Creates an enabled, text-only notice action.
     pub fn new(label: impl Into<String>) -> Self {
         Self {
             label: label.into(),
@@ -550,6 +562,7 @@ impl NoticeAction {
             disabled_reason: None,
         }
     }
+    /// Adds a leading glyph to the action label.
     pub fn icon(mut self, glyph: &str) -> Self {
         self.icon = Some(glyph.to_owned());
         self
@@ -559,6 +572,7 @@ impl NoticeAction {
         self.icon_tone = Some(tone);
         self
     }
+    /// Controls whether the action can be clicked. It starts enabled.
     pub fn enabled(mut self, enabled: bool) -> Self {
         self.enabled = enabled;
         self
@@ -627,6 +641,7 @@ pub struct Banner {
 }
 
 impl Banner {
+    /// Creates a banner whose title supplies its default identity, with no body or actions.
     pub fn new(tone: Tone, title: impl Into<String>) -> Self {
         let title = title.into();
         Self {
@@ -639,10 +654,12 @@ impl Banner {
             force: None,
         }
     }
+    /// Adds supporting text below the title.
     pub fn body(mut self, text: impl Into<String>) -> Self {
         self.body = Some(text.into());
         self
     }
+    /// Sets the banner glyph beside the title.
     pub fn icon(mut self, glyph: &str) -> Self {
         self.icon = Some(glyph.to_owned());
         self
@@ -655,6 +672,7 @@ impl Banner {
         }
         self
     }
+    /// Overrides the title-derived identity, for instance when the title can change.
     pub fn id_salt(mut self, salt: impl std::hash::Hash + std::fmt::Debug) -> Self {
         self.id_salt = Id::new(salt);
         self
@@ -770,6 +788,7 @@ pub struct Callout {
 }
 
 impl Callout {
+    /// Creates a callout with the tone's default glyph and no heading or actions.
     pub fn new(tone: Tone, text: impl Into<String>) -> Self {
         Self {
             tone,
@@ -787,19 +806,24 @@ impl Callout {
         }
         self
     }
+    /// Supplies a stable ID salt for this callout within its parent UI.
     pub fn id_salt(mut self, salt: impl std::hash::Hash + std::fmt::Debug) -> Self {
         self.id_salt = Some(Id::new(salt));
         self
     }
+    /// Adds a heading above the text.
     pub fn title(mut self, title: impl Into<String>) -> Self {
         self.title = Some(title.into());
         self
     }
+    /// Overrides the glyph implied by the tone.
     pub fn icon(mut self, glyph: &str) -> Self {
         self.icon = Some(glyph.to_owned());
         self
     }
 
+    /// Shows the callout and returns its widget response. Use [`Self::show_actions`] to handle
+    /// actions.
     pub fn show(self, ui: &mut Ui) -> Response {
         self.show_actions(ui).response
     }
@@ -929,6 +953,7 @@ impl Widget for Callout {
 pub struct InsetBox;
 
 impl InsetBox {
+    /// Creates the standard recessed content box without configuration.
     pub fn new() -> Self {
         Self
     }
@@ -937,6 +962,7 @@ impl InsetBox {
         clippy::unused_self,
         reason = "`InsetBox::new().show(ui, ..)` reads like every other kit builder"
     )]
+    /// Shows the box around the content and returns its frame response and the content's result.
     pub fn show<R>(self, ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> KitResponse<R> {
         let s = theme::surfaces(ui.ctx());
         let m = theme::metrics();
@@ -985,6 +1011,7 @@ pub struct EmptyState {
 }
 
 impl EmptyState {
+    /// Starts an empty state with just a title, which also supplies its default identity.
     pub fn new(title: impl Into<String>) -> Self {
         let title = title.into();
         Self {
@@ -1020,6 +1047,7 @@ impl EmptyState {
             .link("Details")
     }
 
+    /// Adds explanatory text below the title.
     pub fn body(mut self, text: impl Into<String>) -> Self {
         self.body = Some(text.into());
         self
@@ -1034,6 +1062,7 @@ impl EmptyState {
         self.icon = Some(glyph.to_owned());
         self
     }
+    /// Sets the primary button label; its click returns [`EmptyAction::Primary`].
     pub fn action(mut self, label: impl Into<String>) -> Self {
         self.action = Some(label.into());
         self
@@ -1049,6 +1078,7 @@ impl EmptyState {
         self.action_min_width = width.max(0.0);
         self
     }
+    /// Sets the secondary link label. The view handles the click; the widget does not open a URL.
     pub fn link(mut self, label: impl Into<String>) -> Self {
         self.link = Some(label.into());
         self
@@ -1069,6 +1099,7 @@ impl EmptyState {
         self.compact = compact;
         self
     }
+    /// Overrides the title-derived identity with a stable salt.
     pub fn id_salt(mut self, salt: impl std::hash::Hash + std::fmt::Debug) -> Self {
         self.id_salt = Id::new(salt);
         self

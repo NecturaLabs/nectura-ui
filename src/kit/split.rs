@@ -41,6 +41,7 @@ pub const HOVER_ALPHA: u8 = 150;
 pub const HOVER_DELAY: f32 = 0.1;
 /// How far one arrow press moves the split, and one Shift+arrow press.
 pub const KEY_STEP: f32 = 8.0;
+/// Distance in logical points one Shift+arrow press moves the split.
 pub const KEY_STEP_LARGE: f32 = 32.0;
 
 /// Which way the split divides its area.
@@ -123,14 +124,14 @@ impl<'a> SplitHandle<'a> {
         self
     }
 
-    /// Whether the 1 pt seam shows at rest (default on). Off where the panes are separated by
-    /// something else, such as Deeper's gutter between two cards.
     /// How much shorter the line is at each end than the handle, where the panes' corners are round.
     pub fn line_inset(mut self, inset: f32) -> Self {
         self.line_inset = inset;
         self
     }
 
+    /// Whether the 1 pt seam shows at rest (default on). Off where the panes are separated by
+    /// something else, such as Deeper's gutter between two cards.
     pub fn seam(mut self, seam: bool) -> Self {
         self.seam = seam;
         self

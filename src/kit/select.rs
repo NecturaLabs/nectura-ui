@@ -110,6 +110,7 @@ pub struct Select<'a, T: PartialEq + Clone> {
 }
 
 impl<'a, T: PartialEq + Clone> Select<'a, T> {
+    /// Creates an enabled select from a bound value and ordered (value, label) pairs.
     pub fn new(value: &'a mut T, options: &'a [(T, &'a str)]) -> Self {
         Self {
             value,
@@ -151,7 +152,7 @@ impl<'a, T: PartialEq + Clone> Select<'a, T> {
             .map(|note| Badge::new(note).muted())
             .or_else(|| {
                 (self.recommended.as_ref() == Some(&self.options[index].0))
-                    .then(|| Badge::new("Recommended").tone(Tone::Accent))
+                    .then(|| Badge::new("Recommended").tone(Tone::Information))
             })
     }
 
@@ -270,10 +271,12 @@ impl<'a, T: PartialEq + Clone> Select<'a, T> {
         self.fit = true;
         self
     }
+    /// Sets the trigger's control size. Defaults to [`Size::Lg`].
     pub fn size(mut self, size: Size) -> Self {
         self.size = size;
         self
     }
+    /// Controls whether the select can open and accept input. Defaults to enabled.
     pub fn enabled(mut self, enabled: bool) -> Self {
         self.enabled = enabled;
         self
@@ -289,10 +292,12 @@ impl<'a, T: PartialEq + Clone> Select<'a, T> {
         self.tooltip = Some(text.into());
         self
     }
+    /// Explains why the select is unavailable in its disabled tooltip.
     pub fn disabled_reason(mut self, text: impl Into<String>) -> Self {
         self.disabled_reason = Some(text.into());
         self
     }
+    /// Sets a stable identity within the parent UI unless [`Self::id`] is supplied.
     pub fn id_salt(mut self, salt: impl std::hash::Hash + std::fmt::Debug) -> Self {
         self.id_salt = Some(Id::new(salt));
         self
@@ -3101,7 +3106,7 @@ mod tests {
     fn a_recommended_label_that_just_fills_the_list_loses_no_letter() {
         let ctx = testkit::ctx();
         let m = theme::metrics();
-        let badge = Badge::new("Recommended").tone(Tone::Accent);
+        let badge = Badge::new("Recommended").tone(Tone::Information);
         let mut badge_w = 0.0;
         let mut label = String::from("Don't ");
         frame(&ctx, Vec::new(), |ui| {
