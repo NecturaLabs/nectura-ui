@@ -18,6 +18,7 @@ the API. Applications pin a commit through their submodule pointer; each release
 - `Roving::interact`, `skip`, `has_focus` and `pending`: one Tab stop for rows an application paints
   itself, such as lines of code. `row::step_focused` moves in whichever list or pane has focus, for an
   application's own motion keys, and Home, End and the page keys go through every `Roving` list.
+- `show_focus`: draws keyboard focus after an application's own key has moved it.
 - `surface::scroll_stop`: a pane that only scrolls takes keyboard focus and scrolls with the keys.
 - `Palette::disabled_icon`, `Palette::danger_ground`, `theme::fuller` and `Metrics::tool_group_gap`.
 - `Crossfade`: fades the window from its old look to its new one, for a change of theme.

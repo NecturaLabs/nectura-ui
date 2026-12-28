@@ -1747,11 +1747,13 @@ fn focused_list_key() -> Id {
 /// its own for moving, such as vim's. False when neither has focus.
 pub fn step_focused(ctx: &egui::Context, rows: isize) -> bool {
     if super::surface::scroll_focused(ctx, rows) {
+        super::show_focus(ctx);
         return true;
     }
     let Some(list) = Roving::focused_list(ctx) else {
         return false;
     };
+    super::show_focus(ctx);
     ctx.data_mut(|d| {
         let st = d.get_temp_mut_or_default::<RovingState>(list);
         if let Some((at, _)) = st.focused {

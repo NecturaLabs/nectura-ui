@@ -1810,6 +1810,8 @@ impl<'a> Dialog<'a> {
                                 }
                             },
                         );
+                        // Text past the fold can be read without a pointer.
+                        super::surface::scroll_stop(&inside, &out, &spoken);
                         let body_h = inside.min_rect().height();
                         ui.allocate_exact_size(vec2(column, body_h), Sense::hover());
                         let scrollable = out.content_size.y - out.inner_rect.height();
