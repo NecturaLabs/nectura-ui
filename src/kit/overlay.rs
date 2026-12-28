@@ -14,6 +14,7 @@
 //! drops the glass backdrop: the blur callback cannot fade or move with it, so a closing layer
 //! fades out as its translucent fill alone.
 
+use super::Tone;
 use std::sync::Arc;
 
 use egui::emath::TSTransform;
@@ -1295,6 +1296,7 @@ pub struct Dialog<'a> {
     title: String,
     icon: Option<String>,
     destructive: bool,
+    icon_tone: Tone,
     description: Option<String>,
     body: Option<DialogBody<'a>>,
     footer: Footer,
@@ -1318,6 +1320,7 @@ impl<'a> Dialog<'a> {
             title: String::new(),
             icon: None,
             destructive: false,
+            icon_tone: Tone::Accent,
             description: None,
             body: None,
             footer: Footer::default(),
@@ -1342,6 +1345,12 @@ impl<'a> Dialog<'a> {
     /// A glyph in a 30 pt disc before the title.
     pub fn icon(mut self, glyph: &str) -> Self {
         self.icon = Some(glyph.to_owned());
+        self
+    }
+    /// The icon's tone where the dialog is not destructive: Warning for a question asked because
+    /// something may go wrong. Accent by default.
+    pub fn icon_tone(mut self, tone: Tone) -> Self {
+        self.icon_tone = tone;
         self
     }
     /// Destroys something: danger disc and button, focus starts on Cancel, Enter does not confirm.
@@ -1528,6 +1537,7 @@ impl<'a> Dialog<'a> {
             title,
             icon: glyph,
             destructive,
+            icon_tone,
             description,
             body,
             footer,
@@ -1595,11 +1605,8 @@ impl<'a> Dialog<'a> {
                         if let Some(g) = &glyph {
                             let (rect, _) =
                                 ui.allocate_exact_size(Vec2::splat(DISC), Sense::hover());
-                            let (tint, color) = if destructive {
-                                (p.danger_tint(), p.danger)
-                            } else {
-                                (p.accent_tint(), p.accent)
-                            };
+                            let tone = if destructive { Tone::Danger } else { icon_tone };
+                            let (tint, color) = (tone.tint(p), tone.color(p));
                             ui.painter().circle_filled(rect.center(), DISC / 2.0, tint);
                             ui.painter().text(
                                 rect.center(),

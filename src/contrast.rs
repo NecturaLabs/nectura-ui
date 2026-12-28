@@ -111,6 +111,15 @@ fn relit(c: Color32, l: f32) -> Color32 {
     at_lightness(l.clamp(0.0, 1.0), a.hypot(b), b.atan2(a))
 }
 
+/// `c` at the lightness of a mid tint, a little more colourful: what a pale wash of it needs to
+/// look like the colour itself.
+pub(crate) fn lifted(c: Color32) -> Color32 {
+    const LIGHTNESS: f32 = 0.74;
+    const CHROMA: f32 = 1.25;
+    let [_, a, b] = oklab(c);
+    at_lightness(LIGHTNESS, a.hypot(b) * CHROMA, b.atan2(a))
+}
+
 /// `hue_of`'s hue and chroma at relative luminance `target`.
 fn with_luminance(hue_of: Color32, target: f64) -> Color32 {
     relit(hue_of, lightness_for(hue_of, target))

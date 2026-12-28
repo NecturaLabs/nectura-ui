@@ -590,8 +590,19 @@ impl From<String> for NoticeAction {
     }
 }
 
-/// A full-width notice at the top of a view (a merge or rebase in progress): the tone's tint
-/// over the chrome, a seam in the tone below, icon, title, body and up to two ghost actions at
+/// The alpha of a notice's edge in its tone: a banner's seam and a callout's outline.
+const NOTICE_EDGE_ALPHA: u8 = 110;
+
+/// A notice's edge: its tone, or the ordinary border for one that only informs.
+fn notice_edge(tone: Tone, p: &Palette) -> Color32 {
+    match tone {
+        Tone::Neutral => p.s().border,
+        tone => Palette::tint(p.wash(tone.color(p)), NOTICE_EDGE_ALPHA),
+    }
+}
+
+/// A full-width notice at the top of a view (a merge or rebase in progress): a neutral strip a
+/// step above the chrome, a seam and an icon in the tone, title, body and up to two ghost actions at
 /// the right, each of which may be disabled with a reason. It grows in over `BASE` when it
 /// appears. Every view shows a repository state with this one layout.
 #[derive(Debug, Clone)]
@@ -662,16 +673,14 @@ impl Banner {
         if rect.height() > 0.0 {
             let tone_c = self.tone.color(p);
             let painter = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
-            painter.rect_filled(
-                rect,
-                CornerRadius::ZERO,
-                theme::over(self.tone.tint(p), s.panel),
-            );
+            // Neutral: a wash of amber as wide as the window is mud on a dark ground and beige on
+            // a light one. The tone is in the icon and the seam.
+            painter.rect_filled(rect, CornerRadius::ZERO, s.elevated);
             paint::seam_h(
                 &painter,
                 rect.x_range(),
                 rect.bottom() - 0.5,
-                Palette::tint(tone_c, 90),
+                notice_edge(self.tone, p),
             );
             // The content slides down with the growing edge.
             let full_rect =
@@ -813,7 +822,9 @@ impl Callout {
             .unwrap_or_else(|| Id::new(("kit-callout", &self.text)));
         let mut clicked = None;
         let response = egui::Frame::new()
-            .fill(self.tone.tint(p))
+            // Like the banner: neutral, with the tone in the edge and the icon.
+            .fill(p.hover_strong())
+            .stroke(Stroke::new(1.0, notice_edge(self.tone, p)))
             .corner_radius(CornerRadius::same(m.radius))
             .inner_margin(CALLOUT_PAD)
             .show(ui, |ui| {
