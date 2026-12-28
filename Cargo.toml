@@ -34,6 +34,7 @@ eframe = { version = "0.36", default-features = false, features = ["glow", "wayl
 unsafe_code = "deny"
 rust_2018_idioms = { level = "warn", priority = -1 }
 missing_debug_implementations = "warn"
+missing_docs = "warn"
 missing_copy_implementations = "warn"
 meta_variable_misuse = "warn"
 redundant_imports = "warn"
@@ -48,9 +49,6 @@ unused_lifetimes = "warn"
 unused_macro_rules = "warn"
 unused_qualifications = "warn"
 # Not enabled:
-# - missing_docs: 518 public items have no doc comment (fields 203, methods 182, associated
-#   functions 44, variants 40, constants 47, functions 2); writing them is its own change
-#   (issue #201 stays open for it).
 # - let_underscore_drop: `let _ = sender.send(..)` and friends drop the value on purpose (105).
 # - unused_crate_dependencies: fires for every test target that does not use every dependency.
 

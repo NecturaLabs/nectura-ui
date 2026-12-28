@@ -32,12 +32,13 @@ An application's side comes through `host::Host` and `kit::Shortcut`. Colours, s
 come only from `src/theme.rs`, icons from `egui-phosphor`, and illustrations are drawn in code.
 `unsafe` code is accepted only in `src/kit/glass/gl.rs`, one operation per block with a
 `// SAFETY:` comment. Bundled fonts and assets need an OFL, MIT, Apache-2.0, CC0 or similar
-licence, with a row in the fonts folder's README.
+licence, with a row in the fonts folder's README and an entry in `REUSE.toml`.
 
 ## Checks
 
-`tools/check.sh` runs `cargo fmt --check`, clippy with `-D warnings` and the tests; CI also builds
-the documentation, checks the minimum Rust version (1.95) and runs `cargo deny check`. A visible
+`tools/check.sh` runs `cargo fmt --check`, clippy with `-D warnings` and the tests, and `reuse lint`
+where it is installed; CI also builds the documentation, checks the minimum Rust version (1.95),
+and runs `cargo deny check` and `reuse lint`. A visible
 change needs screenshots of the component gallery (`kit::gallery::show`) in a dark and a light
 theme. Silence a lint only with `#[expect(lint, reason = "...")]` at the narrowest scope.
 

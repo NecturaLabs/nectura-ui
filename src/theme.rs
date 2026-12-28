@@ -34,16 +34,25 @@ pub use super::custom_theme::CustomTheme;
 pub(crate) const FIELD_DARK: [u8; 2] = [22, 28];
 pub(crate) const FIELD_LIGHT: [u8; 2] = [11, 16];
 
+/// Four-point gap for tightly grouped details.
 pub const XS: f32 = 4.0;
+/// Eight-point gap between neighbouring controls.
 pub const SM: f32 = 8.0;
+/// Twelve-point inset for the interior of a compact group.
 pub const MD: f32 = 12.0;
+/// Sixteen-point inset for a regular content panel.
 pub const LG: f32 = 16.0;
+/// Twenty-four-point spacing between larger groups.
 pub const XL: f32 = 24.0;
+/// Thirty-two-point spacing for the loosest layouts.
 pub const XXL: f32 = 32.0;
 /// The smallest side of anything a pointer must hit (WCAG 2.5.8), taking a point as a CSS pixel.
 pub const MIN_TARGET: f32 = 24.0;
+/// Content width below which an application uses its compact layout.
 pub const COMPACT_WIDTH: f32 = 1000.0;
+/// Maximum width of the settings overlay, in logical points.
 pub const SETTINGS_MAX_WIDTH: f32 = 1120.0;
+/// Maximum height of the settings overlay, in logical points.
 pub const SETTINGS_MAX_HEIGHT: f32 = 900.0;
 /// The widest a column of prose and its fields grow, so lines stay readable on wide windows.
 pub const MEASURE: f32 = 920.0;
@@ -52,6 +61,7 @@ pub const DISABLED_ALPHA: f32 = 0.42;
 /// Opacity of the status washes over their [`Tones`] (16%).
 pub(super) const TONE_ALPHA: u8 = 41;
 
+/// Smallest supported outer content area before interface zoom.
 pub const MIN_WINDOW_SIZE: egui::Vec2 = vec2(900.0, 560.0);
 /// Shared control geometry, in logical points before interface zoom.
 pub const CONTROL_INSET: f32 = 2.0;
@@ -60,15 +70,19 @@ pub const CONTROL_INSET: f32 = 2.0;
 /// as one rect; Deeper's are painted with `kit::paint::fill` (a ramp texture brush).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Fill {
+    /// Colour at the start of the vertical fill.
     pub top: Color32,
+    /// Colour at the end of the vertical fill.
     pub bottom: Color32,
 }
 
 impl Fill {
+    /// Use the same colour at both ends, without a gradient.
     pub const fn flat(c: Color32) -> Self {
         Self { top: c, bottom: c }
     }
 
+    /// Whether both ends have identical colour and opacity.
     pub fn is_flat(self) -> bool {
         self.top == self.bottom
     }
@@ -118,7 +132,9 @@ pub struct Surfaces {
     pub keycap_edge: Color32,
     /// Secondary button, select trigger and their states.
     pub raised: Fill,
+    /// Fill of a hovered secondary button or select trigger.
     pub raised_hover: Fill,
+    /// Fill of a pressed secondary button or select trigger.
     pub raised_pressed: Fill,
     /// Segmented thumb.
     pub thumb: Fill,
@@ -132,23 +148,33 @@ pub struct Surfaces {
     /// a flat key) and label. Dark themes use their ordinary keycap; light themes, whose tooltip
     /// is dark, a key a step lighter than the tooltip.
     pub tooltip_key: Color32,
+    /// Outline of a keyboard shortcut keycap inside a tooltip.
     pub tooltip_key_edge: Color32,
+    /// Inner bottom line of a shortcut keycap; absent for flat keycaps.
     pub tooltip_key_base: Option<Color32>,
+    /// Label colour of a shortcut keycap inside a tooltip.
     pub on_tooltip_key: Color32,
     /// Switch thumb, on and off.
     pub knob: Fill,
     /// Checked checkbox and radio, switch on, slider range, accent count badge and primary tint.
     pub primary: Fill,
+    /// Accent fill of a hovered primary control.
     pub primary_hover: Fill,
+    /// Accent fill of a pressed primary control.
     pub primary_pressed: Fill,
     /// Strong danger count badge. Destructive buttons use [`Palette::tonal`].
     pub danger_solid: Fill,
+    /// The strong danger fill under the pointer.
     pub danger_solid_hover: Fill,
+    /// The strong danger fill while pressed.
     pub danger_solid_pressed: Fill,
-    /// Diff lines and gutters, composited over `pane`.
+    /// Background fill of an added diff row.
     pub added_bg: Color32,
+    /// Background fill of a deleted diff row.
     pub removed_bg: Color32,
+    /// Fill of the line-number gutter on an added diff row.
     pub added_gutter: Color32,
+    /// Fill of the line-number gutter on a deleted diff row.
     pub removed_gutter: Color32,
     /// The top bars ([`crate::kit::surface::Deck`]). Standard: the flat `panel` chrome of
     /// the repository tab strip and the action bar (concept 1's two-tone chrome). Deeper: the
@@ -180,9 +206,19 @@ pub struct Surfaces {
 /// same hue, so a 16% wash over a pale ground reads as a clean colour rather than a muddy grey.
 #[derive(Debug, Clone, Copy)]
 pub struct Tones {
+    /// Base of an accent wash, independent of the accent text colour.
     pub accent: Color32,
+    /// Base of an information wash.
+    pub information: Color32,
+    /// Base of the wash of something finished.
+    pub done: Color32,
+    /// Base of the wash of a quiet state.
+    pub quiet: Color32,
+    /// Base of a success or addition wash.
     pub success: Color32,
+    /// Base of a warning wash.
     pub warning: Color32,
+    /// Base of an error or deletion wash.
     pub danger: Color32,
 }
 
@@ -198,7 +234,9 @@ pub struct Palette {
     pub dark: bool,
     /// Stricter contrast targets (high contrast): text 10:1, outlines and focus 4.5:1.
     pub strict: bool,
+    /// Surface colours and fills for flush panes and flat chrome.
     pub standard: Surfaces,
+    /// Surface colours and fills for floating panes and raised controls.
     pub deeper: Surfaces,
     /// Primary text: 7:1 on every surface, row state and diff background (10:1 at high contrast).
     pub text: Color32,
@@ -214,15 +252,26 @@ pub struct Palette {
     pub accent: Color32,
     /// Links and remote-ref accents.
     pub accent2: Color32,
+    /// Text-grade information: something worth knowing that asks for nothing. A cyan of its own,
+    /// apart from the accent, the links and the green of success.
+    pub information: Color32,
+    /// Text-grade violet: something finished and put away, such as a merged request.
+    pub done: Color32,
+    /// Text-grade slate: a state that is quiet on purpose (a draft, something skipped or switched
+    /// off). Near grey, but apart from the neutral of a plain count.
+    pub quiet: Color32,
     /// Keyboard focus ring, focused field border, active underline-tab indicator, Deeper's
     /// focused-pane edge and table header seam.
     pub focus: Color32,
     /// Hue of the selection wash ([`Palette::selected`]).
     pub selection: Color32,
+    /// Opacity of the selection wash, from transparent 0 to opaque 255.
     pub selection_alpha: u8,
     /// Label on `primary*`: 4.5:1 on every end of every state, both styles.
     pub on_accent: Color32,
+    /// Text-grade positive status colour, for example a passed check.
     pub success: Color32,
+    /// Text-grade caution colour, for example a pending check or compatibility warning.
     pub warning: Color32,
     /// Text-grade danger: danger menu items, error text, deletions.
     pub danger: Color32,
@@ -238,19 +287,23 @@ pub struct Palette {
     /// `danger`, which also mean a passing or failing check; 4.5:1 on every ground, row state and
     /// diff row and gutter, and apart in lightness from each other, so the pair reads without hue.
     pub diff_added: Color32,
+    /// Ink of deletion marks and removed-line counts, distinct from added-line ink.
     pub diff_removed: Color32,
     /// Outlines that identify an input: text fields, checkbox and radio rims. 3:1 on every surface
     /// (4.5:1 at high contrast).
     pub control_border: Color32,
     /// Tooltip text and its second line.
     pub on_tooltip: Color32,
+    /// Secondary text on the tooltip surface.
     pub on_tooltip_dim: Color32,
     /// Base of the hover, strong-hover, pressed and zebra overlays.
     pub hover_ink: Color32,
     /// Shadow colours: `shadow` for neutral layers, `primary_shadow` and `danger_shadow` for the
     /// tinted contact shadows of light themes (black in dark themes).
     pub shadow: Color32,
+    /// Contact shadow below accent controls; black in dark themes.
     pub primary_shadow: Color32,
+    /// Contact shadow below destructive controls; black in dark themes.
     pub danger_shadow: Color32,
     /// Scrim behind dialogs, settings, palette and cheatsheet (premultiplied).
     pub scrim: Color32,
@@ -268,12 +321,19 @@ pub struct Palette {
 /// Syntax highlighting colours. Plain code uses `text`.
 #[derive(Debug, Clone, Copy)]
 pub struct Syntax {
+    /// Language keywords such as `if` and `return`.
     pub keyword: Color32,
+    /// String literals and quoted text.
     pub string: Color32,
+    /// Line or block comments.
     pub comment: Color32,
+    /// Numeric literals.
     pub number: Color32,
+    /// Function names.
     pub function: Color32,
+    /// Type names.
     pub type_: Color32,
+    /// Named constants.
     pub constant: Color32,
 }
 
@@ -438,6 +498,9 @@ pub const MIDNIGHT: Palette = Palette {
     disabled_text: hex(0x8C8C8C),
     accent: hex(0x72AEFE),
     accent2: hex(0x72AEFE),
+    information: hex(0x6AD5E2),
+    done: hex(0xD79FFF),
+    quiet: hex(0xA4B4CA),
     focus: hex(0x4295FE),
     selection: hex(0xFFFFFF),
     selection_alpha: 20,
@@ -449,6 +512,9 @@ pub const MIDNIGHT: Palette = Palette {
     on_danger: hex(0xFFFFFF),
     tones: Tones {
         accent: hex(0x4295FE),
+        information: hex(0x4FD2E4),
+        done: hex(0xCC87FF),
+        quiet: hex(0xA2B2CB),
         success: hex(0x4CC38A),
         warning: hex(0xFFB224),
         danger: hex(0xE5484D),
@@ -638,6 +704,9 @@ pub const DAYLIGHT: Palette = Palette {
     disabled_text: hex(0x6C6C6C),
     accent: hex(0x005AB7),
     accent2: hex(0x005AB7),
+    information: hex(0x00626D),
+    done: hex(0x762AA7),
+    quiet: hex(0x47566D),
     focus: hex(0x2A75D3),
     selection: hex(0x000000),
     selection_alpha: 16,
@@ -649,6 +718,9 @@ pub const DAYLIGHT: Palette = Palette {
     on_danger: hex(0xFFFFFF),
     tones: Tones {
         accent: hex(0x3B84E1),
+        information: hex(0x0EC7DE),
+        done: hex(0xC175FC),
+        quiet: hex(0x92A6C4),
         success: hex(0x23BA7D),
         warning: hex(0xFF9220),
         danger: hex(0xF05656),
@@ -842,6 +914,9 @@ pub const OBSERVATORY: Palette = Palette {
     disabled_text: hex(0x8E94A0),
     accent: hex(0xA3ABFF),
     accent2: hex(0x90D9F2),
+    information: hex(0x8AE2E9),
+    done: hex(0xDFACFF),
+    quiet: hex(0xB1BFD3),
     focus: hex(0x7F89FF),
     selection: hex(0x7F89FF),
     selection_alpha: 34,
@@ -853,6 +928,9 @@ pub const OBSERVATORY: Palette = Palette {
     on_danger: hex(0xFFFFFF),
     tones: Tones {
         accent: hex(0x7F89FF),
+        information: hex(0x52CFDB),
+        done: hex(0xD191FB),
+        quiet: hex(0xA2B2CB),
         success: hex(0x4CC38A),
         warning: hex(0xFFB224),
         danger: hex(0xE5484D),
@@ -1046,6 +1124,9 @@ pub const CONTRAST_REFERENCE: Palette = Palette {
     disabled_text: hex(0xAAAAAA),
     accent: hex(0xB4D4FF),
     accent2: hex(0x88D2FD),
+    information: hex(0x91E8F1),
+    done: hex(0xE6BFFF),
+    quiet: hex(0xAEBFD8),
     focus: hex(0xB1D2FE),
     selection: hex(0x92C1FF),
     selection_alpha: 40,
@@ -1057,6 +1138,9 @@ pub const CONTRAST_REFERENCE: Palette = Palette {
     on_danger: hex(0x000000),
     tones: Tones {
         accent: hex(0xB3D3FE),
+        information: hex(0x4FD2E4),
+        done: hex(0xCC87FF),
+        quiet: hex(0xA2B2CB),
         success: hex(0x5BD197),
         warning: hex(0xE8B459),
         danger: hex(0xFF9691),
@@ -1104,9 +1188,12 @@ static HIGH_CONTRAST: LazyLock<[Palette; 3]> = LazyLock::new(|| {
 /// A theme the user can pick.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum ThemeId {
+    /// Neutral blue-black with indigo accents; the default theme.
     #[default]
     Midnight,
+    /// White canvas and light-grey chrome with indigo accents.
     Daylight,
+    /// Navy-ink surfaces with a periwinkle accent and bright links.
     Observatory,
     /// The user's own colours on Midnight or Daylight ([`CustomTheme`], [`set_custom`]).
     Custom,
@@ -1207,14 +1294,18 @@ impl ThemeId {
 /// (concept 4, floating card panes, gradient controls and layered shadows).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum Style {
+    /// Flush panes and flat two-tone chrome.
     #[default]
     Standard,
+    /// Raised content panes and layered shadows.
     Deeper,
 }
 
 impl Style {
+    /// Available choices in settings display order.
     pub const ALL: [Self; 2] = [Self::Standard, Self::Deeper];
 
+    /// Display label for the corresponding settings control.
     pub fn label(self) -> &'static str {
         match self {
             Self::Standard => "Standard",
@@ -1233,14 +1324,18 @@ impl Style {
 /// Row heights, radii, toolbar layout and type size: Comfortable (concept 1) or Dense (concept 5).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum Density {
+    /// More room around row content.
     #[default]
     Comfortable,
+    /// Tighter rows, smaller type, and denser toolbar controls.
     Dense,
 }
 
 impl Density {
+    /// Available choices in settings display order.
     pub const ALL: [Self; 2] = [Self::Comfortable, Self::Dense];
 
+    /// Display label for the corresponding settings control.
     pub fn label(self) -> &'static str {
         match self {
             Self::Comfortable => "Comfortable",
@@ -1271,8 +1366,10 @@ pub enum NodeShape {
 }
 
 impl NodeShape {
+    /// Available choices in settings display order.
     pub const ALL: [Self; 4] = [Self::Dot, Self::Ring, Self::Square, Self::Diamond];
 
+    /// Display label for the corresponding settings control.
     pub fn label(self) -> &'static str {
         match self {
             Self::Dot => "Dots",
@@ -1296,8 +1393,10 @@ pub enum Curve {
 }
 
 impl Curve {
+    /// Available choices in settings display order.
     pub const ALL: [Self; 3] = [Self::Smooth, Self::Rounded, Self::Angular];
 
+    /// Display label for the corresponding settings control.
     pub fn label(self) -> &'static str {
         match self {
             Self::Smooth => "Curves",
@@ -1311,10 +1410,13 @@ impl Curve {
 /// them changes ([`Appearance::resolve`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Appearance {
+    /// Resolved surface style for panes and controls.
     pub style: Style,
+    /// Resolved spacing and typography scale.
     pub density: Density,
     /// Blurred translucent floating layers.
     pub glass: bool,
+    /// Whether to skip transitions and settle springs immediately. Some operation feedback remains visible.
     pub reduce_motion: bool,
 }
 
@@ -1330,6 +1432,7 @@ pub enum GlassBlocked {
 }
 
 impl GlassBlocked {
+    /// Plain-language explanation for a disabled Translucent surfaces setting.
     pub fn reason(self) -> &'static str {
         match self {
             Self::Theme => "Not available with high contrast",
@@ -1625,6 +1728,7 @@ impl Palette {
         Self::tint(self.tones.success, TONE_ALPHA)
     }
 
+    /// The amber wash of a warning.
     pub fn warning_tint(&self) -> Color32 {
         Self::tint(self.tones.warning, TONE_ALPHA)
     }
@@ -1634,6 +1738,22 @@ impl Palette {
         Self::tint(self.tones.danger, TONE_ALPHA)
     }
 
+    /// The cyan wash of information.
+    pub fn information_tint(&self) -> Color32 {
+        Self::tint(self.tones.information, TONE_ALPHA)
+    }
+
+    /// The violet wash of something finished.
+    pub fn done_tint(&self) -> Color32 {
+        Self::tint(self.tones.done, TONE_ALPHA)
+    }
+
+    /// The slate wash of a quiet state.
+    pub fn quiet_tint(&self) -> Color32 {
+        Self::tint(self.tones.quiet, TONE_ALPHA)
+    }
+
+    /// The wash of the accent.
     pub fn accent_tint(&self) -> Color32 {
         Self::tint(self.tones.accent, TONE_ALPHA)
     }
@@ -1660,6 +1780,9 @@ impl Palette {
     pub fn wash(&self, c: Color32) -> Color32 {
         let status = [
             (self.accent, self.tones.accent),
+            (self.information, self.tones.information),
+            (self.done, self.tones.done),
+            (self.quiet, self.tones.quiet),
             (self.success, self.tones.success),
             (self.warning, self.tones.warning),
             (self.danger, self.tones.danger),
@@ -2040,15 +2163,20 @@ mod design {
         pub radius_scale: f32,
         /// Width in points of seams, card edges and control rings.
         pub edge_width: f32,
+        /// Whether seams and control outlines are subtle or strong.
         pub edges: EdgeMode,
+        /// How a surface's elevation layers are softened or removed.
         pub shadows: ShadowCharacter,
         /// How Standard's flush regions part (Deeper always floats cards).
         pub panes: PaneSeparation,
         /// Treatment of the window ground where no content sits: Deeper's gutter, the welcome screen
         /// and empty states. Content grounds stay flat.
         pub ground: Ground,
+        /// Extra marker drawn over the selection wash.
         pub selection: SelectionStyle,
+        /// Shape and placement of the keyboard focus indicator.
         pub focus: FocusStyle,
+        /// Visual cue layered over a hovered row or quiet control.
         pub hover: HoverStyle,
         /// The active repository tab and the active view tab.
         pub active_tab: TabStyle,
@@ -2057,7 +2185,9 @@ mod design {
         pub link_underline: bool,
         /// Face of titles and headlines; body text stays Inter.
         pub heading: HeadingFace,
+        /// Scales the graph's nodes, rings and line widths.
         pub graph: GraphStyle,
+        /// Whether active and selected icons use filled glyphs.
         pub icons: IconWeight,
         /// The motif of the welcome backdrop and the empty-state illustrations (`ui/art.rs`).
         pub art: ArtMotif,
@@ -2101,11 +2231,15 @@ mod design {
     /// so text and controls painted over it keep their contrast (tested).
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum Ground {
+        /// No additional wash over the ground.
         Flat,
         /// `ink` at `top` alpha at the top edge, fading linearly to `bottom` alpha at the bottom.
         Vertical {
+            /// Colour blended over the underlying ground.
             ink: Color32,
+            /// Opacity of the wash at the top edge, from 0 to 255.
             top: u8,
+            /// Opacity of the wash at the bottom edge, from 0 to 255.
             bottom: u8,
         },
     }
@@ -2118,19 +2252,33 @@ mod design {
         Wash,
         /// The wash plus a leading bar of `width` points in `Palette::focus`, full row height,
         /// inset by the row's radius.
-        Bar { width: f32 },
+        Bar {
+            /// Thickness of the leading bar in logical points.
+            width: f32,
+        },
         /// The wash plus a ring of `width` points in `Palette::focus` at 70%.
-        Outline { width: f32 },
+        Outline {
+            /// Thickness of the selection outline in logical points.
+            width: f32,
+        },
     }
 
     /// The keyboard focus ring.
     #[derive(Debug, Clone, Copy, PartialEq)]
     pub enum FocusStyle {
         /// A ring of `width` in `Palette::focus`, `offset` points outside the control.
-        Ring { width: f32, offset: f32 },
+        Ring {
+            /// Thickness of the focus stroke in logical points.
+            width: f32,
+            /// Distance of the stroke outside the control, in logical points.
+            offset: f32,
+        },
         /// A ring of `width` in `Palette::focus` with a 1 pt ring of the ground inside it, so it
         /// reads on any fill.
-        Double { width: f32 },
+        Double {
+            /// Thickness of the outer focus stroke in logical points.
+            width: f32,
+        },
     }
 
     /// What a hovered row or quiet control shows.
@@ -2148,7 +2296,10 @@ mod design {
         /// A filled, ringed tab lifted off the strip (`Surfaces::tab`, `tab_edge`).
         Lifted,
         /// No fill: an underline of `width` points in `Palette::focus` under the label.
-        Underline { width: f32 },
+        Underline {
+            /// Thickness of the active-tab underline in logical points.
+            width: f32,
+        },
     }
 
     /// Face of titles and headlines.
@@ -2169,6 +2320,7 @@ mod design {
             }
         }
 
+        /// Returns the registered face as an egui font family.
         pub fn family(self) -> FontFamily {
             FontFamily::Name(self.family_name().into())
         }
@@ -2217,6 +2369,7 @@ mod design {
     pub enum MotionCharacter {
         /// Quick and exact: 0.8 times the durations.
         Crisp,
+        /// Leaves the component's base duration unchanged.
         Standard,
     }
 
@@ -2242,6 +2395,7 @@ mod design {
     }
 
     impl ShadowCharacter {
+        /// Available shadow characters in settings order.
         pub const ALL: [Self; 2] = [Self::Soft, Self::Flat];
 
         /// Shadow `layer` of `level` in this character, or `None` when it draws no shadow there.
@@ -2358,10 +2512,15 @@ mod design {
 /// may be negative (CSS `0 10px 28px -8px`): `kit::paint::shadow` shrinks the rect by it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ShadowLayer {
+    /// Signed vertical offset in logical points; positive is down.
     pub dy: i8,
+    /// Blur extent in logical points.
     pub blur: u8,
+    /// Positive expands the shadow shape; negative shrinks it, in logical points.
     pub spread: i8,
+    /// Opacity on a scale from transparent 0 to opaque 255.
     pub alpha: u8,
+    /// Palette colour role used to paint this layer.
     pub tint: ShadowTint,
 }
 
@@ -2370,6 +2529,7 @@ pub struct ShadowLayer {
 pub enum ShadowTint {
     /// `Palette::shadow`.
     Shadow,
+    /// Opaque black before applying the layer opacity.
     Black,
     /// `Palette::primary_shadow`.
     Primary,
@@ -2386,9 +2546,13 @@ pub enum ShadowTint {
 /// (fields in Deeper) and the outer layers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Material {
+    /// Opacity of the white inner line along the top edge.
     pub highlight: u8,
+    /// Opacity of the inner contact line along the bottom edge.
     pub bottom_line: u8,
+    /// Opacity of the inner shadow used for recessed surfaces.
     pub recess: u8,
+    /// Outer shadow layers in order from back to front.
     pub layers: &'static [ShadowLayer],
 }
 
@@ -2428,6 +2592,7 @@ pub enum Elevation {
 }
 
 impl Elevation {
+    /// Every material level used by the component kit.
     pub const ALL: [Self; 10] = [
         Self::Control,
         Self::Thumb,
@@ -2632,7 +2797,9 @@ pub const FULL: u8 = u8::MAX;
 /// into egui by [`apply`].
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Metrics {
+    /// Font size for the main welcome heading.
     pub hero_size: f32,
+    /// Font size for prominent titles in large cards and document overlays.
     pub display_size: f32,
     /// Detail-pane commit subject.
     pub headline_size: f32,
@@ -2642,6 +2809,7 @@ pub struct Metrics {
     pub subtitle_size: f32,
     /// Body, row text, buttons.
     pub body_size: f32,
+    /// Font size for emphasized prose, such as a blame subject or error headline.
     pub lead_size: f32,
     /// Metadata, toast body, field labels.
     pub meta_size: f32,
@@ -2651,16 +2819,25 @@ pub struct Metrics {
     pub micro_size: f32,
     /// Diff text.
     pub mono_size: f32,
+    /// Monospace size for short commit IDs and compact code labels.
     pub sha_size: f32,
     /// Keycaps.
     pub chord_size: f32,
+    /// Glyph size for small status marks and compact decorations.
     pub icon_xs: f32,
+    /// Glyph size for secondary icons next to metadata.
     pub icon_sm: f32,
+    /// Glyph size for icons beside ordinary labels.
     pub icon_md: f32,
+    /// Glyph size for prominent controls and panel headers.
     pub icon_lg: f32,
+    /// Glyph size in an action-bar tool, independent of its caption or hit area.
     pub icon_tool: f32,
+    /// Glyph size for a toast's leading status icon.
     pub icon_toast: f32,
+    /// Glyph size for prominent illustrations and larger actions.
     pub icon_xl: f32,
+    /// Glyph size for a standalone empty-state symbol.
     pub icon_hero: f32,
     /// Rows, chips, checkboxes.
     pub radius_sm: u8,
@@ -2668,101 +2845,183 @@ pub struct Metrics {
     pub radius: u8,
     /// Floating layers and cards.
     pub radius_lg: u8,
+    /// Corner radius for pill-shaped labels, or [`FULL`] for round ends.
     pub pill_radius: u8,
+    /// Corner radius before theme scaling for a repository tab.
     pub doc_tab_radius: u8,
+    /// Corner radius before theme scaling for a content card.
     pub card_radius: u8,
     /// Deeper's floating panes (0: flush).
     pub pane_radius: u8,
     /// Deeper's gap between panes and around them (0: flush).
     pub pane_gutter: f32,
+    /// Nominal height for a small control, before enforcing the pointer target.
     pub control_sm: f32,
+    /// Nominal height for a regular button, field or select.
     pub control: f32,
+    /// Height used for large controls and related layout.
     pub control_lg: f32,
+    /// Horizontal inset for a regular button's contents.
     pub button_pad_x: f32,
+    /// Horizontal inset for the small button size.
     pub button_pad_x_sm: f32,
+    /// Vertical inset passed to egui's default button style.
     pub button_pad_y: f32,
+    /// Gap between a button's icon and label.
     pub button_gap: f32,
+    /// Default horizontal and vertical spacing between egui widgets.
     pub item_spacing: egui::Vec2,
+    /// Horizontal inset before text in a field.
     pub field_pad_x: f32,
+    /// Vertical gap between a field's external label and its control.
     pub field_label_gap: f32,
+    /// Height of the strip that contains document tabs.
     pub tab_strip_height: f32,
+    /// Height of one document tab within the strip.
     pub doc_tab_height: f32,
+    /// Preferred dimensions of the command-search button.
     pub search_trigger: egui::Vec2,
+    /// Height allocated to the action bar.
     pub action_bar_height: f32,
+    /// Height of one action-bar tool, including its hit area.
     pub tool_height: f32,
+    /// Horizontal inset between a tool's edge and content.
     pub tool_pad: f32,
+    /// Spacing within a tool between its glyph and caption.
     pub tool_gap: f32,
+    /// Font size of an action-bar tool caption.
     pub tool_caption: f32,
+    /// Horizontal gap between adjacent toolbar controls.
     pub toolbar_gap: f32,
-    /// The gap between two groups of tools, and how tall the line in it is at high contrast.
+    /// The gap between two groups of tools.
     pub tool_group_gap: f32,
+    /// Height of the line between two groups of tools, at high contrast.
     pub tool_divider_height: f32,
+    /// Height of the status strip below the content.
     pub status_bar_height: f32,
+    /// Height of a pane's top strip.
     pub pane_header_height: f32,
+    /// Height of the header above a file diff.
     pub file_header_height: f32,
+    /// Starting sidebar width, before a remembered resize.
     pub sidebar_width: f32,
+    /// Horizontal inset around the sidebar's contents.
     pub sidebar_pad: f32,
+    /// Height of one sidebar item such as a branch.
     pub sidebar_row_height: f32,
+    /// Height reserved for a sidebar section heading.
     pub section_header_height: f32,
+    /// Vertical space between sidebar sections.
     pub section_gap: f32,
+    /// Horizontal step for each additional depth in a tree list.
     pub tree_indent: f32,
+    /// Height of a commit row in the History table.
     pub history_row_height: f32,
+    /// Height of the History table's column labels.
     pub table_header_height: f32,
     /// Graph, author, date and SHA columns; the message takes the rest.
     pub history_columns: [f32; 4],
+    /// Default row height when no surface-specific size applies.
     pub row_height: f32,
+    /// Preferred width of the commit details information column.
     pub detail_info_width: f32,
+    /// Spacing between adjacent groups in a detail pane.
     pub detail_gap: f32,
+    /// Height of a command or submenu item before any pointer-target minimum.
     pub menu_item_height: f32,
+    /// Inset between a menu's edge and its items.
     pub menu_pad: f32,
+    /// Height of a command palette result.
     pub palette_row_height: f32,
+    /// Height of the command palette search field.
     pub palette_input_height: f32,
+    /// Height of a code or context line in a file diff.
     pub diff_line_height: f32,
+    /// Height reserved for the hunk heading in a diff.
     pub hunk_header_height: f32,
+    /// Nominal list-row height for a pull or merge request.
     pub request_row_height: f32,
+    /// Inset between a card's edge and its contents.
     pub card_pad: f32,
+    /// Gap between groups of content within cards.
     pub card_gap: f32,
+    /// Inset around the dialog title, body and footer.
     pub dialog_pad: f32,
+    /// Vertical spacing between groups in a dialog.
     pub dialog_gap: f32,
+    /// Side length of the visible check box, excluding the rest of its hit target.
     pub checkbox: f32,
+    /// Diameter of the visible radio mark, excluding the rest of its hit target.
     pub radio: f32,
+    /// Width and height of the painted switch track.
     pub switch: egui::Vec2,
+    /// Resting diameter of the switch thumb before press expansion.
     pub switch_knob: f32,
+    /// Distance the switch thumb moves from off to on.
     pub switch_travel: f32,
+    /// Thickness of the painted slider track.
     pub slider_rail: f32,
+    /// Resting diameter of the painted slider handle.
     pub slider_thumb: f32,
+    /// Height of the slider's interactive rectangle.
     pub slider_hit: f32,
+    /// Thickness of the progress track.
     pub progress_height: f32,
+    /// Diameter of the default busy indicator.
     pub spinner: f32,
+    /// Diameter of the compact avatar in a list row.
     pub avatar_row: f32,
+    /// Diameter of the avatar beside a detail header.
     pub avatar_detail: f32,
+    /// Diameter of the large avatar used in profile and identity views.
     pub avatar_lg: f32,
+    /// Height of a branch or tag pill in a commit row.
     pub ref_pill_height: f32,
     /// Ref pill padding on the icon side, and on the other side.
     pub ref_pill_pad_icon: f32,
+    /// Inset at the end opposite the ref icon.
     pub ref_pill_pad: f32,
+    /// Badge height and minimum width for a short label.
     pub badge_height: f32,
+    /// Height of a drawn shortcut keycap.
     pub keycap_height: f32,
+    /// Corner radius of a shortcut keycap, before theme scaling.
     pub keycap_radius: u8,
     /// A status dot's diameter (spec 4.18: 8, 6 in Dense).
     pub status_dot: f32,
+    /// Horizontal label padding inside a segment, before compact sizing.
     pub segment_pad: f32,
+    /// Inset between the segmented track outline and its thumb.
     pub segment_track_pad: f32,
+    /// Height of a tab in the underline style, including its hit area.
     pub underline_tab_height: f32,
+    /// Insets around the text and shortcut in a tooltip.
     pub tooltip_pad: Margin,
+    /// Font size of a tooltip's main text.
     pub tooltip_size: f32,
+    /// Insets around the contents of a toast.
     pub toast_pad: Margin,
+    /// Preferred toast width, before clamping to the available space.
     pub toast_width: f32,
+    /// Preferred width for a confirmation dialog.
     pub dialog_width: f32,
+    /// Preferred width for dialogs with form fields.
     pub dialog_width_form: f32,
+    /// Preferred width for wide lists and detail dialogs.
     pub dialog_width_wide: f32,
+    /// Nominal centre-to-centre spacing of graph lanes, compressed when the column is capped.
     pub graph_lane: f32,
+    /// Horizontal inset to the first graph lane from the column edge.
     pub graph_x0: f32,
+    /// Base radius of a commit node before theme scaling.
     pub graph_node_r: f32,
+    /// Base stroke width of graph lane connections before theme scaling.
     pub graph_edge: f32,
+    /// Base stroke width for merge details and graph markers.
     pub graph_merge_stroke: f32,
-    /// The checked-out commit's ring: its width, and the gap between it and the node.
+    /// Width of the checked-out commit's ring.
     pub graph_head_ring: f32,
+    /// Gap between the checked-out commit's node and its ring.
     pub graph_head_gap: f32,
     /// Faint stripes on even history rows.
     pub zebra: bool,
@@ -3949,6 +4208,9 @@ mod tests {
                 }
                 for (on, bg) in plain.iter().chain(&selrows) {
                     gate.need("accent2", p.accent2, on, *bg, 4.5);
+                    gate.need("information", p.information, on, *bg, 4.5);
+                    gate.need("done", p.done, on, *bg, 4.5);
+                    gate.need("quiet", p.quiet, on, *bg, 4.5);
                     gate.need("success", p.success, on, *bg, 4.5);
                     gate.need("warning", p.warning, on, *bg, 4.5);
                     gate.need("danger", p.danger, on, *bg, 4.5);
@@ -4072,6 +4334,9 @@ mod tests {
                 }
                 for (name, c) in [
                     ("accent", p.accent),
+                    ("information", p.information),
+                    ("done", p.done),
+                    ("quiet", p.quiet),
                     ("success", p.success),
                     ("warning", p.warning),
                     ("danger", p.danger),
@@ -4191,7 +4456,15 @@ mod tests {
                 let s = p.surfaces(style);
                 let mut colours: Vec<Color32> = p.lanes.to_vec();
                 colours.extend([
-                    p.accent, p.accent2, p.success, p.warning, p.danger, p.text_dim,
+                    p.accent,
+                    p.accent2,
+                    p.information,
+                    p.done,
+                    p.quiet,
+                    p.success,
+                    p.warning,
+                    p.danger,
+                    p.text_dim,
                 ]);
                 for c in colours {
                     let mut fills = vec![
@@ -4215,6 +4488,79 @@ mod tests {
                                     p.name
                                 ));
                             }
+                        }
+                    }
+                }
+            }
+        }
+        assert!(failures.is_empty(), "{}", failures.join("\n"));
+    }
+
+    /// Every tone's badge and chip reads on every ground, and no two tones have the same one.
+    #[test]
+    fn every_tone_has_a_badge_of_its_own() {
+        use crate::kit::{
+            Tone,
+            chip::{Badge, Chip},
+        };
+
+        for p in every_palette() {
+            for style in Style::ALL {
+                with_look(style, Density::Comfortable, || {
+                    let paints = Tone::ALL.map(|tone| Badge::new("1").tone(tone).colors(p));
+                    for (i, (fill, ink)) in paints.iter().enumerate() {
+                        let place = format!(
+                            "{} / {style:?} / strict {} {:?}",
+                            p.name,
+                            p.strict,
+                            Tone::ALL[i]
+                        );
+                        for (j, (other, _)) in paints[..i].iter().enumerate() {
+                            // The user can pick a custom accent in any hue, a tone's too.
+                            if p.name == "Custom" && Tone::ALL[j] == Tone::Accent {
+                                continue;
+                            }
+                            assert_ne!(fill.top, other.top, "{place}: another tone's fill");
+                        }
+                        let chip = Chip::new("").tone(Tone::ALL[i]).colors(p);
+                        for ground in p.component_surfaces(p.surfaces(style)) {
+                            for (fill, ink) in [(fill.top, *ink), chip] {
+                                let seen = contrast(ink, over(fill, ground));
+                                assert!(seen >= 4.5, "{place}: {seen:.2}");
+                            }
+                        }
+                    }
+                });
+            }
+        }
+    }
+
+    /// The tones of the built-in themes are far enough apart to be told by eye, as text and glyphs:
+    /// measured in `Oklab`, where equal distances look alike. Quiet stands near neutral on purpose.
+    /// A custom accent can be any hue, so it is left out.
+    #[test]
+    fn tones_are_told_apart_by_eye() {
+        use crate::kit::Tone;
+
+        const APART: f32 = 0.035;
+        const QUIET: f32 = 0.02;
+        let apart = |a: Color32, b: Color32| {
+            let [a, b] = [a, b].map(crate::contrast::oklab);
+            let squares = a.iter().zip(b).map(|(a, b)| (a - b).powi(2));
+            squares.sum::<f32>().sqrt()
+        };
+        let mut failures = Vec::new();
+        for theme in ThemeId::BUILT_IN {
+            for p in [theme.palette(), theme.shown_palette(true)] {
+                for (i, a) in Tone::ALL.into_iter().enumerate() {
+                    for b in &Tone::ALL[..i] {
+                        let near = a == Tone::Quiet && *b == Tone::Neutral;
+                        let floor = if near { QUIET } else { APART };
+                        let d = apart(a.color(p), b.color(p));
+                        if d < floor {
+                            let strict = p.strict;
+                            failures
+                                .push(format!("{} strict {strict} {a:?} {b:?}: {d:.3}", p.name));
                         }
                     }
                 }
@@ -4495,6 +4841,9 @@ mod tests {
                 let (text_min, ..) = targets(p);
                 for (name, wash, fg) in [
                     ("accent", p.accent_tint(), p.accent),
+                    ("information", p.information_tint(), p.information),
+                    ("done", p.done_tint(), p.done),
+                    ("quiet", p.quiet_tint(), p.quiet),
                     ("success", p.success_tint(), p.success),
                     ("warning", p.warning_tint(), p.warning),
                     ("danger", p.danger_tint(), p.danger),
@@ -4566,6 +4915,9 @@ mod tests {
                 let mut gate = Gate::new(p, style);
                 for (name, wash) in [
                     ("accent", p.accent_tint()),
+                    ("information", p.information_tint()),
+                    ("done", p.done_tint()),
+                    ("quiet", p.quiet_tint()),
                     ("success", p.success_tint()),
                     ("warning", p.warning_tint()),
                     ("danger", p.danger_tint()),

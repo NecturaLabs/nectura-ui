@@ -1048,6 +1048,7 @@ macro_rules! common_setters {
         }
     };
     (@ placeholder) => {
+        /// Shows this hint only when the input is empty.
         pub fn placeholder(mut self, text: impl Into<String>) -> Self {
             self.core.placeholder = text.into();
             self
@@ -1077,18 +1078,21 @@ macro_rules! common_setters {
         }
     };
     (@ enabled) => {
+        /// Whether the field can receive input, subject to its parent UI.
         pub fn enabled(mut self, enabled: bool) -> Self {
             self.core.enabled = enabled;
             self
         }
     };
     (@ tooltip) => {
+        /// Sets the field's tooltip text.
         pub fn tooltip(mut self, text: impl Into<String>) -> Self {
             self.core.tooltip = Some(text.into());
             self
         }
     };
     (@ disabled_reason) => {
+        /// Explains why the field is unavailable.
         pub fn disabled_reason(mut self, text: impl Into<String>) -> Self {
             self.core.disabled_reason = Some(text.into());
             self
@@ -1102,6 +1106,7 @@ macro_rules! common_setters {
         }
     };
     (@ id_salt) => {
+        /// Identifies this field within its parent UI even if its label changes.
         pub fn id_salt(mut self, salt: impl std::hash::Hash + std::fmt::Debug) -> Self {
             self.core.id_salt = Some(Id::new(salt));
             self
@@ -1131,6 +1136,7 @@ pub struct TextField<'t> {
 }
 
 impl<'t> TextField<'t> {
+    /// Borrows a string for single-line editing.
     pub fn new(text: &'t mut String) -> Self {
         Self {
             core: Core::new(text, Kind::Line),
@@ -1170,6 +1176,7 @@ impl<'t> TextField<'t> {
         self.core.force = Some(force);
         self.show(ui)
     }
+    /// Draws the field and returns the editor response, including change and focus state.
     pub fn show(self, ui: &mut Ui) -> Response {
         self.core.show(ui).response
     }
@@ -1192,6 +1199,7 @@ pub struct SearchField<'t> {
 }
 
 impl<'t> SearchField<'t> {
+    /// Borrows the search string; defaults to a medium toolbar-sized control.
     pub fn new(text: &'t mut String) -> Self {
         let mut core = Core::new(text, Kind::Search);
         // Filters sit in toolbars and lists: one size below a form field.
@@ -1215,6 +1223,7 @@ impl<'t> SearchField<'t> {
         self.core.shortcut = Some(command.into());
         self
     }
+    /// Overrides the default medium search control size.
     pub fn size(mut self, size: Size) -> Self {
         self.core.size = size;
         self
@@ -1230,6 +1239,7 @@ impl<'t> SearchField<'t> {
         self.core.force = Some(force);
         self.show(ui)
     }
+    /// Draws the search input and returns its editor response.
     pub fn show(self, ui: &mut Ui) -> Response {
         self.core.show(ui).response
     }
@@ -1252,6 +1262,7 @@ pub struct TextArea<'t> {
 }
 
 impl<'t> TextArea<'t> {
+    /// Borrows a string for multiline editing; starts at three rows and grows to twelve.
     pub fn new(text: &'t mut String) -> Self {
         Self {
             core: Core::new(text, Kind::Area { rows: 3..=12 }),
@@ -1292,6 +1303,7 @@ pub struct CodeArea<'t> {
 }
 
 impl<'t> CodeArea<'t> {
+    /// Borrows code text for a three-to-sixteen-row editor without a line-number gutter.
     pub fn new(text: &'t mut String) -> Self {
         Self {
             core: Core::new(
@@ -1303,12 +1315,14 @@ impl<'t> CodeArea<'t> {
             ),
         }
     }
+    /// Sets the minimum and maximum visible row counts before content scrolls.
     pub fn rows(mut self, rows: RangeInclusive<usize>) -> Self {
         if let Kind::Code { line_numbers, .. } = self.core.kind {
             self.core.kind = Kind::Code { rows, line_numbers };
         }
         self
     }
+    /// Whether to paint the line-number gutter; off by default.
     pub fn line_numbers(mut self, on: bool) -> Self {
         if let Kind::Code { rows, .. } = &self.core.kind {
             self.core.kind = Kind::Code {
@@ -1427,6 +1441,7 @@ impl<'v> NumberField<'v> {
         self.parse = Box::new(parse);
         self
     }
+    /// Adds a visible label above the numeric input.
     pub fn label(mut self, text: impl Into<String>) -> Self {
         self.label = Some(text.into());
         self
@@ -1443,30 +1458,37 @@ impl<'v> NumberField<'v> {
         self.more = Some(more.into());
         self
     }
+    /// Adds a hint below the numeric input.
     pub fn helper(mut self, text: impl Into<String>) -> Self {
         self.helper = Some(text.into());
         self
     }
+    /// Whether editing and the step buttons are available, subject to the parent UI.
     pub fn enabled(mut self, enabled: bool) -> Self {
         self.enabled = enabled;
         self
     }
+    /// Explains why the numeric control is unavailable.
     pub fn disabled_reason(mut self, text: impl Into<String>) -> Self {
         self.disabled_reason = Some(text.into());
         self
     }
+    /// Sets the field's tooltip text.
     pub fn tooltip(mut self, text: impl Into<String>) -> Self {
         self.tooltip = Some(text.into());
         self
     }
+    /// Sets the numeric control's width in points.
     pub fn width(mut self, width: f32) -> Self {
         self.width = Some(width);
         self
     }
+    /// Sets the theme control height and spacing.
     pub fn size(mut self, size: Size) -> Self {
         self.size = size;
         self
     }
+    /// Identifies this numeric control within its parent UI even if its label changes.
     pub fn id_salt(mut self, salt: impl std::hash::Hash + std::fmt::Debug) -> Self {
         self.id_salt = Some(Id::new(salt));
         self
@@ -1481,6 +1503,8 @@ impl<'v> NumberField<'v> {
         self.show(ui)
     }
 
+    /// Draws the editor and step buttons, returning the editor response. Draft text can change
+    /// before the numeric value is committed.
     pub fn show(self, ui: &mut Ui) -> Response {
         let Self {
             value,
