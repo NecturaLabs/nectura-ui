@@ -1567,50 +1567,51 @@ impl<'a, T: PartialEq + Clone> SplitButton<'a, T> {
             enabled,
             force.filter(|f| f.open).map(|_| ForceState::HOVER),
         );
-        let (rest, hover, pressed, on, level) = match self.kind {
-            ButtonKind::Secondary | ButtonKind::Ghost => (
-                s.raised,
-                s.raised_hover,
-                s.raised_pressed,
-                p.text,
-                Elevation::Control,
-            ),
-            _ => {
-                let (rest, _, on) = p.tonal(p.accent, 0.0, 0.0);
-                (
-                    rest,
-                    p.tonal(p.accent, 1.0, 0.0).0,
-                    p.tonal(p.accent, 1.0, 1.0).0,
-                    on,
-                    Elevation::Control,
-                )
-            }
-        };
-        let (rest, hover, pressed, on) = if enabled {
-            (rest, hover, pressed, on)
-        } else {
-            // Disabled like a Button: the flat, neutral disabled fill.
-            let off = Fill::flat(s.disabled_fill);
-            (off, off, off, p.disabled_text)
-        };
         if ui.is_rect_visible(rect) {
             let painter = super::content_painter(ui);
             let radius = CornerRadius::same(m.radius);
-            let ring = if enabled && self.kind == ButtonKind::Primary {
-                p.tonal(p.accent, 0.0, 0.0).1
-            } else {
-                p.control_ring(s.raised_edge)
+            // Each half needs ink that reads on its own animated fill.
+            let colors = |hover, press| {
+                if !enabled {
+                    (
+                        Fill::flat(s.disabled_fill),
+                        p.control_ring(s.disabled_edge),
+                        p.disabled_text,
+                    )
+                } else if self.kind == ButtonKind::Primary {
+                    p.tonal(p.accent, hover, press)
+                } else {
+                    let fill = blend(
+                        blend(s.raised, s.raised_hover, hover),
+                        s.raised_pressed,
+                        press,
+                    );
+                    (fill, p.control_ring(s.raised_edge), p.text)
+                }
             };
+            let (rest, ring, seam_ink) = colors(0.0, 0.0);
+            let (main_fill, _, on) = colors(a.hover, a.press);
+            let (caret_fill, _, on_caret) = colors(b.hover, b.press);
             if enabled {
-                paint::surface(&painter, rect, radius, p, style, level, rest, ring);
+                paint::surface(
+                    &painter,
+                    rect,
+                    radius,
+                    p,
+                    style,
+                    Elevation::Control,
+                    rest,
+                    ring,
+                );
             } else {
                 paint::fill(&painter, rect, radius, rest);
                 paint::control_rim(&painter, rect, radius, p, s.disabled_edge);
             }
-            for (half, st, corners) in [
+            for (half, st, fill, corners) in [
                 (
                     main_rect,
                     a,
+                    main_fill,
                     CornerRadius {
                         ne: 0,
                         se: 0,
@@ -1620,6 +1621,7 @@ impl<'a, T: PartialEq + Clone> SplitButton<'a, T> {
                 (
                     caret_rect,
                     b,
+                    caret_fill,
                     CornerRadius {
                         nw: 0,
                         sw: 0,
@@ -1627,13 +1629,12 @@ impl<'a, T: PartialEq + Clone> SplitButton<'a, T> {
                     },
                 ),
             ] {
-                let f = blend(blend(rest, hover, st.hover), pressed, st.press);
                 if st.hover > 0.0 || st.press > 0.0 {
                     paint::fill(
                         &painter,
                         half.shrink(if ring.is_some() { 1.0 } else { 0.0 }),
                         corners,
-                        f,
+                        fill,
                     );
                 }
                 if st.focus > 0.0 {
@@ -1647,7 +1648,7 @@ impl<'a, T: PartialEq + Clone> SplitButton<'a, T> {
                 }
             }
             let seam = if enabled {
-                Palette::tint(on, 64)
+                Palette::tint(seam_ink, 64)
             } else {
                 s.disabled_edge
             };
@@ -1678,7 +1679,7 @@ impl<'a, T: PartialEq + Clone> SplitButton<'a, T> {
                 Align2::CENTER_CENTER,
                 icon::CARET_DOWN,
                 FontId::proportional(m.icon_xs),
-                on,
+                on_caret,
             );
         }
         // The options as a kit menu under the whole button, at least as wide, the chosen one
@@ -1954,6 +1955,29 @@ mod tests {
         );
         out.textures_delta.clear();
         out.shapes
+    }
+
+    #[test]
+    fn split_button_keeps_each_half_readable_on_hover_and_press() {
+        for half in 0..2 {
+            let ctx = testkit::ctx_with(
+                theme::ThemeId::Daylight,
+                Style::Standard,
+                theme::Density::Comfortable,
+            );
+            let show = |ui: &mut Ui| {
+                SplitButton::new(&mut 0, &[(0, "Commit"), (1, "Commit and push")]).show(ui);
+            };
+            let (_, inks) = testkit::painted_colors(&frame(&ctx, Vec::new(), show));
+            assert_eq!(inks.len(), 2);
+            let at = inks[half].0.center();
+            let pane = theme::palette(&ctx).s().pane;
+            for events in [vec![egui::Event::PointerMoved(at)], testkit::press(at)] {
+                let _ = frame(&ctx, events, show);
+                let ratio = testkit::weakest_label(&ctx, &[pane], show);
+                assert!(ratio >= 4.5, "half {half} reads at {ratio}:1");
+            }
+        }
     }
 
     #[test]

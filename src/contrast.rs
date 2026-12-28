@@ -120,6 +120,14 @@ pub(crate) fn lifted(c: Color32) -> Color32 {
     at_lightness(LIGHTNESS, a.hypot(b) * CHROMA, b.atan2(a))
 }
 
+/// `c` as a deep ground at lightness `l` (a ref pill on a dark theme): its hue, and the share of
+/// its chroma that stays calm behind white text. Mixing with a grey instead takes the hue away.
+pub(crate) fn deepened(c: Color32, l: f32) -> Color32 {
+    const CHROMA: f32 = 0.75;
+    let [_, a, b] = oklab(c);
+    at_lightness(l, a.hypot(b) * CHROMA, b.atan2(a))
+}
+
 /// `hue_of`'s hue and chroma at relative luminance `target`.
 fn with_luminance(hue_of: Color32, target: f64) -> Color32 {
     relit(hue_of, lightness_for(hue_of, target))
