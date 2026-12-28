@@ -146,7 +146,7 @@ impl Badge {
             };
         }
         if let Some(c) = self.hue {
-            let fill = Palette::badge_fill(c);
+            let fill = Palette::badge_fill(p.wash(c));
             return (Fill::flat(fill), p.ink(c, fill));
         }
         match self.tone {
@@ -160,7 +160,7 @@ impl Badge {
             }
             tone => {
                 let c = tone.color(p);
-                let fill = Palette::badge_fill(c);
+                let fill = Palette::badge_fill(p.wash(c));
                 (Fill::flat(fill), p.ink(c, fill))
             }
         }

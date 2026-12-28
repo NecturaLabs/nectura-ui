@@ -14,6 +14,7 @@
 //! drops the glass backdrop: the blur callback cannot fade or move with it, so a closing layer
 //! fades out as its translucent fill alone.
 
+use super::Tone;
 use std::sync::Arc;
 
 use egui::emath::TSTransform;
@@ -59,6 +60,9 @@ const TOOLTIP_RISE: f32 = 3.0;
 pub const SCROLL_END_ROOM: f32 = theme::SM;
 /// A scrolling body's bar stands this far in from the edge of the card (spec 4.21's 2 pt margin).
 const BAR_INSET: f32 = 2.0;
+/// Seconds a closed dialog's scrim stays before it fades: the few frames in which the next
+/// dialog of a sequence opens.
+const SCRIM_HOLD: f32 = 0.08;
 /// Thickness of a dialog's reading-progress line ([`Dialog::progress_lane`]).
 const PROGRESS: f32 = 2.0;
 
@@ -467,7 +471,20 @@ struct Snapshot {
 #[derive(Clone)]
 struct Exit {
     snap: Snapshot,
-    started: f64,
+    /// Seconds it has been leaving ([`motion::step`]).
+    elapsed: f32,
+}
+
+impl Exit {
+    /// How long it takes in all: its scrim, if it has one, holds before it fades.
+    fn seconds(&self) -> f32 {
+        let hold = if self.snap.fixed.is_empty() {
+            0.0
+        } else {
+            SCRIM_HOLD
+        };
+        self.snap.motion.seconds + hold
+    }
 }
 
 #[derive(Clone, Default)]
@@ -554,7 +571,7 @@ fn without_callbacks(shape: Shape) -> Shape {
 /// Starts the exits of layers not shown this pass and paints the ones still leaving.
 fn paint_exits(ctx: &Context) {
     let pass = ctx.cumulative_pass_nr();
-    let now = ctx.input(|i| i.time);
+    let step = motion::step(ctx);
     let interrupted = ctx.input(|i| {
         i.pointer.any_pressed()
             || i.smooth_scroll_delta != Vec2::ZERO
@@ -568,15 +585,18 @@ fn paint_exits(ctx: &Context) {
         e.open = shown;
         for snap in closed {
             if !(snap.motion.instant_on_input && interrupted) {
-                e.leaving.push(Exit { snap, started: now });
+                e.leaving.push(Exit { snap, elapsed: 0.0 });
             }
         }
-        e.leaving
-            .retain(|x| crate::to_f32(now - x.started) < x.snap.motion.seconds);
-        e.leaving.clone()
+        e.leaving.retain(|x| x.elapsed < x.seconds());
+        let leaving = e.leaving.clone();
+        for x in &mut e.leaving {
+            x.elapsed += step;
+        }
+        leaving
     });
     for x in &leaving {
-        let t = (crate::to_f32(now - x.started) / x.snap.motion.seconds).clamp(0.0, 1.0);
+        let t = (x.elapsed / x.snap.motion.seconds).clamp(0.0, 1.0);
         let k = motion::EASE_OUT.at(t);
         let alpha = 1.0 - k;
         let m = x.snap.motion;
@@ -586,8 +606,14 @@ fn paint_exits(ctx: &Context) {
             * TSTransform::from_scaling(scale)
             * TSTransform::from_translation(-o);
         let mut painter = ctx.layer_painter(LayerId::new(x.snap.order, x.snap.key.with("exit")));
-        painter.set_opacity(alpha);
-        for (shapes, tf) in [(&x.snap.fixed, TSTransform::IDENTITY), (&x.snap.moving, tf)] {
+        // The fixed part (a dialog's scrim) holds first, for a dialog that follows this one to
+        // take it over.
+        let fixed = 1.0 - motion::EASE_OUT.at(scrim_exit(x.elapsed, m.seconds));
+        for (shapes, tf, alpha) in [
+            (&x.snap.fixed, TSTransform::IDENTITY, fixed),
+            (&x.snap.moving, tf, alpha),
+        ] {
+            painter.set_opacity(alpha);
             for c in shapes.iter() {
                 let mut shape = c.shape.clone();
                 shape.transform(tf);
@@ -598,6 +624,37 @@ fn paint_exits(ctx: &Context) {
     if !leaving.is_empty() {
         ctx.request_repaint();
     }
+}
+
+/// How far a closed dialog's scrim has faded after `elapsed` seconds of an exit of `seconds`
+/// (0 to 1): it holds for [`SCRIM_HOLD`] first.
+fn scrim_exit(elapsed: f32, seconds: f32) -> f32 {
+    ((elapsed - SCRIM_HOLD) / seconds).clamp(0.0, 1.0)
+}
+
+/// Takes over the scrim of the dialogs that just closed for the dialog `next`: they stop painting
+/// theirs, and the answer is how opaque it was (0 when none was left).
+fn take_scrim(ctx: &Context, next: Id) -> f32 {
+    let pass = ctx.cumulative_pass_nr();
+    ctx.data_mut(|d| {
+        let e = d.get_temp_mut_or_default::<Exits>(exits_id());
+        let mut from: f32 = 0.0;
+        // Closed in the last pass, so its exit has not started.
+        for s in &mut e.open {
+            if s.key != next && s.pass < pass && !s.fixed.is_empty() {
+                s.fixed = Arc::from(Vec::new());
+                from = 1.0;
+            }
+        }
+        for x in &mut e.leaving {
+            if !x.snap.fixed.is_empty() {
+                x.snap.fixed = Arc::from(Vec::new());
+                let gone = scrim_exit(x.elapsed, x.snap.motion.seconds);
+                from = from.max(1.0 - motion::EASE_OUT.at(gone));
+            }
+        }
+        from
+    })
 }
 
 // --------------------------------------------------------------------------------- tooltip
@@ -1295,6 +1352,7 @@ pub struct Dialog<'a> {
     title: String,
     icon: Option<String>,
     destructive: bool,
+    icon_tone: Tone,
     description: Option<String>,
     body: Option<DialogBody<'a>>,
     footer: Footer,
@@ -1318,6 +1376,7 @@ impl<'a> Dialog<'a> {
             title: String::new(),
             icon: None,
             destructive: false,
+            icon_tone: Tone::Accent,
             description: None,
             body: None,
             footer: Footer::default(),
@@ -1342,6 +1401,12 @@ impl<'a> Dialog<'a> {
     /// A glyph in a 30 pt disc before the title.
     pub fn icon(mut self, glyph: &str) -> Self {
         self.icon = Some(glyph.to_owned());
+        self
+    }
+    /// The icon's tone where the dialog is not destructive: Warning for a question asked because
+    /// something may go wrong. Accent by default.
+    pub fn icon_tone(mut self, tone: Tone) -> Self {
+        self.icon_tone = tone;
         self
     }
     /// Destroys something: danger disc and button, focus starts on Cancel, Enter does not confirm.
@@ -1446,13 +1511,24 @@ impl<'a> Dialog<'a> {
         }
         let e = Entrance::of(ctx, id, motion::SLOW, motion::SLOW, false, None);
         let fade = e.fade;
+        // A dialog that follows another takes over its scrim, so the window behind them does not
+        // light up between two questions.
+        let scrim_key = id.with("kit-scrim-from");
+        if fresh {
+            let from = take_scrim(ctx, id);
+            ctx.data_mut(|d| d.insert_temp(scrim_key, from));
+        }
+        let from: f32 = ctx.data(|d| d.get_temp(scrim_key)).unwrap_or(0.0);
+        let scrim = from + (1.0 - from) * fade;
         // Centred on the window, as tall as fits between the tab strip and the status bar.
         let room = modal_room(ctx);
         let max_h = (2.0 * (screen.center().y - room.top()).min(room.bottom() - screen.center().y))
             .min(screen.height() - DIALOG_MARGIN)
             .max(120.0);
         let modal = egui::Modal::new(id.with("modal"))
-            .backdrop_color(theme::palette(ctx).scrim.gamma_multiply(fade))
+            // The entrance below is the only fade: egui's own would take the scrim with it.
+            .area(egui::Modal::default_area(id.with("modal")).fade_in(false))
+            .backdrop_color(theme::palette(ctx).scrim.gamma_multiply(scrim))
             .frame(Frame::NONE)
             .show(ctx, |ui| {
                 let layer = ui.layer_id();
@@ -1461,12 +1537,21 @@ impl<'a> Dialog<'a> {
                 ui.multiply_opacity(fade);
                 let (result, rect) = self.card(ui, max_h, fresh);
                 let center = rect.center();
+                // egui places the modal by its size last pass, so a card that just opened or
+                // changed size is off centre for a frame. It is painted where it belongs.
+                let off = ui.ctx().content_rect().center() - center;
+                let settle = if off.abs().max_elem() > 1.0 {
+                    TSTransform::from_translation(off.round())
+                } else {
+                    TSTransform::IDENTITY
+                };
                 transform_since(
                     ui.ctx(),
                     layer,
                     start,
-                    e.transform(center, DIALOG_SCALE, Vec2::ZERO),
+                    settle * e.transform(center, DIALOG_SCALE, Vec2::ZERO),
                 );
+                let center = settle * center;
                 let end = next_shape(ui.ctx(), layer);
                 record_exit(
                     ui.ctx(),
@@ -1528,6 +1613,7 @@ impl<'a> Dialog<'a> {
             title,
             icon: glyph,
             destructive,
+            icon_tone,
             description,
             body,
             footer,
@@ -1595,11 +1681,8 @@ impl<'a> Dialog<'a> {
                         if let Some(g) = &glyph {
                             let (rect, _) =
                                 ui.allocate_exact_size(Vec2::splat(DISC), Sense::hover());
-                            let (tint, color) = if destructive {
-                                (p.danger_tint(), p.danger)
-                            } else {
-                                (p.accent_tint(), p.accent)
-                            };
+                            let tone = if destructive { Tone::Danger } else { icon_tone };
+                            let (tint, color) = (tone.tint(p), tone.color(p));
                             ui.painter().circle_filled(rect.center(), DISC / 2.0, tint);
                             ui.painter().text(
                                 rect.center(),
@@ -1755,10 +1838,16 @@ impl<'a> Dialog<'a> {
                         // The buttons sit at the right but are made left to right, Cancel first,
                         // so Tab meets them in reading order (the row is placed by its width last
                         // frame).
-                        let width_key = id.with("kit-footer-width");
-                        let last_w: f32 = ctx.data(|d| d.get_temp(width_key)).unwrap_or(0.0);
+                        // Keyed by the labels: a dialog whose step changes has a new width, and
+                        // placing it by the old one would push the card wider for a frame.
+                        let width_key =
+                            id.with(("kit-footer-width", &footer.cancel, &footer.confirm));
+                        let last_w: Option<f32> = ctx.data(|d| d.get_temp(width_key));
                         let slot = Rect::from_min_max(
-                            pos2((row.right() - last_w).max(row.left()), row.top()),
+                            pos2(
+                                last_w.map_or(row.left(), |w| (row.right() - w).max(row.left())),
+                                row.top(),
+                            ),
                             row.max,
                         );
                         let mut cancel_id = None;
@@ -1816,9 +1905,9 @@ impl<'a> Dialog<'a> {
                             },
                         );
                         let width = buttons.response.rect.width();
-                        if (width - last_w).abs() > 0.5 {
+                        if last_w.is_none_or(|w| (width - w).abs() > 0.5) {
                             ctx.data_mut(|d| d.insert_temp(width_key, width));
-                            ctx.request_repaint();
+                            ctx.request_discard("a dialog's footer changed width");
                         }
                         if fresh {
                             let want = initial_focus.unwrap_or(if footer.neutral {
@@ -2532,6 +2621,102 @@ mod tests {
         // Enter clicked the focused Cancel button, never Delete.
         assert_ne!(result, DialogResult::Confirm, "focus {focused:?}");
         assert_eq!(result, DialogResult::Cancel);
+    }
+
+    /// A dialog is seen only at its own size: the pass that measured it is thrown away, also when
+    /// the same dialog moves on to a step with wider buttons.
+    #[test]
+    fn a_dialog_is_never_seen_at_another_size() {
+        // The card's fill, past the empty frame egui adds around it and its shadows.
+        fn widest(shape: &Shape, w: &mut Rect) {
+            match shape {
+                Shape::Vec(v) => v.iter().for_each(|s| widest(s, w)),
+                Shape::Rect(r)
+                    if r.fill.a() > 0
+                        && r.blur_width == 0.0
+                        && r.rect.width() < 700.0
+                        && r.rect.width() > w.width() =>
+                {
+                    *w = r.rect;
+                }
+                _ => {}
+            }
+        }
+        let ctx = context();
+        for step in [false, false, false, true, true, true] {
+            let out = run(&ctx, Vec::new(), |ui| {
+                let _ = Dialog::new("steps")
+                    .title("Sure?")
+                    .description(if step {
+                        "One line.\nAnd another."
+                    } else {
+                        "One line."
+                    })
+                    .footer(|f| {
+                        if step {
+                            f.choice("Send crash reports", "Do not send them");
+                        } else {
+                            f.cancel().confirm("Go");
+                        }
+                    })
+                    .show(ui.ctx());
+            });
+            let mut card = Rect::from_min_size(Pos2::ZERO, Vec2::ZERO);
+            for c in &out.shapes {
+                widest(&c.shape, &mut card);
+            }
+            let wanted = theme::metrics().dialog_width;
+            assert!((card.width() - wanted).abs() < 1.0, "step {step}: {card:?}");
+            let off = card.center() - ctx.content_rect().center();
+            assert!(off.abs().max_elem() <= 1.0, "step {step}: off by {off:?}");
+        }
+    }
+
+    /// The scrim of a dialog that follows another starts where the last one's was.
+    #[test]
+    fn a_following_dialog_keeps_the_scrim_up() {
+        let ctx = context();
+        // egui's own animation time too, which `STILL` sets to nothing.
+        let look = theme::Appearance {
+            reduce_motion: false,
+            ..theme::Appearance::STILL
+        };
+        theme::apply(&ctx, theme::ThemeId::Midnight, look);
+        let scrim = theme::palette(&ctx).scrim;
+        let strength = |out: &egui::FullOutput| {
+            // Every full-window dark fill, composited.
+            let mut clear = 1.0_f32;
+            for c in &out.shapes {
+                if let Shape::Rect(r) = &c.shape
+                    && r.rect.width() >= 700.0
+                    && r.fill.a() > 0
+                {
+                    clear *= 1.0 - f32::from(r.fill.a()) / 255.0;
+                }
+            }
+            1.0 - clear
+        };
+        let ask = |ctx: &Context, id: &str| {
+            let _ = Dialog::new(id)
+                .title("Sure?")
+                .footer(|f| {
+                    f.cancel().confirm("Go");
+                })
+                .show(ctx);
+        };
+        let mut out = run(&ctx, Vec::new(), |ui| ask(ui.ctx(), "one"));
+        for _ in 0..60 {
+            out = run(&ctx, Vec::new(), |ui| ask(ui.ctx(), "one"));
+        }
+        let full = strength(&out);
+        assert!((full - f32::from(scrim.a()) / 255.0).abs() < 0.02, "{full}");
+        // Two frames with neither, then the next question.
+        let gap = strength(&run(&ctx, Vec::new(), |_| {}));
+        assert!(gap > full - 0.02, "the scrim holds: {gap} of {full}");
+        for i in 0..20 {
+            let now = strength(&run(&ctx, Vec::new(), |ui| ask(ui.ctx(), "two")));
+            assert!((now - full).abs() < 0.02, "frame {i}: {now} of {full}");
+        }
     }
 
     /// usersim F13: the button Enter will press (Cancel in a destructive dialog, the primary in

@@ -11,7 +11,7 @@
 
 use egui::Color32;
 
-use super::theme::{Fields, Fill, Palette, Surfaces, Syntax, Tones, contrast as ratio, luminance};
+use super::theme::{Fields, Fill, Palette, Surfaces, Syntax, contrast as ratio, luminance};
 
 fn to_linear(v: u8) -> f32 {
     let v = f32::from(v) / 255.0;
@@ -109,6 +109,15 @@ fn lightness_at(chroma: f32, hue: f32, target: f64) -> f32 {
 fn relit(c: Color32, l: f32) -> Color32 {
     let [_, a, b] = oklab(c);
     at_lightness(l.clamp(0.0, 1.0), a.hypot(b), b.atan2(a))
+}
+
+/// `c` at the lightness of a mid tint, a little more colourful: what a pale wash of it needs to
+/// look like the colour itself.
+pub(crate) fn lifted(c: Color32) -> Color32 {
+    const LIGHTNESS: f32 = 0.74;
+    const CHROMA: f32 = 1.25;
+    let [_, a, b] = oklab(c);
+    at_lightness(LIGHTNESS, a.hypot(b) * CHROMA, b.atan2(a))
 }
 
 /// `hue_of`'s hue and chroma at relative luminance `target`.
@@ -346,12 +355,8 @@ pub fn lift(base: &Palette, reference: &Palette, margin: f64) -> Palette {
         on_danger,
         diff_added: on.color(b.diff_added, r.diff_added),
         diff_removed: on.color(b.diff_removed, r.diff_removed),
-        tones: Tones {
-            accent: on.color(b.tones.accent, r.tones.accent),
-            success: on.color(b.tones.success, r.tones.success),
-            warning: on.color(b.tones.warning, r.tones.warning),
-            danger: on.color(b.tones.danger, r.tones.danger),
-        },
+        // Grounds, not ink: darkened like text they turn khaki. What is written on them is lifted.
+        tones: b.tones,
         control_border: on.color(b.control_border, r.control_border),
         on_tooltip: tip.color(b.on_tooltip, r.on_tooltip),
         on_tooltip_dim: tip.color(b.on_tooltip_dim, r.on_tooltip_dim),

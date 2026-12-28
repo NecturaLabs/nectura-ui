@@ -20,6 +20,7 @@ pub mod avatar;
 pub mod button;
 pub mod chip;
 pub mod choice;
+pub mod crossfade;
 pub mod field;
 pub mod gallery;
 pub mod glass;
@@ -104,7 +105,7 @@ impl Tone {
         }
     }
 
-    /// The tone's 16% tint (banners, callouts, dialog glyph discs).
+    /// The tone's 16% tint (dialog glyph discs).
     pub fn tint(self, p: &Palette) -> Color32 {
         match self {
             Self::Neutral => p.hover_strong(),

@@ -281,6 +281,20 @@ pub fn query_system(ctx: &egui::Context) {
     }
 }
 
+/// The most seconds one frame moves a [`step`] on.
+pub const MAX_STEP: f32 = 1.0 / 30.0;
+
+/// How far this frame moves a change that must be seen: the frame's own time, or [`MAX_STEP`]
+/// after a slow frame, which would otherwise skip the change. Nothing in the second pass of a
+/// frame laid out twice.
+pub fn step(ctx: &egui::Context) -> f32 {
+    if ctx.current_pass_index() > 0 {
+        0.0
+    } else {
+        ctx.input(|i| i.unstable_dt).min(MAX_STEP)
+    }
+}
+
 /// `seconds` at the active theme's pace (`Design::motion`: crisp themes quicker, soft ones
 /// slower), or zero when motion is reduced.
 pub fn time(seconds: f32) -> f32 {
