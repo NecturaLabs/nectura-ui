@@ -296,7 +296,7 @@ pub const MIDNIGHT: Palette = Palette {
         track: hex(0x232429),
         switch_off: hex(0x30323A),
         badge: hex(0x2B2D33),
-        border: hex(0x303338),
+        border: hex(0x2A2C31),
         edge: hex(0x3E4147),
         raised_edge: hex(0x43464C),
         overlay_edge: hex(0x3E4147),
@@ -304,9 +304,9 @@ pub const MIDNIGHT: Palette = Palette {
         track_edge: hex(0x383B40),
         pane_edge: None,
         keycap_edge: hex(0x0B0B0D),
-        raised: Fill::flat(hex(0x2B2D35)),
-        raised_hover: Fill::flat(hex(0x363943)),
-        raised_pressed: Fill::flat(hex(0x25272E)),
+        raised: Fill::flat(hex(0x2B2C32)),
+        raised_hover: Fill::flat(hex(0x37383F)),
+        raised_pressed: Fill::flat(hex(0x25262B)),
         thumb: Fill::flat(hex(0x383A42)),
         keycap: Fill::flat(hex(0x2F3138)),
         tab: Fill::flat(hex(0x26282E)),
@@ -327,9 +327,9 @@ pub const MIDNIGHT: Palette = Palette {
         added_gutter: hex(0x013820),
         removed_gutter: hex(0x5A1820),
         deck: Fill::flat(hex(0x151619)),
-        deck_edge: hex(0x303338),
+        deck_edge: hex(0x2A2C31),
         pane_header: hex(0x0F1012),
-        pane_header_seam: hex(0x303338),
+        pane_header_seam: hex(0x2A2C31),
         knob_edge: None,
         disabled_fill: hex(0x232429),
         disabled_edge: hex(0x34373C),
@@ -344,7 +344,7 @@ pub const MIDNIGHT: Palette = Palette {
         track: hex(0x0B0C0E),
         switch_off: hex(0x30323A),
         badge: hex(0x2A2C32),
-        border: hex(0x303339),
+        border: hex(0x2B2D33),
         edge: hex(0x3E4048),
         raised_edge: hex(0x43464D),
         overlay_edge: hex(0x3E4048),
@@ -499,7 +499,7 @@ pub const DAYLIGHT: Palette = Palette {
         track: hex(0xEFEFF1),
         switch_off: hex(0xD4D4DA),
         badge: hex(0xECECEF),
-        border: hex(0xD1D1D5),
+        border: hex(0xDCDCE0),
         edge: hex(0xBDBCC2),
         raised_edge: hex(0xB6B5BB),
         overlay_edge: hex(0xBDBCC1),
@@ -507,9 +507,9 @@ pub const DAYLIGHT: Palette = Palette {
         track_edge: hex(0xC6C5CA),
         pane_edge: None,
         keycap_edge: hex(0xCDCED5),
-        raised: Fill::flat(hex(0xE3E4ED)),
-        raised_hover: Fill::flat(hex(0xDADBE6)),
-        raised_pressed: Fill::flat(hex(0xD0D2DF)),
+        raised: Fill::flat(hex(0xE6E6EA)),
+        raised_hover: Fill::flat(hex(0xDDDDE2)),
+        raised_pressed: Fill::flat(hex(0xD3D3D9)),
         thumb: Fill::flat(hex(0xFFFFFF)),
         keycap: Fill::flat(hex(0xE4E4EA)),
         tab: Fill::flat(hex(0xFFFFFF)),
@@ -530,9 +530,9 @@ pub const DAYLIGHT: Palette = Palette {
         added_gutter: hex(0xBDEDD2),
         removed_gutter: hex(0xFFD1CE),
         deck: Fill::flat(hex(0xF7F7F8)),
-        deck_edge: hex(0xD1D1D5),
+        deck_edge: hex(0xDCDCE0),
         pane_header: hex(0xFFFFFF),
-        pane_header_seam: hex(0xD1D1D5),
+        pane_header_seam: hex(0xDCDCE0),
         knob_edge: Some(hex(0x94949A)),
         disabled_fill: hex(0xEDEDF0),
         disabled_edge: hex(0xCCCBD0),
@@ -547,7 +547,7 @@ pub const DAYLIGHT: Palette = Palette {
         track: hex(0xE2E4E8),
         switch_off: hex(0xD4D4DA),
         badge: hex(0xDFE1E7),
-        border: hex(0xC8C9CE),
+        border: hex(0xD2D3D8),
         edge: hex(0xB3B5BB),
         raised_edge: hex(0xACAEB4),
         overlay_edge: hex(0xB4B5BA),
@@ -556,16 +556,16 @@ pub const DAYLIGHT: Palette = Palette {
         pane_edge: Some(hex(0xC2C4C9)),
         keycap_edge: hex(0xC9CCD3),
         raised: Fill {
-            top: hex(0xE9ECF7),
-            bottom: hex(0xE0E4F1),
+            top: hex(0xEBECF1),
+            bottom: hex(0xE4E5EB),
         },
         raised_hover: Fill {
-            top: hex(0xE0E4F2),
-            bottom: hex(0xD6DAEA),
+            top: hex(0xE2E3E9),
+            bottom: hex(0xDADBE2),
         },
         raised_pressed: Fill {
-            top: hex(0xD0D4E3),
-            bottom: hex(0xD4D8E6),
+            top: hex(0xD2D3DB),
+            bottom: hex(0xD6D7DE),
         },
         thumb: Fill {
             top: hex(0xFFFFFF),
@@ -700,7 +700,7 @@ pub const OBSERVATORY: Palette = Palette {
         track: hex(0x202839),
         switch_off: hex(0x2A3346),
         badge: hex(0x232B3E),
-        border: hex(0x2C3345),
+        border: hex(0x272E3E),
         edge: hex(0x384154),
         raised_edge: hex(0x3E465A),
         overlay_edge: hex(0x384155),
@@ -731,9 +731,9 @@ pub const OBSERVATORY: Palette = Palette {
         added_gutter: hex(0x003D2A),
         removed_gutter: hex(0x5A1A27),
         deck: Fill::flat(hex(0x111723)),
-        deck_edge: hex(0x2C3345),
+        deck_edge: hex(0x272E3E),
         pane_header: hex(0x0B0F19),
-        pane_header_seam: hex(0x2C3345),
+        pane_header_seam: hex(0x272E3E),
         knob_edge: None,
         disabled_fill: hex(0x1E2637),
         disabled_edge: hex(0x2F3749),
@@ -748,7 +748,7 @@ pub const OBSERVATORY: Palette = Palette {
         track: hex(0x262F44),
         switch_off: hex(0x2A3346),
         badge: hex(0x232B3E),
-        border: hex(0x2B3344),
+        border: hex(0x272F3F),
         edge: hex(0x384155),
         raised_edge: hex(0x3D465A),
         overlay_edge: hex(0x384155),
@@ -4849,7 +4849,7 @@ mod tests {
         let s = OBSERVATORY.standard;
         assert_eq!(
             [s.bg, s.panel, s.border, s.primary.top],
-            [hex(0x0B0F19), hex(0x111723), hex(0x2C3345), hex(0x646CD6)]
+            [hex(0x0B0F19), hex(0x111723), hex(0x272E3E), hex(0x646CD6)]
         );
         assert_eq!(OBSERVATORY.focus, hex(0x7F89FF));
         assert_eq!(
@@ -4902,7 +4902,7 @@ mod tests {
         let s = MIDNIGHT.standard;
         assert_eq!(
             [s.bg, s.panel, s.elevated, s.border],
-            [hex(0x0F1012), hex(0x151619), hex(0x1B1C20), hex(0x303338)]
+            [hex(0x0F1012), hex(0x151619), hex(0x1B1C20), hex(0x2A2C31)]
         );
         assert_eq!(
             [MIDNIGHT.text, MIDNIGHT.text_dim, MIDNIGHT.focus],
@@ -4911,7 +4911,7 @@ mod tests {
         let d = DAYLIGHT.standard;
         assert_eq!(
             [d.bg, d.panel, d.border],
-            [hex(0xFFFFFF), hex(0xF7F7F8), hex(0xD1D1D5)]
+            [hex(0xFFFFFF), hex(0xF7F7F8), hex(0xDCDCE0)]
         );
         assert_eq!(DAYLIGHT.text, hex(0x18181B));
         for p in [&MIDNIGHT, &DAYLIGHT] {
@@ -5334,7 +5334,8 @@ mod tests {
 
     /// A control, a card, a floating layer and a seam can be told from the ground they lie on in
     /// every theme: a card, a layer and a seam by its line, a control by its fill, and at high
-    /// contrast by its ring.
+    /// contrast by its ring. A seam is the softest: the grounds it parts differ already, and it is
+    /// there to be felt rather than seen (owner, 28 Dec 2026).
     #[test]
     fn components_stand_apart_from_their_grounds() {
         let mut failures = Vec::new();
@@ -5376,7 +5377,7 @@ mod tests {
                 for (what, color, least) in controls.into_iter().chain([
                     ("card", s.edge, 1.65),
                     ("floating layer", s.overlay_edge, 1.65),
-                    ("seam", s.border, 1.35),
+                    ("seam", s.border, 1.22),
                 ]) {
                     // A seam in a layer lies on its own fill, at the lines' lower floor.
                     // A track lies on the action bar's card, never on Deeper's gutter.

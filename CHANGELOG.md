@@ -39,6 +39,7 @@ the API. Applications pin a commit through their submodule pointer; each release
 - `ToolButton` is an icon beside its label in every density. `ToolLayout`, `ToolButton::layout`,
   `Metrics::tool_layout` and `Metrics::tool_min_width` are removed; `tool_divider` is a gap.
 - The two top bars are one surface with no seam between them.
+- Seams are softer in every theme, and the raised greys are neutral instead of leaning blue.
 - `Palette::tonal` and `Palette::pill` return their ring as an `Option`.
 
 - A context menu outlines the row it acts on while it is open.
