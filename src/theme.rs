@@ -1665,7 +1665,7 @@ impl Palette {
         Self::tint(self.selection, self.selection_alpha)
     }
 
-    /// Status tints (16% of the theme's [`Tones`]): dialog glyph discs and callouts.
+    /// Status tints (16% of the theme's [`Tones`]): dialog glyph discs.
     pub fn success_tint(&self) -> Color32 {
         Self::tint(self.tones.success, TONE_ALPHA)
     }
@@ -1674,7 +1674,7 @@ impl Palette {
         Self::tint(self.tones.warning, TONE_ALPHA)
     }
 
-    /// The danger wash: the destructive dialog's glyph disc and danger callouts.
+    /// The danger wash: the destructive dialog's glyph disc.
     pub fn danger_tint(&self) -> Color32 {
         Self::tint(self.tones.danger, TONE_ALPHA)
     }
@@ -1695,7 +1695,7 @@ impl Palette {
         ];
         match status.into_iter().find(|(text, _)| *text == c) {
             Some((_, wash)) => wash,
-            None if self.dark || self.strict => c,
+            None if self.dark => c,
             None => crate::contrast::lifted(c),
         }
     }
@@ -4453,23 +4453,63 @@ mod tests {
         ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt()
     }
 
-    /// On white, a badge or a pill keeps the colour it stands for: its wash gives more colour for
-    /// the light it takes than one mixed from the text-grade colour, which goes beige and grey.
+    /// On a light ground, a badge or a pill keeps the colour it stands for: its wash has the hue
+    /// it was made from, and more colour for the light it takes than one mixed from the
+    /// text-grade colour, which goes beige and grey.
     #[test]
     fn light_washes_keep_their_colour() {
-        let p = ThemeId::Daylight.palette();
-        let ground = p.surfaces(Style::Standard).pane;
-        let clean = |c: Color32| {
-            let [l, a, b] = crate::contrast::oklab(over(Palette::badge_fill(c), ground));
-            a.hypot(b) / (1.0 - l)
-        };
-        let status = [p.accent, p.success, p.warning, p.danger];
-        for c in p.lanes.into_iter().chain(status) {
-            let (washed, plain) = (clean(p.wash(c)), clean(c));
-            assert!(washed > plain, "{c:?}: {washed} against {plain}");
+        const HUE_DRIFT: f32 = 0.35;
+        for p in every_palette().into_iter().filter(|p| !p.dark) {
+            let ground = p.surfaces(Style::Standard).pane;
+            let seen = |c: Color32| {
+                let [l, a, b] = crate::contrast::oklab(over(Palette::badge_fill(c), ground));
+                let [base, ..] = crate::contrast::oklab(ground);
+                (a.hypot(b) / (base - l), b.atan2(a))
+            };
+            let status = [p.accent, p.accent2, p.success, p.warning, p.danger];
+            for c in p.lanes.into_iter().chain(status) {
+                let [_, a, b] = crate::contrast::oklab(c);
+                // The neutral lane has no hue to speak of.
+                if a.hypot(b) < 0.05 {
+                    continue;
+                }
+                let (washed, hue) = seen(p.wash(c));
+                assert!(washed > seen(c).0, "{}: {c:?} went dull", p.name);
+                let turned = (hue - b.atan2(a)).rem_euclid(std::f32::consts::TAU);
+                let drift = turned.min(std::f32::consts::TAU - turned);
+                assert!(drift < HUE_DRIFT, "{}: {c:?} turned by {drift}", p.name);
+            }
         }
         let midnight = ThemeId::Midnight.palette();
         assert_eq!(midnight.wash(midnight.lanes[0]), midnight.lanes[0]);
+    }
+
+    /// What a banner and a callout stand on keeps their text and their icon readable.
+    #[test]
+    fn notices_are_readable_on_their_grounds() {
+        let mut failures = Vec::new();
+        for p in every_palette() {
+            for style in Style::ALL {
+                let s = p.surfaces(style);
+                let mut gate = Gate::new(p, style);
+                let (text_min, ..) = targets(p);
+                for (on, bg) in grounds(s, Style::Standard) {
+                    for (name, ground) in [
+                        ("banner", s.elevated),
+                        ("callout", over(p.hover_strong(), bg)),
+                        ("light callout", s.pane),
+                    ] {
+                        let place = format!("{name} on {on}");
+                        gate.need("text", p.text, &place, ground, text_min);
+                        for tone in [p.accent, p.success, p.warning, p.danger] {
+                            gate.need("icon", tone, &place, ground, 3.0);
+                        }
+                    }
+                }
+                failures.extend(gate.failures);
+            }
+        }
+        assert!(failures.is_empty(), "{}", failures.join("\n"));
     }
 
     /// Two branches never draw in look-alike colours: every pair of a theme's lanes at least

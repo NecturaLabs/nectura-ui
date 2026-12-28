@@ -597,6 +597,8 @@ const NOTICE_EDGE_ALPHA: u8 = 110;
 fn notice_edge(tone: Tone, p: &Palette) -> Color32 {
     match tone {
         Tone::Neutral => p.s().border,
+        // High contrast outlines a warning no weaker than a remark.
+        tone if p.strict => tone.color(p),
         // A pale edge disappears on a light ground: there it is the tone's own colour, whole.
         tone if !p.dark => p.wash(tone.color(p)),
         tone => Palette::tint(p.wash(tone.color(p)), NOTICE_EDGE_ALPHA),
@@ -747,7 +749,7 @@ const INSET_PAD: Margin = Margin::symmetric(10, 8);
 /// Gap between an empty state's keys and what they do (as between two chords of a sequence).
 const HINT_GAP: f32 = 6.0;
 
-/// An inline note in a pane or dialog, as wide as the room it is given: the tone's tint, an icon,
+/// An inline note in a pane or dialog, as wide as the room it is given: neutral, with the tone in its edge and icon,
 /// optional title, wrapped text and up to two ghost actions under it, their labels in line with
 /// the text. No side bar.
 #[derive(Debug, Clone)]
@@ -830,7 +832,7 @@ impl Callout {
                 tone if tone != Tone::Neutral && !p.dark => p.s().pane,
                 _ => p.hover_strong(),
             })
-            .stroke(Stroke::new(1.0, notice_edge(self.tone, p)))
+            .stroke(Stroke::new(paint::edge(), notice_edge(self.tone, p)))
             .corner_radius(CornerRadius::same(m.radius))
             .inner_margin(CALLOUT_PAD)
             .show(ui, |ui| {
