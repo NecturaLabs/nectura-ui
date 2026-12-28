@@ -1833,21 +1833,6 @@ impl Palette {
         (fill, ring, label)
     }
 
-    /// A badge or a chip in colour `c`: an opaque ground in its hue, a step calmer than a ref pill's
-    /// ([`Self::pill`]), and a label in the same hue that reads on it. A wash of the colour over the
-    /// surface instead came out as a grey with a cast.
-    pub fn badge(&self, c: Color32) -> (Color32, Color32) {
-        let s = self.s();
-        let wash = self.wash(c);
-        if self.dark {
-            let fill = crate::contrast::deepened(wash, BADGE_DARK);
-            (fill, self.ink(mix(c, self.text, BADGE_LABEL), fill))
-        } else {
-            let fill = mix(s.pane, wash, PILL_LIGHT[0]);
-            (fill, self.ink(c, fill))
-        }
-    }
-
     /// Text or an icon in colour `fg` drawn on the translucent `fill` in the active style: `fg`
     /// moved towards the text colour just enough to read at 4.5:1 on that fill over every
     /// component surface, so it keeps its hue wherever the component is drawn.
@@ -1877,9 +1862,14 @@ impl Palette {
         Self::tint(c, 61)
     }
 
-    /// A 24% wash of `c`, for a label in a colour that is not the theme's (a host's own label).
+    /// Fill of a count badge in colour `c` (24%).
     pub const fn badge_fill(c: Color32) -> Color32 {
         Self::tint(c, 61)
+    }
+
+    /// Fill of a danger count badge (22% of `danger_base`), labelled in `ink(danger, ..)`.
+    pub fn danger_badge_fill(&self) -> Color32 {
+        Self::tint(self.danger_base, 56)
     }
 
     /// Fill of a file status letter in colour `c` (18%).
@@ -1990,10 +1980,6 @@ const TONAL_LIGHT: [f32; 3] = [0.24, 0.32, 0.40];
 /// theme the `OKLab` lightness of the lane's colour, on a light one its share over white.
 const PILL_DARK: [f32; 2] = [0.44, 0.51];
 const PILL_LIGHT: [f32; 2] = [0.24, 0.36];
-/// A badge's ground on a dark theme ([`Palette::badge`]): a step under a ref pill's.
-const BADGE_DARK: f32 = 0.40;
-/// How far a badge's label on a dark theme moves from its colour to the text colour.
-const BADGE_LABEL: f32 = 0.3;
 const TONAL_STRICT: [f32; 3] = [0.16, 0.22, 0.28];
 const TONAL_RING: f32 = 0.6;
 /// How far a tonal label on a dark theme moves from its colour to the text colour.
@@ -4277,7 +4263,7 @@ mod tests {
                         Palette::change_fill(p.wash(c)),
                     ];
                     if c == p.danger {
-                        fills.push(Palette::tint(c, 56));
+                        fills.extend([Palette::tint(c, 56), p.danger_badge_fill()]);
                     }
                     for fill in fills {
                         let ink = p.ink_on(s, c, fill);
@@ -4336,9 +4322,9 @@ mod tests {
         }
     }
 
-    /// The tones of the built-in themes are far enough apart to be told by eye, as a glyph and as a
-    /// badge's ground: measured in `Oklab`, where equal distances look alike. Quiet stands near
-    /// neutral on purpose. A custom accent can be any hue, so it is left out.
+    /// The tones of the built-in themes are far enough apart to be told by eye, as text and glyphs:
+    /// measured in `Oklab`, where equal distances look alike. Quiet stands near neutral on purpose.
+    /// A custom accent can be any hue, so it is left out.
     #[test]
     fn tones_are_told_apart_by_eye() {
         use crate::kit::Tone;
@@ -4356,58 +4342,18 @@ mod tests {
                 for (i, a) in Tone::ALL.into_iter().enumerate() {
                     for b in &Tone::ALL[..i] {
                         let near = a == Tone::Quiet && *b == Tone::Neutral;
-                        let ink = apart(a.color(p), b.color(p));
-                        let mut pairs = vec![("ink", ink)];
-                        if *b != Tone::Neutral {
-                            pairs.push((
-                                "ground",
-                                apart(p.badge(a.color(p)).0, p.badge(b.color(p)).0),
-                            ));
-                        }
-                        for (what, d) in pairs {
-                            // On a light theme the grounds are pale, and closer.
-                            let floor = if near || !p.dark { QUIET } else { APART };
-                            if d < floor {
-                                failures.push(format!(
-                                    "{} strict {} {what} {a:?} {b:?}: {d:.3}",
-                                    p.name, p.strict
-                                ));
-                            }
+                        let floor = if near { QUIET } else { APART };
+                        let d = apart(a.color(p), b.color(p));
+                        if d < floor {
+                            let strict = p.strict;
+                            failures
+                                .push(format!("{} strict {strict} {a:?} {b:?}: {d:.3}", p.name));
                         }
                     }
                 }
             }
         }
         assert!(failures.is_empty(), "{}", failures.join("\n"));
-    }
-
-    /// A badge's ground keeps the hue of its colour and stays colourful: mixed into a grey, amber
-    /// came out khaki and red came out brown.
-    #[test]
-    fn badge_grounds_keep_their_hue() {
-        use crate::kit::Tone;
-
-        for theme in ThemeId::BUILT_IN {
-            let p = theme.palette();
-            let ground = p.standard.pane;
-            for tone in Tone::ALL
-                .into_iter()
-                .filter(|t| *t != Tone::Neutral && *t != Tone::Quiet)
-            {
-                let c = tone.color(p);
-                let [_, a, b] = crate::contrast::oklab(p.wash(c));
-                let [_, x, y] = crate::contrast::oklab(p.badge(c).0);
-                let turned = (y.atan2(x) - b.atan2(a)).rem_euclid(std::f32::consts::TAU);
-                let drift = turned.min(std::f32::consts::TAU - turned);
-                assert!(drift < 0.2, "{} {tone:?} turned by {drift}", p.name);
-                let [_, x0, y0] = crate::contrast::oklab(over(Palette::badge_fill(c), ground));
-                assert!(
-                    !p.dark || x.hypot(y) > x0.hypot(y0),
-                    "{} {tone:?} is as dull as a wash",
-                    p.name
-                );
-            }
-        }
     }
 
     /// What can sit behind a glass layer: the extremes and the primaries, each clamped by

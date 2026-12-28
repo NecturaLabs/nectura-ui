@@ -127,7 +127,8 @@ impl Badge {
     }
 
     fn font(&self) -> FontId {
-        let family = if self.mono {
+        let mono = self.mono || self.tone == Tone::Accent;
+        let family = if mono {
             FontFamily::Monospace
         } else {
             theme::semibold()
@@ -144,16 +145,25 @@ impl Badge {
                 _ => (s.primary, p.on_accent),
             };
         }
-        let color = match (self.hue, self.tone) {
-            (Some(hue), _) => hue,
-            (None, Tone::Neutral) => {
-                let ink = if self.muted { p.text_dim } else { p.text };
-                return (Fill::flat(s.badge), ink);
+        if let Some(c) = self.hue {
+            let fill = Palette::badge_fill(p.wash(c));
+            return (Fill::flat(fill), p.ink(c, fill));
+        }
+        match self.tone {
+            Tone::Neutral => (
+                Fill::flat(s.badge),
+                if self.muted { p.text_dim } else { p.text },
+            ),
+            Tone::Danger => {
+                let fill = p.danger_badge_fill();
+                (Fill::flat(fill), p.ink(p.danger, fill))
             }
-            (None, tone) => tone.color(p),
-        };
-        let (fill, ink) = p.badge(color);
-        (Fill::flat(fill), ink)
+            tone => {
+                let c = tone.color(p);
+                let fill = Palette::badge_fill(p.wash(c));
+                (Fill::flat(fill), p.ink(c, fill))
+            }
+        }
     }
 
     /// Its size: `badge_height` tall, at least as wide, 5 pt either side of the text.
@@ -707,11 +717,14 @@ impl Chip {
         self.show(ui)
     }
 
-    /// The chip's fill (a badge's in its tone; none when neutral) and its label colour.
+    /// The chip's fill (the tone's tint; none when neutral) and its label colour.
     pub fn colors(&self, p: &Palette) -> (Color32, Color32) {
         match self.tone {
             Tone::Neutral => (Color32::TRANSPARENT, p.text_dim),
-            tone => p.badge(tone.color(p)),
+            tone => {
+                let fill = tone.tint(p);
+                (fill, p.ink(tone.color(p), fill))
+            }
         }
     }
 
