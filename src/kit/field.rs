@@ -7,18 +7,10 @@
 //! counter, stepper) once the edit's hover and focus are known. A label above, and a helper or
 //! error message below, are optional. Text fields always show focus, whatever the input modality.
 //!
-//! **The well** (`look`). A field is a well one step off whatever surface it sits on: a
-//! translucent wash of `text` in a dark theme, as strong as every text colour allows on every
-//! surface; in a light theme a plate as light as the lightest surface, edged. Either way a field
-//! reads as a field on the pane, the chrome, a card or a dialog alike. Deeper adds the `Field`
-//! material's inner shadow along the top (a recess). Text stops at the well's inner edge, clear of the trailing slot.
-//!
-//! **The edge** is one even hairline at rest, as quiet as the edges of the buttons and selects
-//! beside it: the quietest mix of `edge` and `control_border` that still traces the well on every
-//! surface (`QUIET_EDGE_MIN`); high contrast keeps an input outline of 4.5:1. Hover takes it to
-//! `control_border`, focus to `focus` with the halo, an error to `danger_base`. Disabled fields use
-//! the theme's disabled tokens; read-only ones have no well and the theme's plain edge, so neither
-//! looks like a field waiting for input.
+//! The field reads by its fill. A wash of text colour lifts dark surfaces and shades light
+//! ones. Hover deepens the wash where contrast permits. High contrast keeps a 4.5:1 outline
+//! and a light plate in light themes. Focus and errors always ring the well. Read-only values
+//! have a plain edge and no fill. Deeper adds the Field material's inner shadow.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -51,13 +43,6 @@ const ERROR_HALO_ALPHA: u8 = 46;
 const FOCUS_LINE: f32 = 2.0;
 /// How far the light launcher moves to a button's fill on hover.
 const LAUNCHER_HOVER: f32 = 0.35;
-/// The well: `text` at this alpha at most (less where a text colour would not read), and this
-/// much more while hovered.
-const WELL_ALPHA: u8 = 16;
-const HOVER_ALPHA: u8 = 6;
-/// The resting edge outside high contrast: like the other controls' edges, clear enough that the
-/// well never fades into the surface under it. High contrast keeps the input-outline target.
-const QUIET_EDGE_MIN: f64 = 1.9;
 /// Text areas: the column guide shows once a line comes this close to it.
 const GUIDE_REACH: f32 = theme::XL;
 /// The summary counter turns `warning` past 50 characters. It is advice, however long the text gets:
@@ -124,13 +109,13 @@ pub(crate) fn look(p: &'static Palette, style: Style) -> FieldLook {
     let s = p.surfaces(style);
     let grounds = grounds(p, style);
     let (text_min, dim_min, faint_min, rim_min) = targets(p);
-    let rim_min = if p.strict { rim_min } else { QUIET_EDGE_MIN };
     let reads_over = |wash: Color32| {
         grounds.iter().all(|g| {
             let c = theme::over(wash, *g);
             theme::contrast(p.text, c) >= text_min
                 && theme::contrast(p.text_dim, c) >= dim_min
                 && theme::contrast(p.text_faint, c) >= faint_min
+                && theme::contrast(p.focus, c) >= rim_min
         })
     };
     // As much of `text` as every text colour allows on every surface.
@@ -141,13 +126,10 @@ pub(crate) fn look(p: &'static Palette, style: Style) -> FieldLook {
             .find(|w| reads_over(*w))
             .unwrap_or(Color32::TRANSPARENT)
     };
-    // A dark theme's well is a faint lift of the surface; a light theme's is a plate as light as
-    // the lightest surface it can sit on, which reads as a place to type, where a grey well read
-    // as a disabled control.
-    let (wash, hover_wash) = if p.dark {
+    let (wash, hover_wash) = if p.dark || !p.strict {
         (
-            strongest(WELL_ALPHA),
-            strongest(WELL_ALPHA.saturating_add(HOVER_ALPHA)),
+            strongest(theme::FIELD_ALPHA),
+            strongest(theme::FIELD_HOVER_ALPHA),
         )
     } else {
         let plate = grounds
@@ -156,16 +138,20 @@ pub(crate) fn look(p: &'static Palette, style: Style) -> FieldLook {
             .unwrap_or(s.pane);
         (plate, plate)
     };
-    let wells = grounds.map(|g| theme::over(wash, g));
-    let base = (0..=20)
-        .map(|i| theme::mix(s.edge, p.control_border, crate::count_f32(i) / 20.0))
-        .find(|e| {
-            grounds
-                .iter()
-                .chain(&wells)
-                .all(|g| theme::contrast(*e, *g) >= rim_min)
-        })
-        .unwrap_or(p.control_border);
+    let base = if p.strict {
+        let wells = grounds.map(|g| theme::over(wash, g));
+        (0..=20)
+            .map(|i| theme::mix(s.edge, p.control_border, crate::count_f32(i) / 20.0))
+            .find(|e| {
+                grounds
+                    .iter()
+                    .chain(&wells)
+                    .all(|g| theme::contrast(*e, *g) >= rim_min)
+            })
+            .unwrap_or(p.control_border)
+    } else {
+        Color32::TRANSPARENT
+    };
     let side = if p.strict { base } else { s.edge };
     let l = FieldLook {
         wash,
@@ -700,14 +686,19 @@ impl<'t> Core<'t> {
             }
         }
         let edge = if !enabled {
-            (s.disabled_edge, s.disabled_edge)
+            let ink = if p.strict {
+                s.disabled_edge
+            } else {
+                Color32::TRANSPARENT
+            };
+            (ink, ink)
         } else if self.read_only {
             (look.side, look.side)
         } else if error.is_some() {
             (p.danger_base, p.danger_base)
         } else {
             let to = |c: Color32| {
-                c.lerp_to_gamma(p.control_border, hover_t)
+                c.lerp_to_gamma(p.control_border, if p.strict { hover_t } else { 0.0 })
                     .lerp_to_gamma(p.focus, focus_t)
             };
             (to(look.base), to(look.base))
@@ -1959,19 +1950,15 @@ mod tests {
         }
     }
 
-    /// O10: a field is a well a step off every surface it can sit on, every text colour reads
-    /// on it there (the placeholder is `text_faint`: 4.5:1, 5.5:1 strict), and its resting edge
-    /// traces the well on every surface without the weight of an input outline; high contrast
-    /// keeps the outline (4.5:1). In every theme.
+    /// Fields keep text legible on every ground, including on hover.
     #[test]
-    fn a_field_is_a_readable_well_with_a_quiet_accessible_edge_in_every_theme() {
+    fn fields_read_by_fill_and_high_contrast_keeps_its_outline() {
         for (id, high) in theme::ThemeId::ALL
             .into_iter()
             .flat_map(|t| [(t, false), (t, true)])
         {
             let p = id.shown_palette(high);
             let (text_min, dim_min, faint_min, rim_min) = targets(p);
-            let rim_min = if p.strict { rim_min } else { QUIET_EDGE_MIN };
             for style in Style::ALL {
                 let l = look(p, style);
                 for (i, ground) in grounds(p, style).into_iter().enumerate() {
@@ -1988,15 +1975,17 @@ mod tests {
                             "{at}: placeholder"
                         );
                     }
-                    // At rest; hovered, the whole edge turns `control_border`.
                     let well = theme::over(l.wash, ground);
-                    for against in [ground, well] {
-                        assert!(
-                            theme::contrast(l.base, against) >= rim_min,
-                            "{at}: the edge traces the field"
-                        );
+                    if p.strict {
+                        for against in [ground, well] {
+                            assert!(theme::contrast(l.base, against) >= rim_min, "{at}: outline");
+                        }
+                        assert_eq!(l.side, l.base);
+                    } else {
+                        assert_eq!(l.base, Color32::TRANSPARENT, "{at}: resting outline");
+                        assert_eq!(l.side, p.surfaces(style).edge);
                     }
-                    if p.dark {
+                    if p.dark || !p.strict {
                         assert!(
                             theme::contrast(well, ground) > 1.05,
                             "{at}: the well is a step off its surface ({:.3})",
@@ -2010,15 +1999,6 @@ mod tests {
                             "{at}: the plate is never darker than its surface"
                         );
                     }
-                    assert!(
-                        theme::contrast(l.side, ground) <= theme::contrast(l.base, ground) + 0.01,
-                        "{at}: a read-only edge is no louder than a field waiting for input"
-                    );
-                    assert!(
-                        theme::contrast(l.base, ground)
-                            <= theme::contrast(p.control_border, ground) + 0.01,
-                        "{at}: rest is no louder than hover"
-                    );
                 }
             }
         }

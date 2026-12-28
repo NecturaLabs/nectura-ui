@@ -691,13 +691,25 @@ impl Button {
                     Some(t) if enabled => t.color(p),
                     _ => label,
                 };
+                // Inter and Phosphor have different baselines. Align the visible glyph
+                // with the capitals, independent of descenders in this particular label.
+                let mark_y = if let Some(g) = &icon
+                    && !text.is_empty()
+                    && g.mesh_bounds.is_positive()
+                {
+                    let cap = painter.layout_no_wrap("H".into(), font, label);
+                    cy + (cap.mesh_bounds.center().y - cap.size().y * 0.5)
+                        - (g.mesh_bounds.center().y - g.size().y * 0.5)
+                } else {
+                    cy
+                };
                 let on_fill = !enabled;
                 paint_mark(
                     &painter,
                     &mut shapes,
                     mark(&ctx, response.id, operation),
                     icon.as_ref(),
-                    pos2(x + w / 2.0, cy),
+                    pos2(x + w / 2.0, mark_y),
                     m.icon_md,
                     m.icon_md * 0.38,
                     icon_color,
@@ -2231,6 +2243,17 @@ mod tests {
             walk(&c.shape, &mut out);
         }
         out
+    }
+
+    #[test]
+    fn a_small_button_centres_the_icon_on_the_capitals() {
+        let ctx = testkit::ctx();
+        let shapes = frame(&ctx, Vec::new(), |ui| {
+            Button::new("H").size(Size::Sm).icon(icon::PLUS).show(ui);
+        });
+        let drawn = glyphs(&shapes);
+        let y = |name: &str| drawn.iter().find(|t| t.0 == name).unwrap().3.y;
+        assert!((y("H") - y(icon::PLUS)).abs() <= 0.5, "{drawn:?}");
     }
 
     /// Whether a frame painted a spinner (its faint circle).

@@ -704,6 +704,7 @@ pub struct UnderlineTabs<'a, T: PartialEq + Clone> {
     counts: Vec<(usize, String)>,
     label: String,
     closable: bool,
+    seam: bool,
     enabled: bool,
     id_salt: Option<Id>,
     force: Option<(usize, ForceState)>,
@@ -732,6 +733,7 @@ impl<'a, T: PartialEq + Clone> UnderlineTabs<'a, T> {
             counts: Vec::new(),
             label: String::new(),
             closable: false,
+            seam: true,
             enabled: true,
             id_salt: None,
             force: None,
@@ -746,6 +748,11 @@ impl<'a, T: PartialEq + Clone> UnderlineTabs<'a, T> {
     /// The tab list's accessible name.
     pub fn label(mut self, label: impl Into<String>) -> Self {
         self.label = label.into();
+        self
+    }
+    /// Hide the baseline when the parent draws its own separator.
+    pub fn seam(mut self, visible: bool) -> Self {
+        self.seam = visible;
         self
     }
     /// Each tab gets a close button (and closes on a middle click); `show` returns which.
@@ -915,12 +922,14 @@ impl<'a, T: PartialEq + Clone> UnderlineTabs<'a, T> {
             } else {
                 super::disabled_mark(p, s)
             };
-            paint::seam_h(
-                &painter,
-                row.x_range(),
-                row.bottom() - paint::SEAM * 0.5,
-                s.border,
-            );
+            if self.seam {
+                paint::seam_h(
+                    &painter,
+                    row.x_range(),
+                    row.bottom() - paint::SEAM * 0.5,
+                    s.border,
+                );
+            }
             let top_radius = CornerRadius {
                 nw: m.radius,
                 ne: m.radius,

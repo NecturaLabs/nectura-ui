@@ -35,8 +35,8 @@ use crate::theme::{self, Elevation, Fill};
 
 /// Room kept between a dialog card and the window edges (both sides together).
 const DIALOG_MARGIN: f32 = 28.0;
-/// The dialog's glyph disc.
-const DISC: f32 = 30.0;
+/// Minimum height of a dialog title row.
+const TITLE_HEIGHT: f32 = 30.0;
 /// Gap between a tooltip or popover and its anchor.
 const TOOLTIP_GAP: f32 = 8.0;
 pub(crate) const POPOVER_GAP: f32 = 6.0;
@@ -1076,6 +1076,7 @@ pub struct Popover<'a> {
     anchor: &'a Response,
     width: Option<f32>,
     above: bool,
+    gap: f32,
     open: Option<&'a mut bool>,
     force: Option<ForceState>,
 }
@@ -1087,9 +1088,15 @@ impl<'a> Popover<'a> {
             anchor,
             width: None,
             above: false,
+            gap: POPOVER_GAP,
             open: None,
             force: None,
         }
+    }
+    /// Space between the anchor and the panel, including any surrounding chrome.
+    pub fn gap(mut self, gap: f32) -> Self {
+        self.gap = gap;
+        self
     }
     /// Opens it above the anchor where there is room (default: below).
     pub fn above(mut self) -> Self {
@@ -1123,6 +1130,7 @@ impl<'a> Popover<'a> {
             anchor,
             width,
             above,
+            gap,
             open,
             force,
         } = self;
@@ -1133,7 +1141,7 @@ impl<'a> Popover<'a> {
             .id(id)
             .kind(PopupKind::Popup)
             .frame(Frame::NONE)
-            .gap(POPOVER_GAP)
+            .gap(gap)
             .align(if above {
                 RectAlign::TOP_START
             } else {
@@ -1388,7 +1396,7 @@ impl<'a> Dialog<'a> {
             title: String::new(),
             icon: None,
             destructive: false,
-            icon_tone: Tone::Accent,
+            icon_tone: Tone::Neutral,
             description: None,
             body: None,
             footer: Footer::default(),
@@ -1410,7 +1418,7 @@ impl<'a> Dialog<'a> {
         self.title = title.into();
         self
     }
-    /// A glyph in a 30 pt disc before the title.
+    /// A glyph before the title.
     pub fn icon(mut self, glyph: &str) -> Self {
         self.icon = Some(glyph.to_owned());
         self
@@ -1421,7 +1429,7 @@ impl<'a> Dialog<'a> {
         self.icon_tone = tone;
         self
     }
-    /// Destroys something: danger disc and button, focus starts on Cancel, Enter does not confirm.
+    /// Destroys something: danger glyph and button, focus starts on Cancel, Enter does not confirm.
     pub fn destructive(mut self) -> Self {
         self.destructive = true;
         self
@@ -1660,7 +1668,7 @@ impl<'a> Dialog<'a> {
         let w = width
             .points(&ctx)
             .min(screen.width() - DIALOG_MARGIN)
-            .min(ui.available_width().max(DISC * 4.0));
+            .min(ui.available_width().max(TITLE_HEIGHT * 4.0));
         let pad = m.dialog_pad;
         let mut result = DialogResult::Open;
         let enter = ctx.input(|i| i.key_pressed(Key::Enter));
@@ -1689,18 +1697,17 @@ impl<'a> Dialog<'a> {
                     let top = ui.cursor().top();
                     // Title row.
                     let title_row = ui.horizontal(|ui| {
-                        ui.spacing_mut().item_spacing.x = 10.0;
+                        ui.spacing_mut().item_spacing.x = theme::SM;
                         if let Some(g) = &glyph {
-                            let (rect, _) =
-                                ui.allocate_exact_size(Vec2::splat(DISC), Sense::hover());
+                            let (rect, _) = ui
+                                .allocate_exact_size(vec2(m.icon_lg, TITLE_HEIGHT), Sense::hover());
                             let tone = if destructive { Tone::Danger } else { icon_tone };
-                            let (tint, color) = (tone.tint(p), tone.color(p));
-                            ui.painter().circle_filled(rect.center(), DISC / 2.0, tint);
+                            let color = tone.color(p);
                             ui.painter().text(
                                 rect.center(),
                                 Align2::CENTER_CENTER,
                                 g,
-                                FontId::proportional(m.icon_md),
+                                FontId::proportional(m.icon_lg),
                                 color,
                             );
                         }
@@ -1712,7 +1719,7 @@ impl<'a> Dialog<'a> {
                         };
                         let title_w = (ui.available_width() - close_w).max(0.0);
                         ui.allocate_ui_with_layout(
-                            vec2(title_w, DISC),
+                            vec2(title_w, TITLE_HEIGHT),
                             Layout::left_to_right(Align::Center),
                             |ui| {
                                 ui.set_min_width(title_w);
@@ -3283,6 +3290,34 @@ mod tests {
         out.shapes.iter().find_map(|c| find(&c.shape, text))
     }
 
+    #[test]
+    fn the_dialog_icon_and_title_share_a_centre_in_both_densities() {
+        for density in [theme::Density::Comfortable, theme::Density::Dense] {
+            let ctx = crate::kit::testkit::ctx_with(
+                theme::ThemeId::Midnight,
+                theme::Style::Standard,
+                density,
+            );
+            let frame = || {
+                run(&ctx, Vec::new(), |ui| {
+                    let _ = Dialog::new("alignment")
+                        .title("Clone")
+                        .icon(icon::INFO)
+                        .show(ui.ctx());
+                })
+            };
+            frame();
+            frame();
+            let out = frame();
+            let glyph = painted_text(&out, icon::INFO).unwrap();
+            let title = painted_text(&out, "Clone").unwrap();
+            assert!(
+                (glyph.center().y - title.center().y).abs() <= 1.5,
+                "{density:?} {glyph:?} {title:?}"
+            );
+        }
+    }
+
     /// The legal reader's dialog (P-6): controls after the title in the title row, named for
     /// screen readers by `label` when the title is empty.
     #[test]
@@ -3331,7 +3366,7 @@ mod tests {
         let card = painted_card(&out);
         let terms = painted_text(&out, "Terms").expect("the header");
         assert!(
-            terms.left() < card.left() + theme::metrics().dialog_pad + DISC + theme::XL,
+            terms.left() < card.left() + theme::metrics().dialog_pad + TITLE_HEIGHT + theme::XL,
             "right after the icon: {terms:?} in {card:?}"
         );
         let nodes = out

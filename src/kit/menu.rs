@@ -594,18 +594,21 @@ pub(crate) fn inline<R>(
     .inner
 }
 
-/// A separator: 1 pt `border` across the whole surface (into the menu's padding), 4 pt above and
-/// below.
+/// An inset separator between groups of commands.
 pub fn separator(ui: &mut Ui) {
-    let m = theme::metrics();
+    let p = theme::palette(ui.ctx());
     let s = theme::surfaces(ui.ctx());
     let (rect, _) = ui.allocate_exact_size(vec2(0.0, SEPARATOR_HEIGHT), Sense::hover());
     let x = ui.max_rect().x_range();
     paint::seam_h(
         ui.painter(),
-        Rangef::new(x.min - m.menu_pad, x.max + m.menu_pad),
+        Rangef::new(x.min + ITEM_PAD, x.max - ITEM_PAD),
         rect.center().y,
-        s.border,
+        if p.strict {
+            s.border
+        } else {
+            theme::mix(s.overlay, s.border, 0.7)
+        },
     );
 }
 

@@ -370,6 +370,10 @@ fn paint_text(
     job.wrap.max_rows = 1;
     job.wrap.break_anywhere = true;
     let g = painter.layout_job(job);
+    // If the only glyph left is the truncation mark, leave the slot blank.
+    if g.elided && g.rows.first().is_some_and(|row| row.glyphs.len() == 1) {
+        return x + g.size().x;
+    }
     let w = g.size().x;
     painter.galley(pos2(x, cy - g.size().y / 2.0), g, color);
     x + w
@@ -2224,6 +2228,31 @@ mod tests {
         );
         out.textures_delta.clear();
         out
+    }
+
+    #[test]
+    fn a_short_detail_slot_never_shows_just_an_ellipsis() {
+        let ctx = ctx();
+        let detail = "Maya Chen";
+        let mut seen = false;
+        for width in 100..190 {
+            let out = run(&ctx, Vec::new(), |ui| {
+                ui.set_max_width(crate::count_f32(width));
+                ListRow::new("author")
+                    .label("Add API docs")
+                    .detail(detail)
+                    .show(ui);
+            });
+            for shape in out.shapes {
+                if let Shape::Text(t) = shape.shape
+                    && t.galley.text() == detail
+                {
+                    seen = true;
+                    assert!(t.galley.rows[0].glyphs.len() > 1, "width {width}");
+                }
+            }
+        }
+        assert!(seen);
     }
 
     /// A row too narrow for its label and detail cuts the label first when asked to keep the
