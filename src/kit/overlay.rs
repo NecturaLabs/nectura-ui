@@ -132,7 +132,7 @@ pub fn ground(ctx: &Context, layer: Layer) -> Color32 {
 /// A vertical scrolling body for an overlay, a dialog or a settings page: at most `max_height`
 /// tall, its scrollbar inset from the card's edge, and edge fades into `ground` (see [`ground`])
 /// wherever more is scrolled out of sight, so a body never ends on a line cut through its glyphs
-/// without a cue. When the content overflows, `SCROLL_END_ROOM` follows it, so its last line
+/// without a cue. A control that takes keyboard focus out of sight scrolls into view. When the content overflows, `SCROLL_END_ROOM` follows it, so its last line
 /// scrolls clear of the card's edge; a body that fits keeps its own height.
 pub fn scroll_body<R>(
     ui: &mut Ui,
@@ -159,6 +159,7 @@ pub fn scroll_body<R>(
                     if overflowed {
                         ui.add_space(SCROLL_END_ROOM);
                     }
+                    super::surface::reveal_focus(ui);
                     r
                 })
         })
@@ -1171,6 +1172,8 @@ impl<'a> Popover<'a> {
             } else {
                 RectAlign::BOTTOM_START
             })
+            // It takes clicks but is no Tab stop: it has no name and nothing to do.
+            .sense(Sense::CLICK)
             .close_behavior(PopupCloseBehavior::CloseOnClickOutside);
         if let Some(w) = width {
             popup = popup.width(w);
@@ -1844,6 +1847,8 @@ impl<'a> Dialog<'a> {
                                 }
                             },
                         );
+                        // Text past the fold can be read without a pointer.
+                        super::surface::scroll_stop(&inside, &out, &spoken);
                         let body_h = inside.min_rect().height();
                         ui.allocate_exact_size(vec2(column, body_h), Sense::hover());
                         let scrollable = out.content_size.y - out.inner_rect.height();

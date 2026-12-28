@@ -355,8 +355,8 @@ fn keyed_key(menu: Id) -> Id {
     menu.with("kit-menu-keyed")
 }
 
-/// Keyboard focus inside an open menu whose focusable `items` are listed in order: the arrows
-/// move only between them, Down and Up wrap at the ends, Home and End go to the first and last
+/// Keyboard focus inside an open menu whose focusable `items` are listed in order: the arrows and
+/// Tab move only between them, Down and Up wrap at the ends, Home and End go to the first and last
 /// item. A menu opened by the pointer holds focus on its first item without showing it: the
 /// first Down shows it there and the first Up goes to the last item.
 fn arrows(ctx: &egui::Context, menu: Id, items: &[Id]) {
@@ -366,11 +366,23 @@ fn arrows(ctx: &egui::Context, menu: Id, items: &[Id]) {
     else {
         return;
     };
+    // Tab goes along the items too, instead of out of the menu and leaving it open.
+    ctx.memory_mut(|m| {
+        m.set_focus_lock_filter(
+            items[at],
+            egui::EventFilter {
+                tab: true,
+                ..Default::default()
+            },
+        );
+    });
     let none = egui::Modifiers::NONE;
     let (down, up, home, end, side) = ctx.input_mut(|i| {
+        // First, as a plain Tab matches this press too.
+        let back = i.consume_key(egui::Modifiers::SHIFT, Key::Tab);
         (
-            i.consume_key(none, Key::ArrowDown),
-            i.consume_key(none, Key::ArrowUp),
+            i.consume_key(none, Key::ArrowDown) || i.consume_key(none, Key::Tab),
+            i.consume_key(none, Key::ArrowUp) || back,
             i.consume_key(none, Key::Home),
             i.consume_key(none, Key::End),
             i.key_pressed(Key::ArrowLeft) || i.key_pressed(Key::ArrowRight),
@@ -431,6 +443,8 @@ fn show_popup<R>(
     let keyboard = ctx.data(|d| d.get_temp::<bool>(kbd_key)).unwrap_or(false);
     let anchor_rect = anchor.rect;
     let m = theme::metrics();
+    // The popup takes clicks but is no Tab stop: it has no name and nothing to do.
+    let popup = popup.sense(Sense::CLICK);
     let shown = popup.frame(Frame::NONE).style(stock_style).show(|ui| {
         let layer = ui.layer_id();
         let e = Entrance::of(ui.ctx(), id, motion::BASE, motion::SLOW, keyboard, None);
@@ -1485,6 +1499,51 @@ mod tests {
         row: Rect,
         open: bool,
         focused: Option<String>,
+    }
+
+    /// Tab moves through an open menu and comes round, as the arrows do: it neither lands on the
+    /// popup itself, which has no name, nor leaves the menu open behind it.
+    #[test]
+    fn tab_stays_inside_an_open_menu() {
+        let ctx = super::super::testkit::ctx();
+        let mut draw = |ui: &mut Ui| {
+            let button = super::super::Button::new("More").show(ui);
+            menu(&button, |m| {
+                for label in ["One", "Two", "Three"] {
+                    m.item("", label).show(m.ui);
+                }
+            });
+            super::super::Button::new("After").show(ui);
+        };
+        let mut focused = |events: Vec<egui::Event>| {
+            super::super::testkit::frame(&ctx, events, &mut draw);
+            super::super::testkit::spoken(&ctx, &mut draw);
+            let id = ctx
+                .memory(egui::Memory::focused)
+                .map(|id| id.accesskit_id());
+            let mut out = ctx.run_ui(egui::RawInput::default(), &mut draw);
+            out.textures_delta.clear();
+            let update = out.platform_output.accesskit_update.expect("a tree");
+            update
+                .nodes
+                .iter()
+                .find(|(node, _)| Some(*node) == id)
+                .and_then(|(_, node)| node.label().map(str::to_owned))
+        };
+        let tab = || super::super::testkit::key(Key::Tab);
+        let back = || super::super::testkit::key_with(Key::Tab, egui::Modifiers::SHIFT);
+        focused(Vec::new());
+        assert_eq!(focused(tab()).as_deref(), Some("More"));
+        assert_eq!(
+            focused(super::super::testkit::key(Key::Enter)).as_deref(),
+            Some("One")
+        );
+        for wanted in ["Two", "Three", "One"] {
+            assert_eq!(focused(tab()).as_deref(), Some(wanted));
+        }
+        for wanted in ["Three", "Two"] {
+            assert_eq!(focused(back()).as_deref(), Some(wanted));
+        }
     }
 
     /// A focusable row with a context menu of a hidden (disabled) item, three items and a button

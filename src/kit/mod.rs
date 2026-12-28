@@ -260,8 +260,9 @@ pub fn focus_visible(ctx: &egui::Context) -> bool {
 }
 
 /// Draws keyboard focus from now on, until the next pointer press: a dialog opening with its
-/// default button focused shows which button Enter will press.
-pub(crate) fn show_focus(ctx: &egui::Context) {
+/// default button focused shows which button Enter will press, and an application's own key that
+/// moves focus shows where it went.
+pub fn show_focus(ctx: &egui::Context) {
     focus_visible(ctx);
     ctx.data_mut(|d| d.insert_temp(Id::new("canopy-kit-focus-visible"), true));
 }

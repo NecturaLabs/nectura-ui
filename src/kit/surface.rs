@@ -1235,18 +1235,159 @@ impl EmptyState {
     }
 }
 
-/// At the end of a scrolled pane, reveal a newly focused control and its focus ring.
-/// Moving the scroll bar afterwards must not snap it back to the same control.
+/// What [`reveal_focus`] knows of a pane between frames.
+#[derive(Debug, Clone, Copy, Default)]
+struct Reveal {
+    focused: Option<Id>,
+    /// Where the control was in the last pass.
+    at: Option<Rect>,
+    /// For how many passes it has been there.
+    still: u8,
+    /// When focus came.
+    since: f64,
+    /// The control was in view with the pane at rest: from here on it scrolls as the user likes.
+    done: bool,
+}
+
+/// Passes in one place after which a pane counts as at rest.
+const RESTING_PASSES: u8 = 3;
+
+/// How long [`reveal_focus`] follows a newly focused control, in seconds: two of egui's longest
+/// scrolls and some rest.
+const REVEAL_SECONDS: f64 = 1.0;
+
+/// At the end of a scrolled pane, reveal a newly focused control and its focus ring. A scroll that
+/// is still under way when focus comes cannot carry the control off again: it is looked for once
+/// more when the pane is at rest. Moving the scroll bar afterwards must not snap it back to the
+/// same control.
 pub fn reveal_focus(ui: &Ui) {
-    if let Some(response) = ui
-        .memory(egui::Memory::focused)
-        .and_then(|id| ui.ctx().read_response(id))
-        && response.gained_focus()
+    let ctx = ui.ctx();
+    let key = ui.id().with("kit-revealed-focus");
+    let focused = ctx.memory(egui::Memory::focused);
+    let now = ui.input(|i| i.time);
+    let mut state: Reveal = ctx.data(|d| d.get_temp(key)).unwrap_or_default();
+    let came = state.focused != focused;
+    if came {
+        state = Reveal {
+            focused,
+            since: now,
+            ..Reveal::default()
+        };
+    }
+    if !state.done
+        && let Some(response) = focused.and_then(|id| ctx.read_response(id))
         && response.layer_id == ui.layer_id()
         && ui.min_rect().contains(response.rect.center())
-        && !ui.clip_rect().contains_rect(response.rect)
     {
-        ui.scroll_to_rect(response.rect.expand(theme::SM), None);
+        let seen = ui.clip_rect().contains_rect(response.rect);
+        state.still = if state.at == Some(response.rect) {
+            state.still.saturating_add(1)
+        } else {
+            0
+        };
+        state.at = Some(response.rect);
+        // A scroll moves what it lays out only some passes after it is asked for.
+        let rests = state.still >= RESTING_PASSES;
+        if !seen && (came || rests) {
+            ui.scroll_to_rect(response.rect.expand(theme::SM), None);
+            state.still = 0;
+        }
+        state.done = (seen && rests) || now - state.since > REVEAL_SECONDS;
+        ctx.request_repaint();
+    }
+    ctx.data_mut(|d| d.insert_temp(key, state));
+}
+
+/// How far one line of [`step_focused`](super::row::step_focused) scrolls a pane, in points.
+const SCROLL_LINE: f32 = 40.0;
+
+/// The scroll the host asked of the pane with focus, in lines.
+fn scroll_request_key() -> Id {
+    Id::new("kit-scroll-stop-request")
+}
+/// The scroll pane that last had focus.
+fn scroll_stop_key() -> Id {
+    Id::new("kit-scroll-stop-focused")
+}
+
+/// Asks the [`scroll_stop`] with focus to scroll by `lines`; false when none has it.
+pub(crate) fn scroll_focused(ctx: &egui::Context, lines: isize) -> bool {
+    let stop: Option<Id> = ctx.data(|d| d.get_temp(scroll_stop_key()));
+    let focused = stop.is_some_and(|id| ctx.memory(|m| m.has_focus(id)));
+    if focused {
+        ctx.data_mut(|d| d.insert_temp(scroll_request_key(), lines));
+        ctx.request_repaint();
+    }
+    focused
+}
+
+/// Makes a scrolled pane that holds nothing to focus (a long message, a read-only text) a Tab stop
+/// called `name` while more is out of sight: the arrows, Page Up and Down, Home, End and Space
+/// scroll it. Call it with what the scroll area returned.
+pub fn scroll_stop<R>(ui: &Ui, out: &egui::scroll_area::ScrollAreaOutput<R>, name: &str) {
+    use egui::{Key, Modifiers};
+    let view = out.inner_rect.height();
+    let end = out.content_size.y - view;
+    if end <= 0.5 {
+        return;
+    }
+    let ctx = ui.ctx();
+    let id = out.id.with("kit-scroll-stop");
+    let response = ui.interact(out.inner_rect, id, Sense::focusable_noninteractive());
+    ctx.accesskit_node_builder(id, |n| {
+        n.set_role(egui::accesskit::Role::ScrollView);
+        n.set_label(name);
+    });
+    if !response.has_focus() {
+        return;
+    }
+    ctx.data_mut(|d| d.insert_temp(scroll_stop_key(), id));
+    ui.memory_mut(|m| {
+        m.set_focus_lock_filter(
+            id,
+            egui::EventFilter {
+                vertical_arrows: true,
+                ..Default::default()
+            },
+        );
+    });
+    if super::focus_visible(ctx) {
+        let focus = theme::palette(ctx).focus;
+        paint::inset_ring(ui.painter(), out.inner_rect, CornerRadius::ZERO, focus);
+    }
+    let asked = ctx.data_mut(|d| d.remove_temp::<isize>(scroll_request_key()));
+    let page = (view - SCROLL_LINE).max(SCROLL_LINE);
+    let by = asked.map_or_else(
+        || {
+            ui.input_mut(|i| {
+                let mut pressed = |key| i.consume_key(Modifiers::NONE, key);
+                if pressed(Key::ArrowDown) {
+                    SCROLL_LINE
+                } else if pressed(Key::ArrowUp) {
+                    -SCROLL_LINE
+                } else if pressed(Key::PageDown) || pressed(Key::Space) {
+                    page
+                } else if pressed(Key::PageUp) {
+                    -page
+                } else if pressed(Key::Home) {
+                    -end
+                } else if pressed(Key::End) {
+                    end
+                } else {
+                    0.0
+                }
+            })
+        },
+        |lines| {
+            let lines = i16::try_from(lines).unwrap_or(if lines < 0 { i16::MIN } else { i16::MAX });
+            f32::from(lines) * SCROLL_LINE
+        },
+    );
+    if by != 0.0 {
+        let mut state = out.state;
+        state.offset.y = (state.offset.y + by).clamp(0.0, end);
+        state.store(ctx, out.id);
+        ctx.request_repaint();
     }
 }
 
@@ -1734,6 +1875,102 @@ mod tests {
 
     /// A callout is a group named for its tone that holds its title, text and actions, each
     /// spoken once, and never its icon glyph (a private-use character screen readers spell out).
+    /// Focus that goes away and back while the pane still scrolls is in view once it rests, though
+    /// the control was still in view when focus came back; scrolling away later is left alone.
+    #[test]
+    fn quick_focus_moves_leave_the_focused_control_in_view() {
+        use super::super::testkit::{ctx, key_with};
+        let ctx = ctx();
+        let (mut time, mut scroll) = (0.0, None);
+        let mut after = |frames: usize, mut events: Vec<egui::Event>, to: Option<f32>| {
+            scroll = to;
+            let mut seen = false;
+            for _ in 0..frames {
+                time += 0.05;
+                let input = egui::RawInput {
+                    time: Some(time),
+                    events: std::mem::take(&mut events),
+                    ..Default::default()
+                };
+                let mut out = ctx.run_ui(input, |ui| {
+                    let mut area = egui::ScrollArea::vertical().max_height(120.0);
+                    if let Some(offset) = scroll.take() {
+                        area = area.vertical_scroll_offset(offset);
+                    }
+                    let out = area.show(ui, |ui| {
+                        Button::new("First").show(ui);
+                        ui.add_space(3000.0);
+                        let last = Button::new("Last").show(ui);
+                        reveal_focus(ui);
+                        ui.clip_rect().contains(last.rect.center())
+                    });
+                    seen = out.inner;
+                });
+                out.textures_delta.clear();
+            }
+            seen
+        };
+        let tab = |modifiers| key_with(egui::Key::Tab, modifiers);
+        let (on, back) = (egui::Modifiers::NONE, egui::Modifiers::SHIFT);
+        after(2, Vec::new(), None);
+        after(2, tab(on), None);
+        assert!(after(12, tab(on), None), "Last has focus and is in view");
+        assert!(
+            after(2, tab(back), None),
+            "the pane has only begun to go back up"
+        );
+        assert!(after(12, tab(on), None), "Last is in view again");
+        assert!(
+            !after(12, Vec::new(), Some(0.0)),
+            "the user's own scroll stays"
+        );
+    }
+
+    /// A pane of text alone is a Tab stop while it scrolls: the keys and the host's motions move it.
+    #[test]
+    fn a_pane_with_nothing_to_focus_scrolls_from_the_keyboard() {
+        use super::super::testkit::{ctx, find, frame, key, spoken};
+        let ctx = ctx();
+        let offset = std::cell::Cell::new(0.0);
+        let lines = std::cell::Cell::new(60);
+        let mut show = |ui: &mut Ui| {
+            let out = egui::ScrollArea::vertical()
+                .max_height(200.0)
+                .show(ui, |ui| {
+                    for i in 0..lines.get() {
+                        ui.label(format!("line {i}"));
+                    }
+                });
+            scroll_stop(ui, &out, "Message");
+            offset.set(out.state.offset.y);
+        };
+        frame(&ctx, Vec::new(), &mut show);
+        frame(&ctx, key(egui::Key::Tab), &mut show);
+        let nodes = spoken(&ctx, &mut show);
+        assert!(find(&nodes, "Message").is_some(), "it has a name");
+        let mut after = |events: Vec<egui::Event>| {
+            for events in [events, Vec::new(), Vec::new()] {
+                frame(&ctx, events, &mut show);
+            }
+            offset.get()
+        };
+        assert_eq!(after(key(egui::Key::ArrowDown)), SCROLL_LINE);
+        assert_eq!(after(key(egui::Key::PageDown)), 200.0);
+        let end = after(key(egui::Key::End));
+        assert!(end > 400.0, "{end}");
+        assert_eq!(after(key(egui::Key::Home)), 0.0);
+        assert!(super::super::row::step_focused(&ctx, 2));
+        assert_eq!(after(Vec::new()), 2.0 * SCROLL_LINE);
+        assert!(super::super::row::step_focused(&ctx, isize::MAX));
+        assert_eq!(after(Vec::new()), end);
+        lines.set(3);
+        let short = spoken(&ctx, |ui| {
+            let out = egui::ScrollArea::vertical().show(ui, |ui| ui.label("one line"));
+            scroll_stop(ui, &out, "Message");
+        });
+        assert!(find(&short, "Message").is_none(), "nothing to scroll");
+    }
+
     #[test]
     fn a_callout_speaks_its_title_and_text_once() {
         let ctx = ctx();

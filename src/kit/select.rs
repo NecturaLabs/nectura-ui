@@ -580,7 +580,10 @@ impl<'a, T: PartialEq + Clone> Select<'a, T> {
                     );
                 });
             }
-            if pointer_click {
+            if open && ui.input(|i| i.key_pressed(Key::Tab)) {
+                // Focus has moved on to the next control: the list does not stay behind.
+                set_open = Some(false);
+            } else if pointer_click {
                 if !trigger.has_focus() {
                     trigger.request_focus();
                 }
@@ -835,6 +838,7 @@ impl<'a, T: PartialEq + Clone> Select<'a, T> {
                 .gap(0.0)
                 .width(list_w)
                 .frame(egui::Frame::NONE)
+                .sense(Sense::CLICK)
                 .close_behavior(PopupCloseBehavior::CloseOnClickOutside);
             // Egui's popup memory keeps it open and closes it on Esc or a click outside.
             let popup = if forced_open {
@@ -921,10 +925,12 @@ impl<'a, T: PartialEq + Clone> Select<'a, T> {
                     let (value, label) = &options[i];
                     {
                         let note = self.note_of(i);
+                        // The trigger keeps focus and its arrows choose, so an option is no Tab
+                        // stop.
                         let sense = if note.is_some() {
                             Sense::hover()
                         } else {
-                            Sense::click()
+                            Sense::CLICK
                         };
                         let (row, r) = ui.allocate_exact_size(vec2(inner.width(), item_h), sense);
                         if note.is_none() && r.hovered() && ui.input(|i| i.pointer.is_moving()) {
@@ -992,6 +998,13 @@ impl<'a, T: PartialEq + Clone> Select<'a, T> {
                         };
                         if r.clicked() {
                             chose = Some(i);
+                        }
+                        if st.highlight == Some(i) {
+                            // What a screen reader reads as the arrows move.
+                            let option = r.id.accesskit_id();
+                            ui.ctx().accesskit_node_builder(trigger.id, |n| {
+                                n.set_active_descendant(option);
+                            });
                         }
                         r.widget_info(|| {
                             WidgetInfo::selected(WidgetType::SelectableLabel, true, on, *label)
@@ -1510,6 +1523,43 @@ mod tests {
 
     use super::super::testkit::{self, frame, key, spoken};
     use super::*;
+
+    /// The options are the trigger's: the arrows choose among them, Tab passes them by, closes the
+    /// list and goes to the next control. The highlighted option is announced.
+    #[test]
+    fn tab_closes_the_list_and_moves_on() {
+        let ctx = testkit::ctx();
+        let mut v = STRATEGIES[0].0;
+        let after = std::cell::Cell::new(Id::NULL);
+        let mut draw = |ui: &mut Ui| {
+            Select::new(&mut v, &STRATEGIES)
+                .id(Id::new("tabbed"))
+                .show(ui);
+            after.set(super::super::Button::new("After").show(ui).id);
+        };
+        frame(&ctx, Vec::new(), &mut draw);
+        ctx.memory_mut(|m| m.request_focus(trigger_id(Id::new("tabbed"))));
+        frame(&ctx, Vec::new(), &mut draw);
+        frame(&ctx, key(Key::ArrowDown), &mut draw);
+        frame(&ctx, key(Key::ArrowDown), &mut draw);
+        assert!(Popup::is_any_open(&ctx), "the arrow opened the list");
+        ctx.enable_accesskit();
+        let mut out = ctx.run_ui(egui::RawInput::default(), &mut draw);
+        out.textures_delta.clear();
+        let nodes = out.platform_output.accesskit_update.expect("a tree").nodes;
+        let named = nodes.iter().find_map(|(_, n)| n.active_descendant());
+        let option = nodes.iter().find(|(id, _)| Some(*id) == named);
+        assert_eq!(
+            option.map(|(_, n)| n.role()),
+            Some(Role::ListBoxOption),
+            "the highlighted option is announced"
+        );
+        frame(&ctx, key(Key::Tab), &mut draw);
+        frame(&ctx, Vec::new(), &mut draw);
+        assert!(!Popup::is_any_open(&ctx), "Tab closed it");
+        assert_eq!(ctx.memory(egui::Memory::focused), Some(after.get()));
+        assert_eq!(v, STRATEGIES[0].0, "and chose nothing");
+    }
 
     #[test]
     fn a_select_with_a_caller_set_id_can_be_focused_from_elsewhere() {
