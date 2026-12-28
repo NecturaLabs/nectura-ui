@@ -427,6 +427,11 @@ pub fn inset_ring(painter: &Painter, rect: Rect, radius: CornerRadius, color: Co
     painter.rect_stroke(rect, radius, Stroke::new(width, color), StrokeKind::Inside);
 }
 
+/// A hairline just inside `rect`, in the active theme's edge width.
+pub fn inset_outline(painter: &Painter, rect: Rect, radius: CornerRadius, color: Color32) {
+    painter.rect_stroke(rect, radius, Stroke::new(edge(), color), StrokeKind::Inside);
+}
+
 /// A horizontal seam at `y` in the active theme's edge width, snapped to the pixel grid.
 pub fn seam_h(painter: &Painter, x: Rangef, y: f32, color: Color32) {
     let ppp = painter.pixels_per_point();
