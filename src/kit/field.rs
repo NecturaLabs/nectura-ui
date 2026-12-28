@@ -127,10 +127,12 @@ pub(crate) fn look(p: &'static Palette, style: Style) -> FieldLook {
             .unwrap_or(Color32::TRANSPARENT)
     };
     let (wash, hover_wash) = if p.dark || !p.strict {
-        (
-            strongest(theme::FIELD_ALPHA),
-            strongest(theme::FIELD_HOVER_ALPHA),
-        )
+        let [rest, hover] = if p.dark {
+            theme::FIELD_DARK
+        } else {
+            theme::FIELD_LIGHT
+        };
+        (strongest(rest), strongest(hover))
     } else {
         let plate = grounds
             .into_iter()

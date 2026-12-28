@@ -29,9 +29,10 @@ use serde::{Deserialize, Serialize};
 
 pub use super::custom_theme::CustomTheme;
 
-/// Maximum opacity of the text-coloured wash in editable fields, at rest and on hover.
-pub(crate) const FIELD_ALPHA: u8 = 22;
-pub(crate) const FIELD_HOVER_ALPHA: u8 = 28;
+/// Maximum opacity of the text-coloured wash in editable fields, at rest and on hover. Light
+/// themes take half: dark ink on a light ground weighs more, and a heavier one reads as disabled.
+pub(crate) const FIELD_DARK: [u8; 2] = [22, 28];
+pub(crate) const FIELD_LIGHT: [u8; 2] = [11, 16];
 
 pub const XS: f32 = 4.0;
 pub const SM: f32 = 8.0;
