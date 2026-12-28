@@ -1235,19 +1235,67 @@ impl EmptyState {
     }
 }
 
-/// At the end of a scrolled pane, reveal a newly focused control and its focus ring.
-/// Moving the scroll bar afterwards must not snap it back to the same control.
+/// What [`reveal_focus`] knows of a pane between frames.
+#[derive(Debug, Clone, Copy, Default)]
+struct Reveal {
+    focused: Option<Id>,
+    /// Where the control was in the last pass.
+    at: Option<Rect>,
+    /// For how many passes it has been there.
+    still: u8,
+    /// When focus came.
+    since: f64,
+    /// The control was in view with the pane at rest: from here on it scrolls as the user likes.
+    done: bool,
+}
+
+/// Passes in one place after which a pane counts as at rest.
+const RESTING_PASSES: u8 = 3;
+
+/// How long [`reveal_focus`] follows a newly focused control, in seconds: two of egui's longest
+/// scrolls and some rest.
+const REVEAL_SECONDS: f64 = 1.0;
+
+/// At the end of a scrolled pane, reveal a newly focused control and its focus ring. A scroll that
+/// is still under way when focus comes cannot carry the control off again: it is looked for once
+/// more when the pane is at rest. Moving the scroll bar afterwards must not snap it back to the
+/// same control.
 pub fn reveal_focus(ui: &Ui) {
-    if let Some(response) = ui
-        .memory(egui::Memory::focused)
-        .and_then(|id| ui.ctx().read_response(id))
-        && response.gained_focus()
+    let ctx = ui.ctx();
+    let key = ui.id().with("kit-revealed-focus");
+    let focused = ctx.memory(egui::Memory::focused);
+    let now = ui.input(|i| i.time);
+    let mut state: Reveal = ctx.data(|d| d.get_temp(key)).unwrap_or_default();
+    let came = state.focused != focused;
+    if came {
+        state = Reveal {
+            focused,
+            since: now,
+            ..Reveal::default()
+        };
+    }
+    if !state.done
+        && let Some(response) = focused.and_then(|id| ctx.read_response(id))
         && response.layer_id == ui.layer_id()
         && ui.min_rect().contains(response.rect.center())
-        && !ui.clip_rect().contains_rect(response.rect)
     {
-        ui.scroll_to_rect(response.rect.expand(theme::SM), None);
+        let seen = ui.clip_rect().contains_rect(response.rect);
+        state.still = if state.at == Some(response.rect) {
+            state.still.saturating_add(1)
+        } else {
+            0
+        };
+        state.at = Some(response.rect);
+        // A scroll moves what it lays out only some passes after it is asked for.
+        let rests = state.still >= RESTING_PASSES;
+        if !seen && (came || rests) {
+            ui.scroll_to_rect(response.rect.expand(theme::SM), None);
+            state.still = 0;
+        }
+        state.done = (seen && rests) || now - state.since > REVEAL_SECONDS;
+        ctx.request_repaint();
     }
+    ctx.data_mut(|d| d.insert_temp(key, state));
 }
 
 /// How far one line of [`step_focused`](super::row::step_focused) scrolls a pane, in points.
@@ -1827,6 +1875,57 @@ mod tests {
 
     /// A callout is a group named for its tone that holds its title, text and actions, each
     /// spoken once, and never its icon glyph (a private-use character screen readers spell out).
+    /// Focus that goes away and back while the pane still scrolls is in view once it rests, though
+    /// the control was still in view when focus came back; scrolling away later is left alone.
+    #[test]
+    fn quick_focus_moves_leave_the_focused_control_in_view() {
+        use super::super::testkit::{ctx, key_with};
+        let ctx = ctx();
+        let (mut time, mut scroll) = (0.0, None);
+        let mut after = |frames: usize, mut events: Vec<egui::Event>, to: Option<f32>| {
+            scroll = to;
+            let mut seen = false;
+            for _ in 0..frames {
+                time += 0.05;
+                let input = egui::RawInput {
+                    time: Some(time),
+                    events: std::mem::take(&mut events),
+                    ..Default::default()
+                };
+                let mut out = ctx.run_ui(input, |ui| {
+                    let mut area = egui::ScrollArea::vertical().max_height(120.0);
+                    if let Some(offset) = scroll.take() {
+                        area = area.vertical_scroll_offset(offset);
+                    }
+                    let out = area.show(ui, |ui| {
+                        Button::new("First").show(ui);
+                        ui.add_space(3000.0);
+                        let last = Button::new("Last").show(ui);
+                        reveal_focus(ui);
+                        ui.clip_rect().contains(last.rect.center())
+                    });
+                    seen = out.inner;
+                });
+                out.textures_delta.clear();
+            }
+            seen
+        };
+        let tab = |modifiers| key_with(egui::Key::Tab, modifiers);
+        let (on, back) = (egui::Modifiers::NONE, egui::Modifiers::SHIFT);
+        after(2, Vec::new(), None);
+        after(2, tab(on), None);
+        assert!(after(12, tab(on), None), "Last has focus and is in view");
+        assert!(
+            after(2, tab(back), None),
+            "the pane has only begun to go back up"
+        );
+        assert!(after(12, tab(on), None), "Last is in view again");
+        assert!(
+            !after(12, Vec::new(), Some(0.0)),
+            "the user's own scroll stays"
+        );
+    }
+
     /// A pane of text alone is a Tab stop while it scrolls: the keys and the host's motions move it.
     #[test]
     fn a_pane_with_nothing_to_focus_scrolls_from_the_keyboard() {
