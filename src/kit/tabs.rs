@@ -447,6 +447,7 @@ impl<'a> DocTabs<'a> {
                         let (r, e) = doc_tab(
                             ui,
                             tab,
+                            id.with(tab.key),
                             i == self.active,
                             force,
                             widths.get(i).copied().unwrap_or(MIN_WIDTH),
@@ -648,6 +649,7 @@ fn natural_width(ui: &Ui, tab: &DocTab<'_>) -> f32 {
 fn doc_tab(
     ui: &mut Ui,
     tab: &DocTab<'_>,
+    widget_id: Id,
     selected: bool,
     force: Option<ForceState>,
     width: f32,
@@ -658,7 +660,7 @@ fn doc_tab(
     let counts = counts_galley(ui, tab);
     let close_side = Size::Xs.height();
     let (_, rect) = ui.allocate_space(vec2(width, m.doc_tab_height));
-    let resp = ui.interact(rect, tab.key, Sense::click());
+    let resp = ui.interact(rect, widget_id, Sense::click());
     let st = Interact::of(&ctx, &resp, true, force);
     // The pointer over the close button still hovers the tab.
     let hover = st
@@ -666,7 +668,7 @@ fn doc_tab(
         .max(if force.is_none() && ui.rect_contains_pointer(rect) {
             anim::ease_bool(
                 &ctx,
-                tab.key.with("kit-doc-tab-over"),
+                widget_id.with("kit-doc-tab-over"),
                 true,
                 motion::FAST,
                 motion::FAST_OUT,
@@ -693,7 +695,7 @@ fn doc_tab(
                 Spinner::new()
                     .size(Size::Xs)
                     .label(tab.name.to_owned())
-                    .id_salt(tab.key.with("busy")),
+                    .id_salt(widget_id.with("busy")),
             );
         } else {
             let color = if selected {
@@ -734,7 +736,7 @@ fn doc_tab(
             }
             if IconButton::new(icon::X, format!("Close {}", tab.name))
                 .size(Size::Xs)
-                .id_salt(tab.key.with("close"))
+                .id_salt(widget_id.with("close"))
                 .show(&mut slot)
                 .clicked()
             {
@@ -1042,6 +1044,103 @@ mod tests {
             }
         }
         assert_eq!(got, vec![DocTabsEvent::Select(1), DocTabsEvent::Close(1)]);
+    }
+
+    #[test]
+    fn strips_with_the_same_tab_key_keep_independent_focus_and_actions() {
+        let ctx = context();
+        ctx.enable_accesskit();
+        let first = [DocTab::new(1, "alpha")];
+        let second = [DocTab::new(1, "omega")];
+        let mut got = Vec::new();
+        let mut show = |ui: &mut Ui| {
+            for (strip, tabs) in [("first", &first), ("second", &second)] {
+                if let Some(event) = DocTabs::new(tabs, 0).id_salt(strip).show(ui).value {
+                    got.push((strip, event));
+                }
+            }
+        };
+
+        let out = frame(&ctx, 0.0, Vec::new(), &mut show);
+        let nodes = out
+            .platform_output
+            .accesskit_update
+            .expect("accesskit")
+            .nodes;
+        let tab = |name| {
+            nodes
+                .iter()
+                .find(|(_, n)| n.role() == Role::Tab && n.label() == Some(name))
+                .unwrap_or_else(|| panic!("missing tab node for {name}"))
+                .0
+        };
+        let close = |name| {
+            let bounds = nodes
+                .iter()
+                .find(|(_, n)| n.label() == Some(name))
+                .and_then(|(_, n)| n.bounds())
+                .unwrap_or_else(|| panic!("missing close button for {name}"));
+            pos2(
+                crate::to_f32(f64::midpoint(bounds.x0, bounds.x1)),
+                crate::to_f32(f64::midpoint(bounds.y0, bounds.y1)),
+            )
+        };
+        let alpha = tab("alpha");
+        let omega = tab("omega");
+        assert_ne!(alpha, omega);
+
+        for (time, target, at) in [
+            (0.1, alpha, close("Close alpha")),
+            (0.5, omega, close("Close omega")),
+        ] {
+            frame(
+                &ctx,
+                time,
+                vec![egui::Event::AccessKitActionRequest(
+                    egui::accesskit::ActionRequest {
+                        action: egui::accesskit::Action::Focus,
+                        target_tree: egui::accesskit::TreeId::ROOT,
+                        target_node: target,
+                        data: None,
+                    },
+                )],
+                &mut show,
+            );
+            assert_eq!(
+                ctx.memory(egui::Memory::focused)
+                    .map(|id| id.accesskit_id()),
+                Some(target)
+            );
+            frame(
+                &ctx,
+                time + 0.1,
+                crate::kit::testkit::key(egui::Key::Enter),
+                &mut show,
+            );
+            frame(
+                &ctx,
+                time + 0.2,
+                vec![egui::Event::PointerMoved(at)],
+                &mut show,
+            );
+            let click = |pressed| egui::Event::PointerButton {
+                pos: at,
+                button: egui::PointerButton::Primary,
+                pressed,
+                modifiers: egui::Modifiers::NONE,
+            };
+            frame(&ctx, time + 0.3, vec![click(true), click(false)], &mut show);
+        }
+
+        assert_eq!(
+            got,
+            [
+                ("first", DocTabsEvent::Select(0)),
+                ("first", DocTabsEvent::Close(0)),
+                ("second", DocTabsEvent::Select(0)),
+                ("second", DocTabsEvent::Close(0)),
+            ]
+        );
     }
 
     #[test]
