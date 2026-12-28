@@ -26,6 +26,7 @@ the API. Applications pin a commit through their submodule pointer; each release
   colours `information`, `done` and `quiet` in every theme and at high contrast. An application
   that matches every `Tone`, uses `Tone::ALL` as an array or writes a `Palette` has to add them.
 - Documentation for every public item; `missing_docs` keeps it that way.
+- `REUSE.toml` and `LICENSES/`: the copyright and licence of every file, checked by `reuse lint` in CI.
 - `DialogWidth::Wide`: a dialog width for lists whose rows have several columns, set by
   `dialog_width_wide` and capped to the modal room.
 - `TreeRow::glyph_chevron`: a row with children and no icon draws its chevron in the icon
