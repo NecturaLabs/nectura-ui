@@ -127,8 +127,7 @@ impl Badge {
     }
 
     fn font(&self) -> FontId {
-        let mono = self.mono || self.tone == Tone::Accent;
-        let family = if mono {
+        let family = if self.mono {
             FontFamily::Monospace
         } else {
             theme::semibold()
@@ -145,25 +144,16 @@ impl Badge {
                 _ => (s.primary, p.on_accent),
             };
         }
-        if let Some(c) = self.hue {
-            let fill = Palette::badge_fill(p.wash(c));
-            return (Fill::flat(fill), p.ink(c, fill));
-        }
-        match self.tone {
-            Tone::Neutral => (
-                Fill::flat(s.badge),
-                if self.muted { p.text_dim } else { p.text },
-            ),
-            Tone::Danger => {
-                let fill = p.danger_badge_fill();
-                (Fill::flat(fill), p.ink(p.danger, fill))
+        let color = match (self.hue, self.tone) {
+            (Some(hue), _) => hue,
+            (None, Tone::Neutral) => {
+                let ink = if self.muted { p.text_dim } else { p.text };
+                return (Fill::flat(s.badge), ink);
             }
-            tone => {
-                let c = tone.color(p);
-                let fill = Palette::badge_fill(p.wash(c));
-                (Fill::flat(fill), p.ink(c, fill))
-            }
-        }
+            (None, tone) => tone.color(p),
+        };
+        let (fill, ink) = p.badge(color);
+        (Fill::flat(fill), ink)
     }
 
     /// Its size: `badge_height` tall, at least as wide, 5 pt either side of the text.
@@ -717,14 +707,11 @@ impl Chip {
         self.show(ui)
     }
 
-    /// The chip's fill (the tone's tint; none when neutral) and its label colour.
+    /// The chip's fill (a badge's in its tone; none when neutral) and its label colour.
     pub fn colors(&self, p: &Palette) -> (Color32, Color32) {
         match self.tone {
             Tone::Neutral => (Color32::TRANSPARENT, p.text_dim),
-            tone => {
-                let fill = tone.tint(p);
-                (fill, p.ink(tone.color(p), fill))
-            }
+            tone => p.badge(tone.color(p)),
         }
     }
 
@@ -866,14 +853,16 @@ pub(crate) fn gallery(ui: &mut Ui) {
     });
     small(
         ui,
-        "State badges: words and glyphs keep meaning independent of colour",
+        "States: one tone for each, with a glyph and a word beside the colour",
     );
     row(ui, &mut |ui| {
         for (glyph, tone, label) in [
             (icon::GIT_PULL_REQUEST, Tone::Success, "Open"),
-            (icon::PENCIL_SIMPLE_LINE, Tone::Draft, "Draft"),
-            (icon::GIT_MERGE, Tone::Information, "Merged"),
+            (icon::PENCIL_SIMPLE_LINE, Tone::Quiet, "Draft"),
+            (icon::GIT_MERGE, Tone::Done, "Merged"),
             (icon::GIT_PULL_REQUEST, Tone::Danger, "Closed"),
+            (icon::CIRCLE_DASHED, Tone::Warning, "Running"),
+            (icon::CHAT_CIRCLE, Tone::Information, "Reviewed"),
         ] {
             Badge::new(format!("{glyph} {label}")).tone(tone).show(ui);
         }

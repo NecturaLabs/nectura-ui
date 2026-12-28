@@ -22,10 +22,10 @@ the API. Applications pin a commit through their submodule pointer; each release
 - `Palette::wash`: the base colour of a badge's, chip's or pill's fill.
 - `Dialog::icon_tone`: the tone of a dialog's icon where it is not destructive, so a question
   asked because something may go wrong has an amber triangle rather than an accent one.
-- `Tone::Information` and `Tone::Draft` distinguish informative or completed states and
-  unfinished drafts from the app accent and neutral counts, including in high contrast.
-  Downstream exhaustive `Tone` matches, `Palette` literals, and fixed-size `Tone::ALL` consumers
-  need to account for the new roles when updating their submodule pin.
+- `Tone::Information` (cyan), `Tone::Done` (violet) and `Tone::Quiet` (slate), with the `Palette`
+  colours `information`, `done` and `quiet` in every theme and at high contrast. An application
+  that matches every `Tone`, uses `Tone::ALL` as an array or writes a `Palette` has to add them.
+- `Palette::badge`: the ground and the label of a badge or chip in a colour.
 - `DialogWidth::Wide`: a dialog width for lists whose rows have several columns, set by
   `dialog_width_wide` and capped to the modal room.
 - `TreeRow::glyph_chevron`: a row with children and no icon draws its chevron in the icon

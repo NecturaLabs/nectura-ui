@@ -181,6 +181,9 @@ pub struct Surfaces {
 #[derive(Debug, Clone, Copy)]
 pub struct Tones {
     pub accent: Color32,
+    pub information: Color32,
+    pub done: Color32,
+    pub quiet: Color32,
     pub success: Color32,
     pub warning: Color32,
     pub danger: Color32,
@@ -214,10 +217,14 @@ pub struct Palette {
     pub accent: Color32,
     /// Links and remote-ref accents.
     pub accent2: Color32,
-    /// Violet foreground for informative states such as a completed merge.
+    /// Text-grade information: something worth knowing that asks for nothing. A cyan of its own,
+    /// apart from the accent, the links and the green of success.
     pub information: Color32,
-    /// Cool foreground for unfinished drafts, distinct from uncoloured counts.
-    pub draft: Color32,
+    /// Text-grade violet: something finished and put away, such as a merged request.
+    pub done: Color32,
+    /// Text-grade slate: a state that is quiet on purpose (a draft, something skipped or switched
+    /// off). Near grey, but apart from the neutral of a plain count.
+    pub quiet: Color32,
     /// Keyboard focus ring, focused field border, active underline-tab indicator, Deeper's
     /// focused-pane edge and table header seam.
     pub focus: Color32,
@@ -442,8 +449,9 @@ pub const MIDNIGHT: Palette = Palette {
     disabled_text: hex(0x8A8C94),
     accent: hex(0x9AA2FF),
     accent2: hex(0x7EC8F2),
-    information: hex(0xDBAEF5),
-    draft: hex(0x90DBE5),
+    information: hex(0x6AD5E2),
+    done: hex(0xD79FFF),
+    quiet: hex(0xA4B4CA),
     focus: hex(0x7C86FF),
     selection: hex(0x7C86FF),
     selection_alpha: 33,
@@ -455,6 +463,9 @@ pub const MIDNIGHT: Palette = Palette {
     on_danger: hex(0xFFFFFF),
     tones: Tones {
         accent: hex(0x7C86FF),
+        information: hex(0x4FD2E4),
+        done: hex(0xCC87FF),
+        quiet: hex(0xA2B2CB),
         success: hex(0x4CC38A),
         warning: hex(0xFFB224),
         danger: hex(0xE5484D),
@@ -644,8 +655,9 @@ pub const DAYLIGHT: Palette = Palette {
     disabled_text: hex(0x6A6B73),
     accent: hex(0x4651C0),
     accent2: hex(0x006790),
-    information: hex(0x711E89),
-    draft: hex(0x005964),
+    information: hex(0x00626D),
+    done: hex(0x762AA7),
+    quiet: hex(0x47566D),
     focus: hex(0x5E6AD2),
     selection: hex(0x5E6AD2),
     selection_alpha: 26,
@@ -657,6 +669,9 @@ pub const DAYLIGHT: Palette = Palette {
     on_danger: hex(0xFFFFFF),
     tones: Tones {
         accent: hex(0x6E78E0),
+        information: hex(0x0EC7DE),
+        done: hex(0xC175FC),
+        quiet: hex(0x92A6C4),
         success: hex(0x23BA7D),
         warning: hex(0xFF9220),
         danger: hex(0xF05656),
@@ -850,8 +865,9 @@ pub const OBSERVATORY: Palette = Palette {
     disabled_text: hex(0x8E94A0),
     accent: hex(0xA3ABFF),
     accent2: hex(0x90D9F2),
-    information: hex(0xE8BEF7),
-    draft: hex(0x9CE5E7),
+    information: hex(0x8AE2E9),
+    done: hex(0xDFACFF),
+    quiet: hex(0xB1BFD3),
     focus: hex(0x7F89FF),
     selection: hex(0x7F89FF),
     selection_alpha: 34,
@@ -863,6 +879,9 @@ pub const OBSERVATORY: Palette = Palette {
     on_danger: hex(0xFFFFFF),
     tones: Tones {
         accent: hex(0x7F89FF),
+        information: hex(0x52CFDB),
+        done: hex(0xD191FB),
+        quiet: hex(0xA2B2CB),
         success: hex(0x4CC38A),
         warning: hex(0xFFB224),
         danger: hex(0xE5484D),
@@ -1056,8 +1075,9 @@ pub const CONTRAST_REFERENCE: Palette = Palette {
     disabled_text: hex(0xA8AAB2),
     accent: hex(0xC7CDFF),
     accent2: hex(0x88D2FD),
-    information: hex(0xF0BAFF),
-    draft: hex(0xA5EDF0),
+    information: hex(0x91E8F1),
+    done: hex(0xE6BFFF),
+    quiet: hex(0xAEBFD8),
     focus: hex(0xC3CCFF),
     selection: hex(0xADB8FF),
     selection_alpha: 40,
@@ -1069,6 +1089,9 @@ pub const CONTRAST_REFERENCE: Palette = Palette {
     on_danger: hex(0x000000),
     tones: Tones {
         accent: hex(0xC4CDFF),
+        information: hex(0x4FD2E4),
+        done: hex(0xCC87FF),
+        quiet: hex(0xA2B2CB),
         success: hex(0x5BD197),
         warning: hex(0xE8B459),
         danger: hex(0xFF9691),
@@ -1646,14 +1669,19 @@ impl Palette {
         Self::tint(self.tones.danger, TONE_ALPHA)
     }
 
-    /// A violet information wash for badges and callouts.
+    /// The cyan wash of information.
     pub fn information_tint(&self) -> Color32 {
-        Self::tint(self.information, TONE_ALPHA)
+        Self::tint(self.tones.information, TONE_ALPHA)
     }
 
-    /// A cool draft wash for badges and callouts.
-    pub fn draft_tint(&self) -> Color32 {
-        Self::tint(self.draft, TONE_ALPHA)
+    /// The violet wash of something finished.
+    pub fn done_tint(&self) -> Color32 {
+        Self::tint(self.tones.done, TONE_ALPHA)
+    }
+
+    /// The slate wash of a quiet state.
+    pub fn quiet_tint(&self) -> Color32 {
+        Self::tint(self.tones.quiet, TONE_ALPHA)
     }
 
     pub fn accent_tint(&self) -> Color32 {
@@ -1682,6 +1710,9 @@ impl Palette {
     pub fn wash(&self, c: Color32) -> Color32 {
         let status = [
             (self.accent, self.tones.accent),
+            (self.information, self.tones.information),
+            (self.done, self.tones.done),
+            (self.quiet, self.tones.quiet),
             (self.success, self.tones.success),
             (self.warning, self.tones.warning),
             (self.danger, self.tones.danger),
@@ -1802,6 +1833,21 @@ impl Palette {
         (fill, ring, label)
     }
 
+    /// A badge or a chip in colour `c`: an opaque ground in its hue, a step calmer than a ref pill's
+    /// ([`Self::pill`]), and a label in the same hue that reads on it. A wash of the colour over the
+    /// surface instead came out as a grey with a cast.
+    pub fn badge(&self, c: Color32) -> (Color32, Color32) {
+        let s = self.s();
+        let wash = self.wash(c);
+        if self.dark {
+            let fill = crate::contrast::deepened(wash, BADGE_DARK);
+            (fill, self.ink(mix(c, self.text, BADGE_LABEL), fill))
+        } else {
+            let fill = mix(s.pane, wash, PILL_LIGHT[0]);
+            (fill, self.ink(c, fill))
+        }
+    }
+
     /// Text or an icon in colour `fg` drawn on the translucent `fill` in the active style: `fg`
     /// moved towards the text colour just enough to read at 4.5:1 on that fill over every
     /// component surface, so it keeps its hue wherever the component is drawn.
@@ -1831,14 +1877,9 @@ impl Palette {
         Self::tint(c, 61)
     }
 
-    /// Fill of a count badge in colour `c` (24%).
+    /// A 24% wash of `c`, for a label in a colour that is not the theme's (a host's own label).
     pub const fn badge_fill(c: Color32) -> Color32 {
         Self::tint(c, 61)
-    }
-
-    /// Fill of a danger count badge (22% of `danger_base`), labelled in `ink(danger, ..)`.
-    pub fn danger_badge_fill(&self) -> Color32 {
-        Self::tint(self.danger_base, 56)
     }
 
     /// Fill of a file status letter in colour `c` (18%).
@@ -1949,6 +1990,10 @@ const TONAL_LIGHT: [f32; 3] = [0.24, 0.32, 0.40];
 /// theme the `OKLab` lightness of the lane's colour, on a light one its share over white.
 const PILL_DARK: [f32; 2] = [0.44, 0.51];
 const PILL_LIGHT: [f32; 2] = [0.24, 0.36];
+/// A badge's ground on a dark theme ([`Palette::badge`]): a step under a ref pill's.
+const BADGE_DARK: f32 = 0.40;
+/// How far a badge's label on a dark theme moves from its colour to the text colour.
+const BADGE_LABEL: f32 = 0.3;
 const TONAL_STRICT: [f32; 3] = [0.16, 0.22, 0.28];
 const TONAL_RING: f32 = 0.6;
 /// How far a tonal label on a dark theme moves from its colour to the text colour.
@@ -3965,7 +4010,8 @@ mod tests {
                 for (on, bg) in plain.iter().chain(&selrows) {
                     gate.need("accent2", p.accent2, on, *bg, 4.5);
                     gate.need("information", p.information, on, *bg, 4.5);
-                    gate.need("draft", p.draft, on, *bg, 4.5);
+                    gate.need("done", p.done, on, *bg, 4.5);
+                    gate.need("quiet", p.quiet, on, *bg, 4.5);
                     gate.need("success", p.success, on, *bg, 4.5);
                     gate.need("warning", p.warning, on, *bg, 4.5);
                     gate.need("danger", p.danger, on, *bg, 4.5);
@@ -4090,7 +4136,8 @@ mod tests {
                 for (name, c) in [
                     ("accent", p.accent),
                     ("information", p.information),
-                    ("draft", p.draft),
+                    ("done", p.done),
+                    ("quiet", p.quiet),
                     ("success", p.success),
                     ("warning", p.warning),
                     ("danger", p.danger),
@@ -4213,7 +4260,8 @@ mod tests {
                     p.accent,
                     p.accent2,
                     p.information,
-                    p.draft,
+                    p.done,
+                    p.quiet,
                     p.success,
                     p.warning,
                     p.danger,
@@ -4229,7 +4277,7 @@ mod tests {
                         Palette::change_fill(p.wash(c)),
                     ];
                     if c == p.danger {
-                        fills.extend([Palette::tint(c, 56), p.danger_badge_fill()]);
+                        fills.push(Palette::tint(c, 56));
                     }
                     for fill in fills {
                         let ink = p.ink_on(s, c, fill);
@@ -4249,41 +4297,115 @@ mod tests {
         assert!(failures.is_empty(), "{}", failures.join("\n"));
     }
 
+    /// Every tone's badge and chip reads on every ground, and no two tones have the same one.
     #[test]
-    fn draft_and_information_badges_have_unique_fills_and_readable_ink() {
-        use crate::kit::{Tone, chip::Badge};
+    fn every_tone_has_a_badge_of_its_own() {
+        use crate::kit::{
+            Tone,
+            chip::{Badge, Chip},
+        };
 
         for p in every_palette() {
             for style in Style::ALL {
                 with_look(style, Density::Comfortable, || {
-                    let states = [
-                        Tone::Neutral,
-                        Tone::Accent,
-                        Tone::Success,
-                        Tone::Draft,
-                        Tone::Information,
-                        Tone::Danger,
-                    ];
-                    let paints = states.map(|tone| Badge::new(tone.label()).tone(tone).colors(p));
+                    let paints = Tone::ALL.map(|tone| Badge::new("1").tone(tone).colors(p));
                     for (i, (fill, ink)) in paints.iter().enumerate() {
-                        for (other, _) in &paints[..i] {
-                            assert_ne!(
-                                fill.top, other.top,
-                                "{} / {style:?} / strict {} duplicated a state fill",
-                                p.name, p.strict,
-                            );
+                        let place = format!(
+                            "{} / {style:?} / strict {} {:?}",
+                            p.name,
+                            p.strict,
+                            Tone::ALL[i]
+                        );
+                        for (j, (other, _)) in paints[..i].iter().enumerate() {
+                            // The user can pick a custom accent in any hue, a tone's too.
+                            if p.name == "Custom" && Tone::ALL[j] == Tone::Accent {
+                                continue;
+                            }
+                            assert_ne!(fill.top, other.top, "{place}: another tone's fill");
                         }
+                        let chip = Chip::new("").tone(Tone::ALL[i]).colors(p);
                         for ground in p.component_surfaces(p.surfaces(style)) {
-                            assert!(
-                                contrast(*ink, over(fill.top, ground)) >= 4.5,
-                                "{} / {style:?} / strict {} unreadable {:?}",
-                                p.name,
-                                p.strict,
-                                states[i],
-                            );
+                            for (fill, ink) in [(fill.top, *ink), chip] {
+                                let seen = contrast(ink, over(fill, ground));
+                                assert!(seen >= 4.5, "{place}: {seen:.2}");
+                            }
                         }
                     }
                 });
+            }
+        }
+    }
+
+    /// The tones of the built-in themes are far enough apart to be told by eye, as a glyph and as a
+    /// badge's ground: measured in `Oklab`, where equal distances look alike. Quiet stands near
+    /// neutral on purpose. A custom accent can be any hue, so it is left out.
+    #[test]
+    fn tones_are_told_apart_by_eye() {
+        use crate::kit::Tone;
+
+        const APART: f32 = 0.035;
+        const QUIET: f32 = 0.02;
+        let apart = |a: Color32, b: Color32| {
+            let [a, b] = [a, b].map(crate::contrast::oklab);
+            let squares = a.iter().zip(b).map(|(a, b)| (a - b).powi(2));
+            squares.sum::<f32>().sqrt()
+        };
+        let mut failures = Vec::new();
+        for theme in ThemeId::BUILT_IN {
+            for p in [theme.palette(), theme.shown_palette(true)] {
+                for (i, a) in Tone::ALL.into_iter().enumerate() {
+                    for b in &Tone::ALL[..i] {
+                        let near = a == Tone::Quiet && *b == Tone::Neutral;
+                        let ink = apart(a.color(p), b.color(p));
+                        let mut pairs = vec![("ink", ink)];
+                        if *b != Tone::Neutral {
+                            pairs.push((
+                                "ground",
+                                apart(p.badge(a.color(p)).0, p.badge(b.color(p)).0),
+                            ));
+                        }
+                        for (what, d) in pairs {
+                            // On a light theme the grounds are pale, and closer.
+                            let floor = if near || !p.dark { QUIET } else { APART };
+                            if d < floor {
+                                failures.push(format!(
+                                    "{} strict {} {what} {a:?} {b:?}: {d:.3}",
+                                    p.name, p.strict
+                                ));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assert!(failures.is_empty(), "{}", failures.join("\n"));
+    }
+
+    /// A badge's ground keeps the hue of its colour and stays colourful: mixed into a grey, amber
+    /// came out khaki and red came out brown.
+    #[test]
+    fn badge_grounds_keep_their_hue() {
+        use crate::kit::Tone;
+
+        for theme in ThemeId::BUILT_IN {
+            let p = theme.palette();
+            let ground = p.standard.pane;
+            for tone in Tone::ALL
+                .into_iter()
+                .filter(|t| *t != Tone::Neutral && *t != Tone::Quiet)
+            {
+                let c = tone.color(p);
+                let [_, a, b] = crate::contrast::oklab(p.wash(c));
+                let [_, x, y] = crate::contrast::oklab(p.badge(c).0);
+                let turned = (y.atan2(x) - b.atan2(a)).rem_euclid(std::f32::consts::TAU);
+                let drift = turned.min(std::f32::consts::TAU - turned);
+                assert!(drift < 0.2, "{} {tone:?} turned by {drift}", p.name);
+                let [_, x0, y0] = crate::contrast::oklab(over(Palette::badge_fill(c), ground));
+                assert!(
+                    !p.dark || x.hypot(y) > x0.hypot(y0),
+                    "{} {tone:?} is as dull as a wash",
+                    p.name
+                );
             }
         }
     }
@@ -4561,7 +4683,8 @@ mod tests {
                 for (name, wash, fg) in [
                     ("accent", p.accent_tint(), p.accent),
                     ("information", p.information_tint(), p.information),
-                    ("draft", p.draft_tint(), p.draft),
+                    ("done", p.done_tint(), p.done),
+                    ("quiet", p.quiet_tint(), p.quiet),
                     ("success", p.success_tint(), p.success),
                     ("warning", p.warning_tint(), p.warning),
                     ("danger", p.danger_tint(), p.danger),
@@ -4633,6 +4756,9 @@ mod tests {
                 let mut gate = Gate::new(p, style);
                 for (name, wash) in [
                     ("accent", p.accent_tint()),
+                    ("information", p.information_tint()),
+                    ("done", p.done_tint()),
+                    ("quiet", p.quiet_tint()),
                     ("success", p.success_tint()),
                     ("warning", p.warning_tint()),
                     ("danger", p.danger_tint()),

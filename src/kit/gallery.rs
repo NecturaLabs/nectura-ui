@@ -230,12 +230,15 @@ fn header(ui: &mut Ui, p: &Palette) {
     );
     ui.add_space(theme::MD);
     let s = p.surfaces(look.style);
-    let shared: [(&str, Color32); 29] = [
+    let shared: [(&str, Color32); 31] = [
         ("text", p.text),
         ("text_dim", p.text_dim),
         ("text_faint", p.text_faint),
         ("accent", p.accent),
         ("accent2", p.accent2),
+        ("information", p.information),
+        ("done", p.done),
+        ("quiet", p.quiet),
         ("focus", p.focus),
         ("on_accent", p.on_accent),
         ("success", p.success),
@@ -261,7 +264,6 @@ fn header(ui: &mut Ui, p: &Palette) {
             "danger_highlight",
             theme::over(p.danger_highlight(), s.overlay),
         ),
-        ("danger_badge", theme::over(p.danger_badge_fill(), s.pane)),
         (
             "change_fill",
             theme::over(Palette::change_fill(p.wash(p.success)), s.pane),
@@ -333,7 +335,7 @@ fn header(ui: &mut Ui, p: &Palette) {
         ui,
         super::Tone::ALL
             .iter()
-            .map(|t| (t.label(), Fill::flat(theme::over(t.tint(p), s.pane)))),
+            .map(|t| (t.label(), Fill::flat(t.color(p)))),
     );
     ui.add_space(theme::SM);
     caption(ui, "Metrics");

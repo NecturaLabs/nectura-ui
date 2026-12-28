@@ -151,7 +151,7 @@ impl<'a, T: PartialEq + Clone> Select<'a, T> {
             .map(|note| Badge::new(note).muted())
             .or_else(|| {
                 (self.recommended.as_ref() == Some(&self.options[index].0))
-                    .then(|| Badge::new("Recommended").tone(Tone::Accent))
+                    .then(|| Badge::new("Recommended").tone(Tone::Information))
             })
     }
 
@@ -3093,7 +3093,7 @@ mod tests {
     fn a_recommended_label_that_just_fills_the_list_loses_no_letter() {
         let ctx = testkit::ctx();
         let m = theme::metrics();
-        let badge = Badge::new("Recommended").tone(Tone::Accent);
+        let badge = Badge::new("Recommended").tone(Tone::Information);
         let mut badge_w = 0.0;
         let mut label = String::from("Don't ");
         frame(&ctx, Vec::new(), |ui| {
