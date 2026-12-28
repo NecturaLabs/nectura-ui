@@ -686,8 +686,16 @@ impl<'a, T: PartialEq + Clone> Select<'a, T> {
             let radius = CornerRadius::same(m.radius);
             let ring_t = ist.focus;
             if enabled {
+                // In a light form it is as light as the fields around it: a button's grey beside them
+                // looked like another state.
+                let (rest, hover) = if p.dark || p.strict {
+                    (s.raised, s.raised_hover)
+                } else {
+                    let well = field::look(p, style);
+                    (Fill::flat(well.wash), Fill::flat(well.hover_wash))
+                };
                 let fill = super::button::blend(
-                    super::button::blend(s.raised, s.raised_hover, ist.hover.max(open_t)),
+                    super::button::blend(rest, hover, ist.hover.max(open_t)),
                     s.raised_pressed,
                     ist.press,
                 );
