@@ -20,6 +20,11 @@ use super::{ForceState, Interact, Tone, paint};
 use crate::motion;
 use crate::theme::{self, FULL, Fill, Palette};
 
+/// The corners of a small label: a tag's, the same as a ref's. Pills are for nothing here.
+fn tag_radius() -> CornerRadius {
+    CornerRadius::same(theme::metrics().radius_sm)
+}
+
 /// A radius that `FULL` turns into half the height.
 pub fn radius_for(radius: u8, height: f32) -> CornerRadius {
     if radius == FULL {
@@ -72,6 +77,7 @@ pub struct Badge {
     hue: Option<Color32>,
     mono: bool,
     strong: bool,
+    plain: bool,
     muted: bool,
     tooltip: Option<String>,
 }
@@ -84,6 +90,7 @@ impl Badge {
             hue: None,
             mono: false,
             strong: false,
+            plain: false,
             muted: false,
             tooltip: None,
         }
@@ -121,6 +128,12 @@ impl Badge {
         self
     }
 
+    /// Only the text, in `text_dim`, without a ground: a count beside a name.
+    pub fn plain(mut self) -> Self {
+        self.plain = true;
+        self
+    }
+
     pub fn tooltip(mut self, text: impl Into<String>) -> Self {
         self.tooltip = Some(text.into());
         self
@@ -131,7 +144,7 @@ impl Badge {
         let family = if mono {
             FontFamily::Monospace
         } else {
-            theme::semibold()
+            theme::medium()
         };
         FontId::new(theme::metrics().micro_size, family)
     }
@@ -139,6 +152,9 @@ impl Badge {
     /// The badge's fill and text colours.
     pub fn colors(&self, p: &Palette) -> (Fill, Color32) {
         let s = p.s();
+        if self.plain {
+            return (Fill::flat(Color32::TRANSPARENT), p.text_dim);
+        }
         if self.strong {
             return match self.tone {
                 Tone::Danger => (s.danger_solid, p.on_danger),
@@ -170,6 +186,9 @@ impl Badge {
     pub fn measure(&self, ui: &Ui) -> Vec2 {
         let m = theme::metrics();
         let g = layout(ui, self.text.clone(), self.font());
+        if self.plain {
+            return vec2(g.size().x, m.badge_height);
+        }
         vec2(
             (g.size().x + 2.0 * CAP_PAD).max(m.badge_height),
             m.badge_height,
@@ -182,8 +201,7 @@ impl Badge {
         let (fill, ink) = self.colors(p);
         let g = layout(ui, self.text.clone(), self.font());
         let painter = ui.painter();
-        let radius = radius_for(FULL, theme::metrics().badge_height);
-        paint::fill(painter, rect, radius, fill);
+        paint::fill(painter, rect, tag_radius(), fill);
         painter.galley(rect.center() - g.size() / 2.0, g, ink);
     }
 

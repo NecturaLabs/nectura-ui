@@ -1076,6 +1076,7 @@ pub struct ToolButton {
     disabled_reason: Option<String>,
     shortcut: Option<Shortcut>,
     icon_only: bool,
+    label_only: bool,
     min_width: f32,
     force: Option<ForceState>,
 }
@@ -1093,12 +1094,19 @@ impl ToolButton {
             disabled_reason: None,
             shortcut: None,
             icon_only: false,
+            label_only: false,
             min_width: 0.0,
             force: None,
         }
     }
     pub fn tooltip(mut self, text: impl Into<String>) -> Self {
         self.tooltip = Some(text.into());
+        self
+    }
+    /// Shows the label alone, for a tool whose name says it all; the spinner and the outcome of its
+    /// operation still take the icon's place. Ignored by an icon-only tool.
+    pub fn label_only(mut self, on: bool) -> Self {
+        self.label_only = on;
         self
     }
     /// Shows the icon alone: the label is its tooltip and its accessible name.
@@ -1164,19 +1172,26 @@ impl ToolButton {
         let caption =
             ui.painter()
                 .layout_no_wrap(self.label.clone(), caption_font, Color32::PLACEHOLDER);
+        let marked = !matches!(self.operation, Operation::Idle);
+        let lone = self.label_only && !self.icon_only && !marked;
         let glyph = ui.painter().layout_no_wrap(
-            self.glyph.clone(),
+            if lone {
+                String::new()
+            } else {
+                self.glyph.clone()
+            },
             theme::icon_font(icon_size, self.toggled == Some(true) && enabled),
             Color32::PLACEHOLDER,
         );
+        let gap = if lone { 0.0 } else { gap };
         let badge = self.badge.as_ref().map(|b| {
             ui.painter().layout_no_wrap(
                 b.clone(),
-                FontId::new(11.5, FontFamily::Monospace),
+                FontId::new(m.chord_size, FontFamily::Monospace),
                 Color32::PLACEHOLDER,
             )
         });
-        let badge_w = badge.as_ref().map_or(0.0, |b| b.size().x + gap);
+        let badge_w = badge.as_ref().map_or(0.0, |b| b.size().x + m.tool_gap);
         let caption_w = if self.icon_only {
             0.0
         } else {
@@ -1265,7 +1280,7 @@ impl ToolButton {
             );
             if let Some(b) = &badge {
                 let at = pos2(
-                    x + glyph.size().x + caption_w + gap,
+                    x + glyph.size().x + caption_w + m.tool_gap,
                     rect.center().y - b.size().y / 2.0,
                 );
                 let badge_color = if enabled { p.accent } else { text_color };

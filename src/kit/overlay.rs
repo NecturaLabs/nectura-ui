@@ -1418,7 +1418,8 @@ impl<'a> Dialog<'a> {
         self.title = title.into();
         self
     }
-    /// A glyph before the title.
+    /// A glyph before the title of a dialog that warns ([`Dialog::icon_tone`],
+    /// [`Dialog::destructive`]); any other shows its title alone.
     pub fn icon(mut self, glyph: &str) -> Self {
         self.icon = Some(glyph.to_owned());
         self
@@ -1698,7 +1699,11 @@ impl<'a> Dialog<'a> {
                     // Title row.
                     let title_row = ui.horizontal(|ui| {
                         ui.spacing_mut().item_spacing.x = theme::SM;
-                        if let Some(g) = &glyph {
+                        // A title says what the dialog is; only a warning earns a mark beside it.
+                        if let Some(g) = glyph
+                            .as_ref()
+                            .filter(|_| destructive || icon_tone != Tone::Neutral)
+                        {
                             let (rect, _) = ui
                                 .allocate_exact_size(vec2(m.icon_lg, TITLE_HEIGHT), Sense::hover());
                             let tone = if destructive { Tone::Danger } else { icon_tone };
@@ -3300,6 +3305,7 @@ mod tests {
                     let _ = Dialog::new("alignment")
                         .title("Clone")
                         .icon(icon::INFO)
+                        .icon_tone(Tone::Warning)
                         .show(ui.ctx());
                 })
             };

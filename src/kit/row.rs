@@ -602,7 +602,7 @@ impl<'a> ListRow<'a> {
         self
     }
     pub fn icon(mut self, glyph: &str) -> Self {
-        self.icon = Some(glyph.to_owned());
+        self.icon = Some(glyph.to_owned()).filter(|g| !g.is_empty());
         self
     }
     /// The label, also the row's AccessKit name.
@@ -963,7 +963,7 @@ impl<'a> TreeRow<'a> {
         self
     }
     pub fn icon(mut self, glyph: &str) -> Self {
-        self.icon = Some(glyph.to_owned());
+        self.icon = Some(glyph.to_owned()).filter(|g| !g.is_empty());
         self
     }
     pub fn label(mut self, text: impl Into<String>) -> Self {
@@ -1170,6 +1170,10 @@ impl<'a> TreeRow<'a> {
                     color,
                 );
                 x += glyph.size().x + GAP;
+            } else if !has_children {
+                // A leaf without an icon keeps in line with those that have one, a step in from the
+                // name of its parent.
+                x += m.icon_md + GAP;
             }
             let mut right = rc.content.right();
             if let Some(t) = &self.trailing {
@@ -1360,7 +1364,7 @@ impl<'a> Disclosure<'a> {
         }
     }
     pub fn icon(mut self, glyph: &str) -> Self {
-        self.icon = Some(glyph.to_owned());
+        self.icon = Some(glyph.to_owned()).filter(|g| !g.is_empty());
         self
     }
     /// Colours the header's icon by `tone` (the checks header's red, amber or green).
@@ -1447,7 +1451,7 @@ impl<'a> SectionHeader<'a> {
         }
     }
     pub fn icon(mut self, glyph: &str) -> Self {
-        self.icon = Some(glyph.to_owned());
+        self.icon = Some(glyph.to_owned()).filter(|g| !g.is_empty());
         self
     }
     pub fn count(mut self, n: usize) -> Self {

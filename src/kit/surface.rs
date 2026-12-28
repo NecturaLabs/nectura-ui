@@ -416,10 +416,8 @@ impl Card {
             (s.panel, s.border, None)
         };
         let selected = self.selected == Some(true) && !off;
+        // The ring and the caller's mark say it is chosen: a wash as well said it three times.
         let mut fill = base;
-        if selected {
-            fill = theme::over(p.accent_tint(), fill);
-        }
         let lit = st.hover.max(st.press);
         if lit > 0.0 {
             let over = p
