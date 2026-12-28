@@ -1622,6 +1622,28 @@ pub fn label_galley(ui: &Ui, text: &str, color: Color32) -> Arc<egui::Galley> {
     ui.painter().layout_job(theme::section_label(text, color))
 }
 
+/// Keeps an arrow key pressed this pass from moving the focus to the nearest widget. egui decides
+/// that as the pass begins, by what the focused widget claimed in the pass before; a row that has
+/// only just got the focus has claimed nothing yet, so a second quick press left the list (from
+/// History's table to the divider under it, which then moved with every press).
+pub fn claim_arrows(ui: &Ui, horizontal: bool) {
+    let pressed = ui.input(|i| {
+        i.raw.events.iter().any(|event| match event {
+            egui::Event::Key {
+                key, pressed: true, ..
+            } => match key {
+                Key::ArrowUp | Key::ArrowDown => true,
+                Key::ArrowLeft | Key::ArrowRight => horizontal,
+                _ => false,
+            },
+            _ => false,
+        })
+    });
+    if pressed {
+        ui.memory_mut(|m| m.move_focus(egui::FocusDirection::None));
+    }
+}
+
 // ---------------------------------------------------------------------------------- Selection
 
 /// A multi-selection of rows by index with its anchor: a click selects one row, Ctrl toggles
@@ -1880,6 +1902,7 @@ impl Roving {
         }
         let horizontal = self.columns > 1;
         let target = if focused {
+            claim_arrows(ui, horizontal || tree);
             ui.memory_mut(|m| {
                 m.set_focus_lock_filter(
                     response.id,
@@ -2453,6 +2476,34 @@ mod tests {
         let next = focus_after(&ctx, vec![key(Key::ArrowDown)], &mut show);
         assert_eq!(next.as_deref(), Some("Row 5"), "the arrow moves on from it");
         assert_eq!(*moves.borrow(), [(4, 5)]);
+    }
+
+    /// Arrow keys pressed in frames one after the other stay in the list: the row that has just got
+    /// the focus had claimed nothing when the next press came, and egui took the focus to the
+    /// nearest widget (the divider under History's table).
+    #[test]
+    fn quick_arrows_never_leave_the_list() {
+        let ctx = ctx();
+        let below = std::cell::Cell::new(None);
+        let mut show = |ui: &mut Ui| {
+            let list = Roving::new(ui.ctx(), "quick-list", 12, Some(0));
+            for i in 0..12 {
+                ListRow::new(("quick-row", i))
+                    .label(format!("Row {i}"))
+                    .roving(list, i)
+                    .show(ui);
+            }
+            below.set(Some(ui.button("below").id));
+        };
+        run(&ctx, Vec::new(), &mut show);
+        run(&ctx, vec![key(Key::Tab)], &mut show);
+        run(&ctx, Vec::new(), &mut show);
+        for press in 0..8 {
+            run(&ctx, vec![key(Key::ArrowDown)], &mut show);
+            let focused = ctx.memory(egui::Memory::focused);
+            assert!(focused.is_some(), "press {press}: the focus is somewhere");
+            assert_ne!(focused, below.get(), "press {press} left the list");
+        }
     }
 
     /// usersim F14: a selected row with keyboard focus shows the focus ring over its selection.
