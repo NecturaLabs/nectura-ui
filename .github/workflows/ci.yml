@@ -71,6 +71,23 @@ jobs:
           pkg-config libwayland-dev wayland-protocols libxkbcommon-dev
       - run: cargo check --all-targets
 
+  licences:
+    name: Licence metadata
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # LICENSES/ holds the root licence texts unchanged (REUSE layout for licence scanners).
+      - run: |
+          cmp LICENSE-MIT LICENSES/MIT.txt
+          cmp LICENSE-APACHE LICENSES/Apache-2.0.txt
+      # Every file states its copyright and licence, itself or in REUSE.toml.
+      - run: pipx run --spec reuse==6.2.0 reuse lint
+
   deny:
     name: cargo deny
     runs-on: ubuntu-latest

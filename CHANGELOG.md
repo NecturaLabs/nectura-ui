@@ -12,7 +12,7 @@ the API. Applications pin a commit through their submodule pointer; each release
 
 - `Palette::control_ring`, `kit::paint::control_rim`: a control's outline where the theme draws one.
 - `Popover::above` and `Menu::submenu_with_value`, which shows the current choice beside the caret.
-- `ToolButton::icon_only` and `SearchField::launcher`.
+- `ToolButton::icon_only`, `ToolButton::label_only`, `Badge::plain` and `SearchField::launcher`.
 - `Popover::gap`, `UnderlineTabs::seam`, `LinkButton::quiet` and `LinkButton::mono`.
 - `Roving::cancel_focus` and `surface::reveal_focus`.
 - `Roving::interact`, `skip`, `has_focus` and `pending`: one Tab stop for rows an application paints
@@ -27,6 +27,11 @@ the API. Applications pin a commit through their submodule pointer; each release
 - `Palette::wash`: the base colour of a badge's, chip's or pill's fill.
 - `Dialog::icon_tone`: the tone of a dialog's icon where it is not destructive, so a question
   asked because something may go wrong has an amber triangle rather than an accent one.
+- `Tone::Information` (cyan), `Tone::Done` (violet) and `Tone::Quiet` (slate), with the `Palette`
+  colours `information`, `done` and `quiet` in every theme and at high contrast. An application
+  that matches every `Tone`, uses `Tone::ALL` as an array or writes a `Palette` has to add them.
+- Documentation for every public item; `missing_docs` keeps it that way.
+- `REUSE.toml` and `LICENSES/`: the copyright and licence of every file, checked by `reuse lint` in CI.
 - `DialogWidth::Wide`: a dialog width for lists whose rows have several columns, set by
   `dialog_width_wide` and capped to the modal room.
 - `TreeRow::glyph_chevron`: a row with children and no icon draws its chevron in the icon
@@ -36,6 +41,18 @@ the API. Applications pin a commit through their submodule pointer; each release
 
 ### Changed
 
+- Midnight and Daylight have a blue accent of their own and neutral greys, and selection is
+  neutral. `accent2` is the accent. Observatory keeps its colours.
+- Light text on dark themes is drawn at its real weight, not egui's thicker default.
+- The type scale has fewer steps: 15, 13, 12 and 11 points.
+- `Badge`, `CountBadge` and ref pills are small tags. `Palette::pill` gives a trace of the lane, and a
+  full ground only to the checked-out branch.
+- **Breaking:** `avatar::colors` takes only the palette: initials are neutral.
+- **Breaking:** `Segmented::strong_badges` is replaced by `Segmented::bare`: no track, plain counts, and
+  an icon only where the name is hidden.
+- A `Dialog`'s icon shows only when it warns or destroys.
+- A selected `Card` has a ring without a wash.
+- A `TreeRow` leaf without an icon keeps the icon's room.
 - Buttons, select triggers, keycaps, segmented tracks and active tabs are told apart by their fill;
   only high contrast outlines them. Their contact shadows and highlights are gone in Standard.
 - A `Segmented` option answers a press before it is chosen, and a disabled one still shows its value.
@@ -51,6 +68,7 @@ the API. Applications pin a commit through their submodule pointer; each release
   leaning blue.
 - `Palette::tonal` and `Palette::pill` return their ring as an `Option`.
 - Text fields have no outline at rest, only their fill; high contrast keeps it.
+- A `Select` in a light theme has the text fields' fill, so a form's controls look alike.
 - Section labels are in sentence case instead of capitals: `row::caps_galley` is now `label_galley`.
 - A dialog's icon is neutral, without a disc, unless `Dialog::icon_tone` or `destructive` says more.
 - `EmptyState::filtered` is its title and action, without a sentence between them.

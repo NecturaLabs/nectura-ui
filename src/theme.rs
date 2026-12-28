@@ -34,16 +34,25 @@ pub use super::custom_theme::CustomTheme;
 pub(crate) const FIELD_DARK: [u8; 2] = [22, 28];
 pub(crate) const FIELD_LIGHT: [u8; 2] = [11, 16];
 
+/// Four-point gap for tightly grouped details.
 pub const XS: f32 = 4.0;
+/// Eight-point gap between neighbouring controls.
 pub const SM: f32 = 8.0;
+/// Twelve-point inset for the interior of a compact group.
 pub const MD: f32 = 12.0;
+/// Sixteen-point inset for a regular content panel.
 pub const LG: f32 = 16.0;
+/// Twenty-four-point spacing between larger groups.
 pub const XL: f32 = 24.0;
+/// Thirty-two-point spacing for the loosest layouts.
 pub const XXL: f32 = 32.0;
 /// The smallest side of anything a pointer must hit (WCAG 2.5.8), taking a point as a CSS pixel.
 pub const MIN_TARGET: f32 = 24.0;
+/// Content width below which an application uses its compact layout.
 pub const COMPACT_WIDTH: f32 = 1000.0;
+/// Maximum width of the settings overlay, in logical points.
 pub const SETTINGS_MAX_WIDTH: f32 = 1120.0;
+/// Maximum height of the settings overlay, in logical points.
 pub const SETTINGS_MAX_HEIGHT: f32 = 900.0;
 /// The widest a column of prose and its fields grow, so lines stay readable on wide windows.
 pub const MEASURE: f32 = 920.0;
@@ -52,6 +61,7 @@ pub const DISABLED_ALPHA: f32 = 0.42;
 /// Opacity of the status washes over their [`Tones`] (16%).
 pub(super) const TONE_ALPHA: u8 = 41;
 
+/// Smallest supported outer content area before interface zoom.
 pub const MIN_WINDOW_SIZE: egui::Vec2 = vec2(900.0, 560.0);
 /// Shared control geometry, in logical points before interface zoom.
 pub const CONTROL_INSET: f32 = 2.0;
@@ -60,15 +70,19 @@ pub const CONTROL_INSET: f32 = 2.0;
 /// as one rect; Deeper's are painted with `kit::paint::fill` (a ramp texture brush).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Fill {
+    /// Colour at the start of the vertical fill.
     pub top: Color32,
+    /// Colour at the end of the vertical fill.
     pub bottom: Color32,
 }
 
 impl Fill {
+    /// Use the same colour at both ends, without a gradient.
     pub const fn flat(c: Color32) -> Self {
         Self { top: c, bottom: c }
     }
 
+    /// Whether both ends have identical colour and opacity.
     pub fn is_flat(self) -> bool {
         self.top == self.bottom
     }
@@ -118,7 +132,9 @@ pub struct Surfaces {
     pub keycap_edge: Color32,
     /// Secondary button, select trigger and their states.
     pub raised: Fill,
+    /// Fill of a hovered secondary button or select trigger.
     pub raised_hover: Fill,
+    /// Fill of a pressed secondary button or select trigger.
     pub raised_pressed: Fill,
     /// Segmented thumb.
     pub thumb: Fill,
@@ -132,23 +148,33 @@ pub struct Surfaces {
     /// a flat key) and label. Dark themes use their ordinary keycap; light themes, whose tooltip
     /// is dark, a key a step lighter than the tooltip.
     pub tooltip_key: Color32,
+    /// Outline of a keyboard shortcut keycap inside a tooltip.
     pub tooltip_key_edge: Color32,
+    /// Inner bottom line of a shortcut keycap; absent for flat keycaps.
     pub tooltip_key_base: Option<Color32>,
+    /// Label colour of a shortcut keycap inside a tooltip.
     pub on_tooltip_key: Color32,
     /// Switch thumb, on and off.
     pub knob: Fill,
     /// Checked checkbox and radio, switch on, slider range, accent count badge and primary tint.
     pub primary: Fill,
+    /// Accent fill of a hovered primary control.
     pub primary_hover: Fill,
+    /// Accent fill of a pressed primary control.
     pub primary_pressed: Fill,
     /// Strong danger count badge. Destructive buttons use [`Palette::tonal`].
     pub danger_solid: Fill,
+    /// The strong danger fill under the pointer.
     pub danger_solid_hover: Fill,
+    /// The strong danger fill while pressed.
     pub danger_solid_pressed: Fill,
-    /// Diff lines and gutters, composited over `pane`.
+    /// Background fill of an added diff row.
     pub added_bg: Color32,
+    /// Background fill of a deleted diff row.
     pub removed_bg: Color32,
+    /// Fill of the line-number gutter on an added diff row.
     pub added_gutter: Color32,
+    /// Fill of the line-number gutter on a deleted diff row.
     pub removed_gutter: Color32,
     /// The top bars ([`crate::kit::surface::Deck`]). Standard: the flat `panel` chrome of
     /// the repository tab strip and the action bar (concept 1's two-tone chrome). Deeper: the
@@ -180,9 +206,19 @@ pub struct Surfaces {
 /// same hue, so a 16% wash over a pale ground reads as a clean colour rather than a muddy grey.
 #[derive(Debug, Clone, Copy)]
 pub struct Tones {
+    /// Base of an accent wash, independent of the accent text colour.
     pub accent: Color32,
+    /// Base of an information wash.
+    pub information: Color32,
+    /// Base of the wash of something finished.
+    pub done: Color32,
+    /// Base of the wash of a quiet state.
+    pub quiet: Color32,
+    /// Base of a success or addition wash.
     pub success: Color32,
+    /// Base of a warning wash.
     pub warning: Color32,
+    /// Base of an error or deletion wash.
     pub danger: Color32,
 }
 
@@ -198,7 +234,9 @@ pub struct Palette {
     pub dark: bool,
     /// Stricter contrast targets (high contrast): text 10:1, outlines and focus 4.5:1.
     pub strict: bool,
+    /// Surface colours and fills for flush panes and flat chrome.
     pub standard: Surfaces,
+    /// Surface colours and fills for floating panes and raised controls.
     pub deeper: Surfaces,
     /// Primary text: 7:1 on every surface, row state and diff background (10:1 at high contrast).
     pub text: Color32,
@@ -214,15 +252,26 @@ pub struct Palette {
     pub accent: Color32,
     /// Links and remote-ref accents.
     pub accent2: Color32,
+    /// Text-grade information: something worth knowing that asks for nothing. A cyan of its own,
+    /// apart from the accent, the links and the green of success.
+    pub information: Color32,
+    /// Text-grade violet: something finished and put away, such as a merged request.
+    pub done: Color32,
+    /// Text-grade slate: a state that is quiet on purpose (a draft, something skipped or switched
+    /// off). Near grey, but apart from the neutral of a plain count.
+    pub quiet: Color32,
     /// Keyboard focus ring, focused field border, active underline-tab indicator, Deeper's
     /// focused-pane edge and table header seam.
     pub focus: Color32,
     /// Hue of the selection wash ([`Palette::selected`]).
     pub selection: Color32,
+    /// Opacity of the selection wash, from transparent 0 to opaque 255.
     pub selection_alpha: u8,
     /// Label on `primary*`: 4.5:1 on every end of every state, both styles.
     pub on_accent: Color32,
+    /// Text-grade positive status colour, for example a passed check.
     pub success: Color32,
+    /// Text-grade caution colour, for example a pending check or compatibility warning.
     pub warning: Color32,
     /// Text-grade danger: danger menu items, error text, deletions.
     pub danger: Color32,
@@ -238,19 +287,23 @@ pub struct Palette {
     /// `danger`, which also mean a passing or failing check; 4.5:1 on every ground, row state and
     /// diff row and gutter, and apart in lightness from each other, so the pair reads without hue.
     pub diff_added: Color32,
+    /// Ink of deletion marks and removed-line counts, distinct from added-line ink.
     pub diff_removed: Color32,
     /// Outlines that identify an input: text fields, checkbox and radio rims. 3:1 on every surface
     /// (4.5:1 at high contrast).
     pub control_border: Color32,
     /// Tooltip text and its second line.
     pub on_tooltip: Color32,
+    /// Secondary text on the tooltip surface.
     pub on_tooltip_dim: Color32,
     /// Base of the hover, strong-hover, pressed and zebra overlays.
     pub hover_ink: Color32,
     /// Shadow colours: `shadow` for neutral layers, `primary_shadow` and `danger_shadow` for the
     /// tinted contact shadows of light themes (black in dark themes).
     pub shadow: Color32,
+    /// Contact shadow below accent controls; black in dark themes.
     pub primary_shadow: Color32,
+    /// Contact shadow below destructive controls; black in dark themes.
     pub danger_shadow: Color32,
     /// Scrim behind dialogs, settings, palette and cheatsheet (premultiplied).
     pub scrim: Color32,
@@ -268,12 +321,19 @@ pub struct Palette {
 /// Syntax highlighting colours. Plain code uses `text`.
 #[derive(Debug, Clone, Copy)]
 pub struct Syntax {
+    /// Language keywords such as `if` and `return`.
     pub keyword: Color32,
+    /// String literals and quoted text.
     pub string: Color32,
+    /// Line or block comments.
     pub comment: Color32,
+    /// Numeric literals.
     pub number: Color32,
+    /// Function names.
     pub function: Color32,
+    /// Type names.
     pub type_: Color32,
+    /// Named constants.
     pub constant: Color32,
 }
 
@@ -285,45 +345,45 @@ const fn hex(rgb: u32) -> Color32 {
 // Each theme is an OKLCH surface ladder in its own neutral hue (Standard: flat chrome one clear
 // step off the ground; Deeper: a receding ground under lifted cards), its signature colours, status
 // tones and ten lanes at least dE 25 apart, contrast-fitted against the tests at the end of this file.
-/// "Midnight" (concept 1, the default): neutral blue-black, two-tone chrome, an indigo signature.
+/// "Midnight" (concept 1, the default): neutral near-black, two-tone chrome, one blue.
 pub const MIDNIGHT: Palette = Palette {
     name: "Midnight",
-    concept: "Neutral blue-black with two-tone chrome and an indigo signature.",
+    concept: "Neutral near-black with two-tone chrome and one blue.",
     dark: true,
     strict: false,
     standard: Surfaces {
-        bg: hex(0x0F1012),
-        panel: hex(0x151619),
-        pane: hex(0x0F1012),
-        elevated: hex(0x1B1C20),
-        overlay: hex(0x1B1C20),
-        field: hex(0x111214),
-        track: hex(0x232429),
-        switch_off: hex(0x30323A),
-        badge: hex(0x2B2D33),
-        border: hex(0x2A2C31),
-        edge: hex(0x3E4147),
-        raised_edge: hex(0x43464C),
-        overlay_edge: hex(0x3E4147),
-        tab_edge: hex(0x383B41),
-        track_edge: hex(0x383B40),
+        bg: hex(0x101010),
+        panel: hex(0x161616),
+        pane: hex(0x101010),
+        elevated: hex(0x1C1C1C),
+        overlay: hex(0x1C1C1C),
+        field: hex(0x121212),
+        track: hex(0x242424),
+        switch_off: hex(0x323232),
+        badge: hex(0x2D2D2D),
+        border: hex(0x2C2C2C),
+        edge: hex(0x414141),
+        raised_edge: hex(0x464646),
+        overlay_edge: hex(0x414141),
+        tab_edge: hex(0x3B3B3B),
+        track_edge: hex(0x3B3B3B),
         pane_edge: None,
-        keycap_edge: hex(0x0B0B0D),
-        raised: Fill::flat(hex(0x2B2C32)),
-        raised_hover: Fill::flat(hex(0x37383F)),
-        raised_pressed: Fill::flat(hex(0x25262B)),
-        thumb: Fill::flat(hex(0x383A42)),
-        keycap: Fill::flat(hex(0x2F3138)),
-        tab: Fill::flat(hex(0x26282E)),
-        tooltip: Fill::flat(hex(0x2A2C32)),
-        tooltip_key: hex(0x24262B),
-        tooltip_key_edge: hex(0x2B2D33),
-        tooltip_key_base: Some(hex(0x0B0B0D)),
-        on_tooltip_key: hex(0xA4A6AD),
+        keycap_edge: hex(0x0B0B0B),
+        raised: Fill::flat(hex(0x2C2C2C)),
+        raised_hover: Fill::flat(hex(0x393939)),
+        raised_pressed: Fill::flat(hex(0x262626)),
+        thumb: Fill::flat(hex(0x3A3A3A)),
+        keycap: Fill::flat(hex(0x313131)),
+        tab: Fill::flat(hex(0x282828)),
+        tooltip: Fill::flat(hex(0x2C2C2C)),
+        tooltip_key: hex(0x262626),
+        tooltip_key_edge: hex(0x2D2D2D),
+        tooltip_key_base: Some(hex(0x0B0B0B)),
+        on_tooltip_key: hex(0xA6A6A6),
         knob: Fill::flat(hex(0xFFFFFF)),
-        primary: Fill::flat(hex(0x5E6AD2)),
-        primary_hover: Fill::flat(hex(0x5964CC)),
-        primary_pressed: Fill::flat(hex(0x5560C4)),
+        primary: Fill::flat(hex(0x2A75D3)),
+        primary_hover: Fill::flat(hex(0x236FCD)),
+        primary_pressed: Fill::flat(hex(0x216BC5)),
         danger_solid: Fill::flat(hex(0xD63C42)),
         danger_solid_hover: Fill::flat(hex(0xD0353D)),
         danger_solid_pressed: Fill::flat(hex(0xC2353B)),
@@ -331,79 +391,79 @@ pub const MIDNIGHT: Palette = Palette {
         removed_bg: hex(0x411418),
         added_gutter: hex(0x013820),
         removed_gutter: hex(0x5A1820),
-        deck: Fill::flat(hex(0x151619)),
-        deck_edge: hex(0x2A2C31),
-        pane_header: hex(0x0F1012),
-        pane_header_seam: hex(0x2A2C31),
+        deck: Fill::flat(hex(0x161616)),
+        deck_edge: hex(0x2C2C2C),
+        pane_header: hex(0x101010),
+        pane_header_seam: hex(0x2C2C2C),
         knob_edge: None,
-        disabled_fill: hex(0x232429),
-        disabled_edge: hex(0x34373C),
+        disabled_fill: hex(0x242424),
+        disabled_edge: hex(0x373737),
     },
     deeper: Surfaces {
-        bg: hex(0x0A0B0D),
-        panel: hex(0x0A0B0D),
-        pane: hex(0x151619),
-        elevated: hex(0x1D1E23),
-        overlay: hex(0x1D1E23),
-        field: hex(0x0F1013),
-        track: hex(0x0B0C0E),
-        switch_off: hex(0x30323A),
-        badge: hex(0x2A2C32),
-        border: hex(0x2B2D33),
-        edge: hex(0x3E4048),
-        raised_edge: hex(0x43464D),
-        overlay_edge: hex(0x3E4048),
-        tab_edge: hex(0x383B41),
-        track_edge: hex(0x383B40),
-        pane_edge: Some(hex(0x34373C)),
-        keycap_edge: hex(0x08080A),
+        bg: hex(0x0B0B0B),
+        panel: hex(0x0B0B0B),
+        pane: hex(0x161616),
+        elevated: hex(0x1E1E1E),
+        overlay: hex(0x1E1E1E),
+        field: hex(0x101010),
+        track: hex(0x0C0C0C),
+        switch_off: hex(0x323232),
+        badge: hex(0x2C2C2C),
+        border: hex(0x2D2D2D),
+        edge: hex(0x404040),
+        raised_edge: hex(0x464646),
+        overlay_edge: hex(0x404040),
+        tab_edge: hex(0x3B3B3B),
+        track_edge: hex(0x3B3B3B),
+        pane_edge: Some(hex(0x373737)),
+        keycap_edge: hex(0x080808),
         raised: Fill {
-            top: hex(0x2B2D35),
-            bottom: hex(0x292B32),
+            top: hex(0x2D2D2D),
+            bottom: hex(0x2B2B2B),
         },
         raised_hover: Fill {
-            top: hex(0x373A42),
-            bottom: hex(0x313440),
+            top: hex(0x3A3A3A),
+            bottom: hex(0x353535),
         },
         raised_pressed: Fill {
-            top: hex(0x25272D),
-            bottom: hex(0x282A31),
+            top: hex(0x272727),
+            bottom: hex(0x2A2A2A),
         },
         thumb: Fill {
-            top: hex(0x2D2F36),
-            bottom: hex(0x25272D),
+            top: hex(0x2F2F2F),
+            bottom: hex(0x272727),
         },
         keycap: Fill {
-            top: hex(0x33353D),
-            bottom: hex(0x2D2F36),
+            top: hex(0x353535),
+            bottom: hex(0x2F2F2F),
         },
         tab: Fill {
-            top: hex(0x27292F),
-            bottom: hex(0x222429),
+            top: hex(0x292929),
+            bottom: hex(0x242424),
         },
         tooltip: Fill {
-            top: hex(0x2C2E35),
-            bottom: hex(0x24262C),
+            top: hex(0x2E2E2E),
+            bottom: hex(0x262626),
         },
-        tooltip_key: hex(0x2A2C32),
-        tooltip_key_edge: hex(0x2D2F36),
-        tooltip_key_base: Some(hex(0x08080A)),
-        on_tooltip_key: hex(0xA4A6AD),
+        tooltip_key: hex(0x2C2C2C),
+        tooltip_key_edge: hex(0x2F2F2F),
+        tooltip_key_base: Some(hex(0x080808)),
+        on_tooltip_key: hex(0xA6A6A6),
         knob: Fill {
             top: hex(0xFFFFFF),
-            bottom: hex(0xE6E7EC),
+            bottom: hex(0xE7E7E7),
         },
         primary: Fill {
-            top: hex(0x616CD6),
-            bottom: hex(0x4753BE),
+            top: hex(0x2674D2),
+            bottom: hex(0x005AB7),
         },
         primary_hover: Fill {
-            top: hex(0x5C66D0),
-            bottom: hex(0x434DB8),
+            top: hex(0x1F6ECC),
+            bottom: hex(0x0255AD),
         },
         primary_pressed: Fill {
-            top: hex(0x5260C8),
-            bottom: hex(0x4F5AC2),
+            top: hex(0x1567C4),
+            bottom: hex(0x0C61BE),
         },
         danger_solid: Fill {
             top: hex(0xD63E44),
@@ -422,25 +482,28 @@ pub const MIDNIGHT: Palette = Palette {
         added_gutter: hex(0x013820),
         removed_gutter: hex(0x5A1820),
         deck: Fill {
-            top: hex(0x1C1D20),
-            bottom: hex(0x17181B),
+            top: hex(0x1D1D1D),
+            bottom: hex(0x181818),
         },
-        deck_edge: hex(0x060608),
-        pane_header: hex(0x191A1D),
-        pane_header_seam: hex(0x323556),
+        deck_edge: hex(0x060606),
+        pane_header: hex(0x1A1A1A),
+        pane_header_seam: hex(0x233957),
         knob_edge: None,
-        disabled_fill: hex(0x25262C),
-        disabled_edge: hex(0x34363D),
+        disabled_fill: hex(0x262626),
+        disabled_edge: hex(0x363636),
     },
-    text: hex(0xECECEF),
-    text_dim: hex(0xA4A6AD),
-    text_faint: hex(0x9698A0),
-    disabled_text: hex(0x8A8C94),
-    accent: hex(0x9AA2FF),
-    accent2: hex(0x7EC8F2),
-    focus: hex(0x7C86FF),
-    selection: hex(0x7C86FF),
-    selection_alpha: 33,
+    text: hex(0xECECEC),
+    text_dim: hex(0xACACAC),
+    text_faint: hex(0x9E9E9E),
+    disabled_text: hex(0x8C8C8C),
+    accent: hex(0x72AEFE),
+    accent2: hex(0x72AEFE),
+    information: hex(0x6AD5E2),
+    done: hex(0xD79FFF),
+    quiet: hex(0xA4B4CA),
+    focus: hex(0x4295FE),
+    selection: hex(0xFFFFFF),
+    selection_alpha: 20,
     on_accent: hex(0xFFFFFF),
     success: hex(0x4CC38A),
     warning: hex(0xF2B544),
@@ -448,16 +511,19 @@ pub const MIDNIGHT: Palette = Palette {
     danger_base: hex(0xE5484D),
     on_danger: hex(0xFFFFFF),
     tones: Tones {
-        accent: hex(0x7C86FF),
+        accent: hex(0x4295FE),
+        information: hex(0x4FD2E4),
+        done: hex(0xCC87FF),
+        quiet: hex(0xA2B2CB),
         success: hex(0x4CC38A),
         warning: hex(0xFFB224),
         danger: hex(0xE5484D),
     },
     diff_added: hex(0x34DE8A),
     diff_removed: hex(0xFF7076),
-    control_border: hex(0x787A81),
-    on_tooltip: hex(0xECECEF),
-    on_tooltip_dim: hex(0xB6B6BA),
+    control_border: hex(0x7A7A7A),
+    on_tooltip: hex(0xECECEC),
+    on_tooltip_dim: hex(0xB6B6B6),
     hover_ink: hex(0xFFFFFF),
     shadow: hex(0x000000),
     primary_shadow: hex(0x000000),
@@ -466,7 +532,7 @@ pub const MIDNIGHT: Palette = Palette {
     glass_alpha: 204,
     glass_luminance: 0.03,
     lanes: [
-        hex(0x7C86FF),
+        hex(0x4295FE),
         hex(0x4CC38A),
         hex(0xE5739F),
         hex(0xD9A54A),
@@ -488,45 +554,45 @@ pub const MIDNIGHT: Palette = Palette {
     },
 };
 
-/// "Daylight" (concept 1 by day): white canvas, light-grey chrome and the same indigo.
+/// "Daylight" (concept 1 by day): white canvas, light-grey chrome and the same blue.
 pub const DAYLIGHT: Palette = Palette {
     name: "Daylight",
-    concept: "White canvas, light-grey chrome and the same indigo: Midnight by day.",
+    concept: "White canvas, light-grey chrome and the same blue: Midnight by day.",
     dark: false,
     strict: false,
     standard: Surfaces {
         bg: hex(0xFFFFFF),
-        panel: hex(0xF7F7F8),
+        panel: hex(0xF7F7F7),
         pane: hex(0xFFFFFF),
         elevated: hex(0xFFFFFF),
         overlay: hex(0xFFFFFF),
         field: hex(0xFFFFFF),
-        track: hex(0xEFEFF1),
-        switch_off: hex(0xD4D4DA),
-        badge: hex(0xECECEF),
-        border: hex(0xDCDCE0),
-        edge: hex(0xBDBCC2),
-        raised_edge: hex(0xB6B5BB),
-        overlay_edge: hex(0xBDBCC1),
-        tab_edge: hex(0xC6C5CA),
-        track_edge: hex(0xC6C5CA),
+        track: hex(0xEFEFEF),
+        switch_off: hex(0xD5D5D5),
+        badge: hex(0xECECEC),
+        border: hex(0xDCDCDC),
+        edge: hex(0xBDBDBD),
+        raised_edge: hex(0xB6B6B6),
+        overlay_edge: hex(0xBDBDBD),
+        tab_edge: hex(0xC6C6C6),
+        track_edge: hex(0xC6C6C6),
         pane_edge: None,
-        keycap_edge: hex(0xCDCED5),
-        raised: Fill::flat(hex(0xE6E6EA)),
-        raised_hover: Fill::flat(hex(0xDDDDE2)),
-        raised_pressed: Fill::flat(hex(0xD3D3D9)),
+        keycap_edge: hex(0xCECECE),
+        raised: Fill::flat(hex(0xE6E6E6)),
+        raised_hover: Fill::flat(hex(0xDEDEDE)),
+        raised_pressed: Fill::flat(hex(0xD4D4D4)),
         thumb: Fill::flat(hex(0xFFFFFF)),
-        keycap: Fill::flat(hex(0xE4E4EA)),
+        keycap: Fill::flat(hex(0xE5E5E5)),
         tab: Fill::flat(hex(0xFFFFFF)),
-        tooltip: Fill::flat(hex(0x18181B)),
-        tooltip_key: hex(0x2E2E33),
-        tooltip_key_edge: hex(0x3C3C42),
+        tooltip: Fill::flat(hex(0x181818)),
+        tooltip_key: hex(0x2F2F2F),
+        tooltip_key_edge: hex(0x3D3D3D),
         tooltip_key_base: None,
-        on_tooltip_key: hex(0xD4D4D8),
+        on_tooltip_key: hex(0xD4D4D4),
         knob: Fill::flat(hex(0xFFFFFF)),
-        primary: Fill::flat(hex(0x5E6AD2)),
-        primary_hover: Fill::flat(hex(0x5560C8)),
-        primary_pressed: Fill::flat(hex(0x4B56B8)),
+        primary: Fill::flat(hex(0x2A75D3)),
+        primary_hover: Fill::flat(hex(0x1D6BC9)),
+        primary_pressed: Fill::flat(hex(0x1560B9)),
         danger_solid: Fill::flat(hex(0xD83C41)),
         danger_solid_hover: Fill::flat(hex(0xCC3238)),
         danger_solid_pressed: Fill::flat(hex(0xB92B31)),
@@ -534,76 +600,76 @@ pub const DAYLIGHT: Palette = Palette {
         removed_bg: hex(0xFFE9E7),
         added_gutter: hex(0xBDEDD2),
         removed_gutter: hex(0xFFD1CE),
-        deck: Fill::flat(hex(0xF7F7F8)),
-        deck_edge: hex(0xDCDCE0),
+        deck: Fill::flat(hex(0xF7F7F7)),
+        deck_edge: hex(0xDCDCDC),
         pane_header: hex(0xFFFFFF),
-        pane_header_seam: hex(0xDCDCE0),
-        knob_edge: Some(hex(0x94949A)),
-        disabled_fill: hex(0xEDEDF0),
-        disabled_edge: hex(0xCCCBD0),
+        pane_header_seam: hex(0xDCDCDC),
+        knob_edge: Some(hex(0x8A8A8A)),
+        disabled_fill: hex(0xEDEDED),
+        disabled_edge: hex(0xCCCCCC),
     },
     deeper: Surfaces {
-        bg: hex(0xECEEF1),
-        panel: hex(0xECEEF1),
+        bg: hex(0xEEEEEE),
+        panel: hex(0xEEEEEE),
         pane: hex(0xFFFFFF),
         elevated: hex(0xFFFFFF),
         overlay: hex(0xFFFFFF),
         field: hex(0xFFFFFF),
-        track: hex(0xE2E4E8),
-        switch_off: hex(0xD4D4DA),
-        badge: hex(0xDFE1E7),
-        border: hex(0xD2D3D8),
-        edge: hex(0xB3B5BB),
-        raised_edge: hex(0xACAEB4),
-        overlay_edge: hex(0xB4B5BA),
-        tab_edge: hex(0xBBBEC3),
-        track_edge: hex(0xBBBEC3),
-        pane_edge: Some(hex(0xC2C4C9)),
-        keycap_edge: hex(0xC9CCD3),
+        track: hex(0xE4E4E4),
+        switch_off: hex(0xD5D5D5),
+        badge: hex(0xE1E1E1),
+        border: hex(0xD3D3D3),
+        edge: hex(0xB5B5B5),
+        raised_edge: hex(0xAEAEAE),
+        overlay_edge: hex(0xB5B5B5),
+        tab_edge: hex(0xBEBEBE),
+        track_edge: hex(0xBEBEBE),
+        pane_edge: Some(hex(0xC4C4C4)),
+        keycap_edge: hex(0xCCCCCC),
         raised: Fill {
-            top: hex(0xEBECF1),
-            bottom: hex(0xE4E5EB),
+            top: hex(0xECECEC),
+            bottom: hex(0xE5E5E5),
         },
         raised_hover: Fill {
-            top: hex(0xE2E3E9),
-            bottom: hex(0xDADBE2),
+            top: hex(0xE3E3E3),
+            bottom: hex(0xDBDBDB),
         },
         raised_pressed: Fill {
-            top: hex(0xD2D3DB),
-            bottom: hex(0xD6D7DE),
+            top: hex(0xD4D4D4),
+            bottom: hex(0xD7D7D7),
         },
         thumb: Fill {
             top: hex(0xFFFFFF),
-            bottom: hex(0xF6F7F9),
+            bottom: hex(0xF7F7F7),
         },
         keycap: Fill {
-            top: hex(0xDBDDE4),
-            bottom: hex(0xD6D8E0),
+            top: hex(0xDDDDDD),
+            bottom: hex(0xD8D8D8),
         },
         tab: Fill {
             top: hex(0xFFFFFF),
-            bottom: hex(0xF6F7F9),
+            bottom: hex(0xF7F7F7),
         },
-        tooltip: Fill::flat(hex(0x18181B)),
-        tooltip_key: hex(0x2E2E33),
-        tooltip_key_edge: hex(0x3C3C42),
+        tooltip: Fill::flat(hex(0x181818)),
+        tooltip_key: hex(0x2F2F2F),
+        tooltip_key_edge: hex(0x3D3D3D),
         tooltip_key_base: None,
-        on_tooltip_key: hex(0xD4D4D8),
+        on_tooltip_key: hex(0xD4D4D4),
         knob: Fill {
             top: hex(0xFFFFFF),
-            bottom: hex(0xF1F2F5),
+            bottom: hex(0xF2F2F2),
         },
         primary: Fill {
-            top: hex(0x616CD6),
-            bottom: hex(0x4753BE),
+            top: hex(0x2674D2),
+            bottom: hex(0x005AB7),
         },
         primary_hover: Fill {
-            top: hex(0x5C66D0),
-            bottom: hex(0x434DB8),
+            top: hex(0x1F6ECC),
+            bottom: hex(0x0255AD),
         },
         primary_pressed: Fill {
-            top: hex(0x4F5BC4),
-            bottom: hex(0x5561CC),
+            top: hex(0x0B62C0),
+            bottom: hex(0x1568C8),
         },
         danger_solid: Fill {
             top: hex(0xD63E44),
@@ -622,25 +688,28 @@ pub const DAYLIGHT: Palette = Palette {
         added_gutter: hex(0xBDEDD2),
         removed_gutter: hex(0xFFD1CE),
         deck: Fill {
-            top: hex(0xF8FAFD),
-            bottom: hex(0xF3F5F8),
+            top: hex(0xFAFAFA),
+            bottom: hex(0xF5F5F5),
         },
-        deck_edge: hex(0xD3D5D8),
+        deck_edge: hex(0xD5D5D5),
         pane_header: hex(0xFAFAFA),
-        pane_header_seam: hex(0xCED1EE),
-        knob_edge: Some(hex(0x898C92)),
-        disabled_fill: hex(0xEFF0F3),
-        disabled_edge: hex(0xC2C4C9),
+        pane_header_seam: hex(0xC2D5EF),
+        knob_edge: Some(hex(0x8A8A8A)),
+        disabled_fill: hex(0xF0F0F0),
+        disabled_edge: hex(0xC4C4C4),
     },
-    text: hex(0x18181B),
-    text_dim: hex(0x575962),
-    text_faint: hex(0x5D5F69),
-    disabled_text: hex(0x6A6B73),
-    accent: hex(0x4651C0),
-    accent2: hex(0x006790),
-    focus: hex(0x5E6AD2),
-    selection: hex(0x5E6AD2),
-    selection_alpha: 26,
+    text: hex(0x181818),
+    text_dim: hex(0x595959),
+    text_faint: hex(0x5D5D5D),
+    disabled_text: hex(0x6C6C6C),
+    accent: hex(0x005AB7),
+    accent2: hex(0x005AB7),
+    information: hex(0x00626D),
+    done: hex(0x762AA7),
+    quiet: hex(0x47566D),
+    focus: hex(0x2A75D3),
+    selection: hex(0x000000),
+    selection_alpha: 16,
     on_accent: hex(0xFFFFFF),
     success: hex(0x006A4B),
     warning: hex(0x924600),
@@ -648,25 +717,28 @@ pub const DAYLIGHT: Palette = Palette {
     danger_base: hex(0xD93D42),
     on_danger: hex(0xFFFFFF),
     tones: Tones {
-        accent: hex(0x6E78E0),
+        accent: hex(0x3B84E1),
+        information: hex(0x0EC7DE),
+        done: hex(0xC175FC),
+        quiet: hex(0x92A6C4),
         success: hex(0x23BA7D),
         warning: hex(0xFF9220),
         danger: hex(0xF05656),
     },
     diff_added: hex(0x016B3B),
     diff_removed: hex(0xAF001A),
-    control_border: hex(0x7C7D85),
-    on_tooltip: hex(0xF4F4F5),
-    on_tooltip_dim: hex(0xB6B6B8),
-    hover_ink: hex(0x14141E),
-    shadow: hex(0x101018),
-    primary_shadow: hex(0x1E1E50),
+    control_border: hex(0x7A7A7A),
+    on_tooltip: hex(0xF4F4F4),
+    on_tooltip_dim: hex(0xB6B6B6),
+    hover_ink: hex(0x151515),
+    shadow: hex(0x111111),
+    primary_shadow: hex(0x002451),
     danger_shadow: hex(0x781414),
     scrim: Color32::from_rgba_premultiplied(6, 6, 9, 82),
     glass_alpha: 214,
     glass_luminance: 0.8,
     lanes: [
-        hex(0x5E6AD2),
+        hex(0x2A75D3),
         hex(0x1D9A5F),
         hex(0xCC477C),
         hex(0xB07A1C),
@@ -842,6 +914,9 @@ pub const OBSERVATORY: Palette = Palette {
     disabled_text: hex(0x8E94A0),
     accent: hex(0xA3ABFF),
     accent2: hex(0x90D9F2),
+    information: hex(0x8AE2E9),
+    done: hex(0xDFACFF),
+    quiet: hex(0xB1BFD3),
     focus: hex(0x7F89FF),
     selection: hex(0x7F89FF),
     selection_alpha: 34,
@@ -853,6 +928,9 @@ pub const OBSERVATORY: Palette = Palette {
     on_danger: hex(0xFFFFFF),
     tones: Tones {
         accent: hex(0x7F89FF),
+        information: hex(0x52CFDB),
+        done: hex(0xD191FB),
+        quiet: hex(0xA2B2CB),
         success: hex(0x4CC38A),
         warning: hex(0xFFB224),
         danger: hex(0xE5484D),
@@ -900,38 +978,38 @@ pub const CONTRAST_REFERENCE: Palette = Palette {
     dark: true,
     strict: true,
     standard: Surfaces {
-        bg: hex(0x0F1012),
-        panel: hex(0x151619),
-        pane: hex(0x0F1012),
-        elevated: hex(0x1B1C20),
-        overlay: hex(0x1B1C20),
-        field: hex(0x111214),
-        track: hex(0x0C0D0F),
-        switch_off: hex(0x3F4149),
-        badge: hex(0x2B2D33),
-        border: hex(0x7B7D83),
-        edge: hex(0xA0A3AA),
-        raised_edge: hex(0xA0A3AA),
-        overlay_edge: hex(0xD1D4DB),
-        tab_edge: hex(0xA0A3AA),
-        track_edge: hex(0x7B7D83),
+        bg: hex(0x101010),
+        panel: hex(0x161616),
+        pane: hex(0x101010),
+        elevated: hex(0x1C1C1C),
+        overlay: hex(0x1C1C1C),
+        field: hex(0x121212),
+        track: hex(0x0D0D0D),
+        switch_off: hex(0x414141),
+        badge: hex(0x2D2D2D),
+        border: hex(0x7D7D7D),
+        edge: hex(0xA3A3A3),
+        raised_edge: hex(0xA3A3A3),
+        overlay_edge: hex(0xD4D4D4),
+        tab_edge: hex(0xA3A3A3),
+        track_edge: hex(0x7D7D7D),
         pane_edge: None,
-        keycap_edge: hex(0x7D7D80),
-        raised: Fill::flat(hex(0x1B1C20)),
-        raised_hover: Fill::flat(hex(0x222329)),
-        raised_pressed: Fill::flat(hex(0x17181B)),
-        thumb: Fill::flat(hex(0x26282E)),
-        keycap: Fill::flat(hex(0x24262B)),
-        tab: Fill::flat(hex(0x1B1C20)),
-        tooltip: Fill::flat(hex(0x2A2C32)),
-        tooltip_key: hex(0x24262B),
-        tooltip_key_edge: hex(0xA0A3AA),
-        tooltip_key_base: Some(hex(0x7D7D80)),
-        on_tooltip_key: hex(0xF2F4FC),
+        keycap_edge: hex(0x7D7D7D),
+        raised: Fill::flat(hex(0x1C1C1C)),
+        raised_hover: Fill::flat(hex(0x232323)),
+        raised_pressed: Fill::flat(hex(0x181818)),
+        thumb: Fill::flat(hex(0x282828)),
+        keycap: Fill::flat(hex(0x262626)),
+        tab: Fill::flat(hex(0x1C1C1C)),
+        tooltip: Fill::flat(hex(0x2C2C2C)),
+        tooltip_key: hex(0x262626),
+        tooltip_key_edge: hex(0xA3A3A3),
+        tooltip_key_base: Some(hex(0x7D7D7D)),
+        on_tooltip_key: hex(0xF4F4F4),
         knob: Fill::flat(hex(0xFFFFFF)),
-        primary: Fill::flat(hex(0x94A4FF)),
-        primary_hover: Fill::flat(hex(0xA5B3FF)),
-        primary_pressed: Fill::flat(hex(0x8999FF)),
+        primary: Fill::flat(hex(0x72AEFF)),
+        primary_hover: Fill::flat(hex(0x8ABCFE)),
+        primary_pressed: Fill::flat(hex(0x60A4FF)),
         danger_solid: Fill::flat(hex(0xFF9892)),
         danger_solid_hover: Fill::flat(hex(0xFFACA7)),
         danger_solid_pressed: Fill::flat(hex(0xFF817D)),
@@ -939,79 +1017,79 @@ pub const CONTRAST_REFERENCE: Palette = Palette {
         removed_bg: hex(0x411418),
         added_gutter: hex(0x013820),
         removed_gutter: hex(0x5A1820),
-        deck: Fill::flat(hex(0x151619)),
-        deck_edge: hex(0x7B7D83),
-        pane_header: hex(0x0F1012),
-        pane_header_seam: hex(0x7B7D83),
+        deck: Fill::flat(hex(0x161616)),
+        deck_edge: hex(0x7D7D7D),
+        pane_header: hex(0x101010),
+        pane_header_seam: hex(0x7D7D7D),
         knob_edge: None,
-        disabled_fill: hex(0x17181C),
-        disabled_edge: hex(0x606368),
+        disabled_fill: hex(0x181818),
+        disabled_edge: hex(0x636363),
     },
     deeper: Surfaces {
-        bg: hex(0x0A0B0D),
-        panel: hex(0x0A0B0D),
-        pane: hex(0x151619),
-        elevated: hex(0x1D1E23),
-        overlay: hex(0x1D1E23),
-        field: hex(0x0F1013),
-        track: hex(0x0B0C0E),
-        switch_off: hex(0x3C3E46),
-        badge: hex(0x2A2C32),
-        border: hex(0x787B82),
-        edge: hex(0x9EA0A9),
-        raised_edge: hex(0x9EA0A9),
-        overlay_edge: hex(0xCED1DA),
-        tab_edge: hex(0x9EA0A8),
-        track_edge: hex(0x787B81),
-        pane_edge: Some(hex(0x8D8F95)),
-        keycap_edge: hex(0x7B7B7E),
+        bg: hex(0x0B0B0B),
+        panel: hex(0x0B0B0B),
+        pane: hex(0x161616),
+        elevated: hex(0x1E1E1E),
+        overlay: hex(0x1E1E1E),
+        field: hex(0x101010),
+        track: hex(0x0C0C0C),
+        switch_off: hex(0x3E3E3E),
+        badge: hex(0x2C2C2C),
+        border: hex(0x7B7B7B),
+        edge: hex(0xA0A0A0),
+        raised_edge: hex(0xA0A0A0),
+        overlay_edge: hex(0xD1D1D1),
+        tab_edge: hex(0xA0A0A0),
+        track_edge: hex(0x7B7B7B),
+        pane_edge: Some(hex(0x8F8F8F)),
+        keycap_edge: hex(0x7B7B7B),
         raised: Fill {
-            top: hex(0x26282E),
-            bottom: hex(0x1D1E23),
+            top: hex(0x282828),
+            bottom: hex(0x1E1E1E),
         },
         raised_hover: Fill {
-            top: hex(0x2C2E35),
-            bottom: hex(0x222329),
+            top: hex(0x2E2E2E),
+            bottom: hex(0x232323),
         },
         raised_pressed: Fill {
-            top: hex(0x1A1B1F),
-            bottom: hex(0x1F2025),
+            top: hex(0x1B1B1B),
+            bottom: hex(0x202020),
         },
         thumb: Fill {
-            top: hex(0x2D2F36),
-            bottom: hex(0x25272D),
+            top: hex(0x2F2F2F),
+            bottom: hex(0x272727),
         },
         keycap: Fill {
-            top: hex(0x2A2C32),
-            bottom: hex(0x202126),
+            top: hex(0x2C2C2C),
+            bottom: hex(0x212121),
         },
         tab: Fill {
-            top: hex(0x202227),
-            bottom: hex(0x1A1B20),
+            top: hex(0x222222),
+            bottom: hex(0x1B1B1B),
         },
         tooltip: Fill {
-            top: hex(0x2C2E35),
-            bottom: hex(0x24262C),
+            top: hex(0x2E2E2E),
+            bottom: hex(0x262626),
         },
-        tooltip_key: hex(0x2A2C32),
-        tooltip_key_edge: hex(0x9EA0A9),
-        tooltip_key_base: Some(hex(0x7B7B7E)),
-        on_tooltip_key: hex(0xEFF1F8),
+        tooltip_key: hex(0x2C2C2C),
+        tooltip_key_edge: hex(0xA0A0A0),
+        tooltip_key_base: Some(hex(0x7B7B7B)),
+        on_tooltip_key: hex(0xF1F1F1),
         knob: Fill {
             top: hex(0xFFFFFF),
-            bottom: hex(0xEEEFF4),
+            bottom: hex(0xEFEFEF),
         },
         primary: Fill {
-            top: hex(0xA3B1FF),
-            bottom: hex(0x8DA0FF),
+            top: hex(0x87BAFF),
+            bottom: hex(0x6AAAFE),
         },
         primary_hover: Fill {
-            top: hex(0xB2BEFF),
-            bottom: hex(0x9BADFF),
+            top: hex(0x9BC6FE),
+            bottom: hex(0x7FB5FE),
         },
         primary_pressed: Fill {
-            top: hex(0x869AFF),
-            bottom: hex(0x8EA0FF),
+            top: hex(0x60A4FE),
+            bottom: hex(0x6AAAFE),
         },
         danger_solid: Fill {
             top: hex(0xFFACA7),
@@ -1030,24 +1108,27 @@ pub const CONTRAST_REFERENCE: Palette = Palette {
         added_gutter: hex(0x013820),
         removed_gutter: hex(0x5A1820),
         deck: Fill {
-            top: hex(0x1C1D20),
-            bottom: hex(0x17181B),
+            top: hex(0x1D1D1D),
+            bottom: hex(0x181818),
         },
-        deck_edge: hex(0x7B7B7F),
-        pane_header: hex(0x191A1D),
-        pane_header_seam: hex(0xA3A8D0),
+        deck_edge: hex(0x7B7B7B),
+        pane_header: hex(0x1A1A1A),
+        pane_header_seam: hex(0x93ADD1),
         knob_edge: None,
-        disabled_fill: hex(0x1A1B1F),
-        disabled_edge: hex(0x5F6168),
+        disabled_fill: hex(0x1B1B1B),
+        disabled_edge: hex(0x616161),
     },
     text: hex(0xFFFFFF),
-    text_dim: hex(0xF2F4FC),
-    text_faint: hex(0xDEE0E9),
-    disabled_text: hex(0xA8AAB2),
-    accent: hex(0xC7CDFF),
+    text_dim: hex(0xF4F4F4),
+    text_faint: hex(0xE0E0E0),
+    disabled_text: hex(0xAAAAAA),
+    accent: hex(0xB4D4FF),
     accent2: hex(0x88D2FD),
-    focus: hex(0xC3CCFF),
-    selection: hex(0xADB8FF),
+    information: hex(0x91E8F1),
+    done: hex(0xE6BFFF),
+    quiet: hex(0xAEBFD8),
+    focus: hex(0xB1D2FE),
+    selection: hex(0x92C1FF),
     selection_alpha: 40,
     on_accent: hex(0x000000),
     success: hex(0x5BD197),
@@ -1056,16 +1137,19 @@ pub const CONTRAST_REFERENCE: Palette = Palette {
     danger_base: hex(0xFD5E60),
     on_danger: hex(0x000000),
     tones: Tones {
-        accent: hex(0xC4CDFF),
+        accent: hex(0xB3D3FE),
+        information: hex(0x4FD2E4),
+        done: hex(0xCC87FF),
+        quiet: hex(0xA2B2CB),
         success: hex(0x5BD197),
         warning: hex(0xE8B459),
         danger: hex(0xFF9691),
     },
     diff_added: hex(0x4FE59C),
     diff_removed: hex(0xFF8E91),
-    control_border: hex(0xD1D4DB),
+    control_border: hex(0xD4D4D4),
     on_tooltip: hex(0xFFFFFF),
-    on_tooltip_dim: hex(0xCECED2),
+    on_tooltip_dim: hex(0xCECECE),
     hover_ink: hex(0xFFFFFF),
     shadow: hex(0x000000),
     primary_shadow: hex(0x000000),
@@ -1074,7 +1158,7 @@ pub const CONTRAST_REFERENCE: Palette = Palette {
     glass_alpha: 0,
     glass_luminance: 0.03,
     lanes: [
-        hex(0x9CA8FF),
+        hex(0x79B2FF),
         hex(0x4CC38A),
         hex(0xFD89B4),
         hex(0xD9A54A),
@@ -1104,9 +1188,12 @@ static HIGH_CONTRAST: LazyLock<[Palette; 3]> = LazyLock::new(|| {
 /// A theme the user can pick.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum ThemeId {
+    /// Neutral blue-black with indigo accents; the default theme.
     #[default]
     Midnight,
+    /// White canvas and light-grey chrome with indigo accents.
     Daylight,
+    /// Navy-ink surfaces with a periwinkle accent and bright links.
     Observatory,
     /// The user's own colours on Midnight or Daylight ([`CustomTheme`], [`set_custom`]).
     Custom,
@@ -1207,14 +1294,18 @@ impl ThemeId {
 /// (concept 4, floating card panes, gradient controls and layered shadows).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum Style {
+    /// Flush panes and flat two-tone chrome.
     #[default]
     Standard,
+    /// Raised content panes and layered shadows.
     Deeper,
 }
 
 impl Style {
+    /// Available choices in settings display order.
     pub const ALL: [Self; 2] = [Self::Standard, Self::Deeper];
 
+    /// Display label for the corresponding settings control.
     pub fn label(self) -> &'static str {
         match self {
             Self::Standard => "Standard",
@@ -1233,14 +1324,18 @@ impl Style {
 /// Row heights, radii, toolbar layout and type size: Comfortable (concept 1) or Dense (concept 5).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum Density {
+    /// More room around row content.
     #[default]
     Comfortable,
+    /// Tighter rows, smaller type, and denser toolbar controls.
     Dense,
 }
 
 impl Density {
+    /// Available choices in settings display order.
     pub const ALL: [Self; 2] = [Self::Comfortable, Self::Dense];
 
+    /// Display label for the corresponding settings control.
     pub fn label(self) -> &'static str {
         match self {
             Self::Comfortable => "Comfortable",
@@ -1271,8 +1366,10 @@ pub enum NodeShape {
 }
 
 impl NodeShape {
+    /// Available choices in settings display order.
     pub const ALL: [Self; 4] = [Self::Dot, Self::Ring, Self::Square, Self::Diamond];
 
+    /// Display label for the corresponding settings control.
     pub fn label(self) -> &'static str {
         match self {
             Self::Dot => "Dots",
@@ -1296,8 +1393,10 @@ pub enum Curve {
 }
 
 impl Curve {
+    /// Available choices in settings display order.
     pub const ALL: [Self; 3] = [Self::Smooth, Self::Rounded, Self::Angular];
 
+    /// Display label for the corresponding settings control.
     pub fn label(self) -> &'static str {
         match self {
             Self::Smooth => "Curves",
@@ -1311,10 +1410,13 @@ impl Curve {
 /// them changes ([`Appearance::resolve`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Appearance {
+    /// Resolved surface style for panes and controls.
     pub style: Style,
+    /// Resolved spacing and typography scale.
     pub density: Density,
     /// Blurred translucent floating layers.
     pub glass: bool,
+    /// Whether to skip transitions and settle springs immediately. Some operation feedback remains visible.
     pub reduce_motion: bool,
 }
 
@@ -1330,6 +1432,7 @@ pub enum GlassBlocked {
 }
 
 impl GlassBlocked {
+    /// Plain-language explanation for a disabled Translucent surfaces setting.
     pub fn reason(self) -> &'static str {
         match self {
             Self::Theme => "Not available with high contrast",
@@ -1625,6 +1728,7 @@ impl Palette {
         Self::tint(self.tones.success, TONE_ALPHA)
     }
 
+    /// The amber wash of a warning.
     pub fn warning_tint(&self) -> Color32 {
         Self::tint(self.tones.warning, TONE_ALPHA)
     }
@@ -1634,6 +1738,22 @@ impl Palette {
         Self::tint(self.tones.danger, TONE_ALPHA)
     }
 
+    /// The cyan wash of information.
+    pub fn information_tint(&self) -> Color32 {
+        Self::tint(self.tones.information, TONE_ALPHA)
+    }
+
+    /// The violet wash of something finished.
+    pub fn done_tint(&self) -> Color32 {
+        Self::tint(self.tones.done, TONE_ALPHA)
+    }
+
+    /// The slate wash of a quiet state.
+    pub fn quiet_tint(&self) -> Color32 {
+        Self::tint(self.tones.quiet, TONE_ALPHA)
+    }
+
+    /// The wash of the accent.
     pub fn accent_tint(&self) -> Color32 {
         Self::tint(self.tones.accent, TONE_ALPHA)
     }
@@ -1660,6 +1780,9 @@ impl Palette {
     pub fn wash(&self, c: Color32) -> Color32 {
         let status = [
             (self.accent, self.tones.accent),
+            (self.information, self.tones.information),
+            (self.done, self.tones.done),
+            (self.quiet, self.tones.quiet),
             (self.success, self.tones.success),
             (self.warning, self.tones.warning),
             (self.danger, self.tones.danger),
@@ -1754,16 +1877,18 @@ impl Palette {
         (fill, ring, label)
     }
 
-    /// A ref pill in colour `c` (its lane's): a deep or a pale ground in its hue, more of it for the
-    /// checked-out branch (`strong`). The label is white where white reads at 4.5:1 on the pill
-    /// over every component surface, and otherwise `c` lifted that far ([`Palette::ink`]). Returns
+    /// A ref tag in colour `c` (its lane's): a trace of it under a label in it, and a full ground for
+    /// the checked-out branch (`strong`), whose label is white where white reads at 4.5:1. Every other
+    /// label is `c` lifted until it reads ([`Palette::ink`]). Returns
     /// fill, ring ([`Self::control_ring`]) and label.
     pub fn pill(&self, c: Color32, strong: bool) -> (Color32, Option<Color32>, Color32) {
         let s = self.s();
-        // The lane's own hue, darkened or thinned: mixed into the grey badge ground, gold came out
-        // brown and green came out khaki.
-        let fill = if self.dark {
-            crate::contrast::deepened(c, PILL_DARK[usize::from(strong)])
+        // A trace of the lane under a label in the lane's colour: twenty solid pills were the
+        // loudest thing in History, louder than the commits. Only where you are is solid.
+        let fill = if self.dark && strong {
+            crate::contrast::deepened(c, PILL_DARK[1])
+        } else if self.dark {
+            mix(s.pane, c, PILL_DARK[0])
         } else {
             mix(s.pane, self.wash(c), PILL_LIGHT[usize::from(strong)])
         };
@@ -1772,10 +1897,11 @@ impl Palette {
             .component_surfaces(s)
             .iter()
             .all(|b| contrast(Color32::WHITE, over(fill, *b)) >= 4.5);
-        let label = if white_reads {
+        let label = if white_reads && strong {
             Color32::WHITE
         } else {
-            self.ink(c, fill)
+            // A little towards the text colour: the tag is read, not only recognised.
+            self.ink(mix(c, self.text, PILL_LABEL), fill)
         };
         (fill, ring, label)
     }
@@ -1923,10 +2049,12 @@ pub fn over(fg: Color32, bg: Color32) -> Color32 {
 /// contrast ref pills use the same shares.
 const TONAL_DARK: [f32; 3] = [0.42, 0.47, 0.51];
 const TONAL_LIGHT: [f32; 3] = [0.24, 0.32, 0.40];
-/// A ref pill's ground ([`Palette::pill`]), for a branch and for the checked-out one: on a dark
-/// theme the `OKLab` lightness of the lane's colour, on a light one its share over white.
-const PILL_DARK: [f32; 2] = [0.44, 0.51];
-const PILL_LIGHT: [f32; 2] = [0.24, 0.36];
+/// A ref tag's ground ([`Palette::pill`]). For a branch, the share of its lane's colour over the
+/// pane; for the checked-out one, on a dark theme the `OKLab` lightness of that colour, on a light one a
+/// larger share.
+const PILL_DARK: [f32; 2] = [0.17, 0.50];
+const PILL_LIGHT: [f32; 2] = [0.13, 0.26];
+const PILL_LABEL: f32 = 0.25;
 const TONAL_STRICT: [f32; 3] = [0.16, 0.22, 0.28];
 const TONAL_RING: f32 = 0.6;
 /// How far a tonal label on a dark theme moves from its colour to the text colour.
@@ -2035,15 +2163,20 @@ mod design {
         pub radius_scale: f32,
         /// Width in points of seams, card edges and control rings.
         pub edge_width: f32,
+        /// Whether seams and control outlines are subtle or strong.
         pub edges: EdgeMode,
+        /// How a surface's elevation layers are softened or removed.
         pub shadows: ShadowCharacter,
         /// How Standard's flush regions part (Deeper always floats cards).
         pub panes: PaneSeparation,
         /// Treatment of the window ground where no content sits: Deeper's gutter, the welcome screen
         /// and empty states. Content grounds stay flat.
         pub ground: Ground,
+        /// Extra marker drawn over the selection wash.
         pub selection: SelectionStyle,
+        /// Shape and placement of the keyboard focus indicator.
         pub focus: FocusStyle,
+        /// Visual cue layered over a hovered row or quiet control.
         pub hover: HoverStyle,
         /// The active repository tab and the active view tab.
         pub active_tab: TabStyle,
@@ -2052,7 +2185,9 @@ mod design {
         pub link_underline: bool,
         /// Face of titles and headlines; body text stays Inter.
         pub heading: HeadingFace,
+        /// Scales the graph's nodes, rings and line widths.
         pub graph: GraphStyle,
+        /// Whether active and selected icons use filled glyphs.
         pub icons: IconWeight,
         /// The motif of the welcome backdrop and the empty-state illustrations (`ui/art.rs`).
         pub art: ArtMotif,
@@ -2096,11 +2231,15 @@ mod design {
     /// so text and controls painted over it keep their contrast (tested).
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum Ground {
+        /// No additional wash over the ground.
         Flat,
         /// `ink` at `top` alpha at the top edge, fading linearly to `bottom` alpha at the bottom.
         Vertical {
+            /// Colour blended over the underlying ground.
             ink: Color32,
+            /// Opacity of the wash at the top edge, from 0 to 255.
             top: u8,
+            /// Opacity of the wash at the bottom edge, from 0 to 255.
             bottom: u8,
         },
     }
@@ -2113,19 +2252,33 @@ mod design {
         Wash,
         /// The wash plus a leading bar of `width` points in `Palette::focus`, full row height,
         /// inset by the row's radius.
-        Bar { width: f32 },
+        Bar {
+            /// Thickness of the leading bar in logical points.
+            width: f32,
+        },
         /// The wash plus a ring of `width` points in `Palette::focus` at 70%.
-        Outline { width: f32 },
+        Outline {
+            /// Thickness of the selection outline in logical points.
+            width: f32,
+        },
     }
 
     /// The keyboard focus ring.
     #[derive(Debug, Clone, Copy, PartialEq)]
     pub enum FocusStyle {
         /// A ring of `width` in `Palette::focus`, `offset` points outside the control.
-        Ring { width: f32, offset: f32 },
+        Ring {
+            /// Thickness of the focus stroke in logical points.
+            width: f32,
+            /// Distance of the stroke outside the control, in logical points.
+            offset: f32,
+        },
         /// A ring of `width` in `Palette::focus` with a 1 pt ring of the ground inside it, so it
         /// reads on any fill.
-        Double { width: f32 },
+        Double {
+            /// Thickness of the outer focus stroke in logical points.
+            width: f32,
+        },
     }
 
     /// What a hovered row or quiet control shows.
@@ -2143,7 +2296,10 @@ mod design {
         /// A filled, ringed tab lifted off the strip (`Surfaces::tab`, `tab_edge`).
         Lifted,
         /// No fill: an underline of `width` points in `Palette::focus` under the label.
-        Underline { width: f32 },
+        Underline {
+            /// Thickness of the active-tab underline in logical points.
+            width: f32,
+        },
     }
 
     /// Face of titles and headlines.
@@ -2164,6 +2320,7 @@ mod design {
             }
         }
 
+        /// Returns the registered face as an egui font family.
         pub fn family(self) -> FontFamily {
             FontFamily::Name(self.family_name().into())
         }
@@ -2212,6 +2369,7 @@ mod design {
     pub enum MotionCharacter {
         /// Quick and exact: 0.8 times the durations.
         Crisp,
+        /// Leaves the component's base duration unchanged.
         Standard,
     }
 
@@ -2237,6 +2395,7 @@ mod design {
     }
 
     impl ShadowCharacter {
+        /// Available shadow characters in settings order.
         pub const ALL: [Self; 2] = [Self::Soft, Self::Flat];
 
         /// Shadow `layer` of `level` in this character, or `None` when it draws no shadow there.
@@ -2353,10 +2512,15 @@ mod design {
 /// may be negative (CSS `0 10px 28px -8px`): `kit::paint::shadow` shrinks the rect by it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ShadowLayer {
+    /// Signed vertical offset in logical points; positive is down.
     pub dy: i8,
+    /// Blur extent in logical points.
     pub blur: u8,
+    /// Positive expands the shadow shape; negative shrinks it, in logical points.
     pub spread: i8,
+    /// Opacity on a scale from transparent 0 to opaque 255.
     pub alpha: u8,
+    /// Palette colour role used to paint this layer.
     pub tint: ShadowTint,
 }
 
@@ -2365,6 +2529,7 @@ pub struct ShadowLayer {
 pub enum ShadowTint {
     /// `Palette::shadow`.
     Shadow,
+    /// Opaque black before applying the layer opacity.
     Black,
     /// `Palette::primary_shadow`.
     Primary,
@@ -2381,9 +2546,13 @@ pub enum ShadowTint {
 /// (fields in Deeper) and the outer layers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Material {
+    /// Opacity of the white inner line along the top edge.
     pub highlight: u8,
+    /// Opacity of the inner contact line along the bottom edge.
     pub bottom_line: u8,
+    /// Opacity of the inner shadow used for recessed surfaces.
     pub recess: u8,
+    /// Outer shadow layers in order from back to front.
     pub layers: &'static [ShadowLayer],
 }
 
@@ -2423,6 +2592,7 @@ pub enum Elevation {
 }
 
 impl Elevation {
+    /// Every material level used by the component kit.
     pub const ALL: [Self; 10] = [
         Self::Control,
         Self::Thumb,
@@ -2627,7 +2797,9 @@ pub const FULL: u8 = u8::MAX;
 /// into egui by [`apply`].
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Metrics {
+    /// Font size for the main welcome heading.
     pub hero_size: f32,
+    /// Font size for prominent titles in large cards and document overlays.
     pub display_size: f32,
     /// Detail-pane commit subject.
     pub headline_size: f32,
@@ -2637,6 +2809,7 @@ pub struct Metrics {
     pub subtitle_size: f32,
     /// Body, row text, buttons.
     pub body_size: f32,
+    /// Font size for emphasized prose, such as a blame subject or error headline.
     pub lead_size: f32,
     /// Metadata, toast body, field labels.
     pub meta_size: f32,
@@ -2646,16 +2819,25 @@ pub struct Metrics {
     pub micro_size: f32,
     /// Diff text.
     pub mono_size: f32,
+    /// Monospace size for short commit IDs and compact code labels.
     pub sha_size: f32,
     /// Keycaps.
     pub chord_size: f32,
+    /// Glyph size for small status marks and compact decorations.
     pub icon_xs: f32,
+    /// Glyph size for secondary icons next to metadata.
     pub icon_sm: f32,
+    /// Glyph size for icons beside ordinary labels.
     pub icon_md: f32,
+    /// Glyph size for prominent controls and panel headers.
     pub icon_lg: f32,
+    /// Glyph size in an action-bar tool, independent of its caption or hit area.
     pub icon_tool: f32,
+    /// Glyph size for a toast's leading status icon.
     pub icon_toast: f32,
+    /// Glyph size for prominent illustrations and larger actions.
     pub icon_xl: f32,
+    /// Glyph size for a standalone empty-state symbol.
     pub icon_hero: f32,
     /// Rows, chips, checkboxes.
     pub radius_sm: u8,
@@ -2663,101 +2845,183 @@ pub struct Metrics {
     pub radius: u8,
     /// Floating layers and cards.
     pub radius_lg: u8,
+    /// Corner radius for pill-shaped labels, or [`FULL`] for round ends.
     pub pill_radius: u8,
+    /// Corner radius before theme scaling for a repository tab.
     pub doc_tab_radius: u8,
+    /// Corner radius before theme scaling for a content card.
     pub card_radius: u8,
     /// Deeper's floating panes (0: flush).
     pub pane_radius: u8,
     /// Deeper's gap between panes and around them (0: flush).
     pub pane_gutter: f32,
+    /// Nominal height for a small control, before enforcing the pointer target.
     pub control_sm: f32,
+    /// Nominal height for a regular button, field or select.
     pub control: f32,
+    /// Height used for large controls and related layout.
     pub control_lg: f32,
+    /// Horizontal inset for a regular button's contents.
     pub button_pad_x: f32,
+    /// Horizontal inset for the small button size.
     pub button_pad_x_sm: f32,
+    /// Vertical inset passed to egui's default button style.
     pub button_pad_y: f32,
+    /// Gap between a button's icon and label.
     pub button_gap: f32,
+    /// Default horizontal and vertical spacing between egui widgets.
     pub item_spacing: egui::Vec2,
+    /// Horizontal inset before text in a field.
     pub field_pad_x: f32,
+    /// Vertical gap between a field's external label and its control.
     pub field_label_gap: f32,
+    /// Height of the strip that contains document tabs.
     pub tab_strip_height: f32,
+    /// Height of one document tab within the strip.
     pub doc_tab_height: f32,
+    /// Preferred dimensions of the command-search button.
     pub search_trigger: egui::Vec2,
+    /// Height allocated to the action bar.
     pub action_bar_height: f32,
+    /// Height of one action-bar tool, including its hit area.
     pub tool_height: f32,
+    /// Horizontal inset between a tool's edge and content.
     pub tool_pad: f32,
+    /// Spacing within a tool between its glyph and caption.
     pub tool_gap: f32,
+    /// Font size of an action-bar tool caption.
     pub tool_caption: f32,
+    /// Horizontal gap between adjacent toolbar controls.
     pub toolbar_gap: f32,
-    /// The gap between two groups of tools, and how tall the line in it is at high contrast.
+    /// The gap between two groups of tools.
     pub tool_group_gap: f32,
+    /// Height of the line between two groups of tools, at high contrast.
     pub tool_divider_height: f32,
+    /// Height of the status strip below the content.
     pub status_bar_height: f32,
+    /// Height of a pane's top strip.
     pub pane_header_height: f32,
+    /// Height of the header above a file diff.
     pub file_header_height: f32,
+    /// Starting sidebar width, before a remembered resize.
     pub sidebar_width: f32,
+    /// Horizontal inset around the sidebar's contents.
     pub sidebar_pad: f32,
+    /// Height of one sidebar item such as a branch.
     pub sidebar_row_height: f32,
+    /// Height reserved for a sidebar section heading.
     pub section_header_height: f32,
+    /// Vertical space between sidebar sections.
     pub section_gap: f32,
+    /// Horizontal step for each additional depth in a tree list.
     pub tree_indent: f32,
+    /// Height of a commit row in the History table.
     pub history_row_height: f32,
+    /// Height of the History table's column labels.
     pub table_header_height: f32,
     /// Graph, author, date and SHA columns; the message takes the rest.
     pub history_columns: [f32; 4],
+    /// Default row height when no surface-specific size applies.
     pub row_height: f32,
+    /// Preferred width of the commit details information column.
     pub detail_info_width: f32,
+    /// Spacing between adjacent groups in a detail pane.
     pub detail_gap: f32,
+    /// Height of a command or submenu item before any pointer-target minimum.
     pub menu_item_height: f32,
+    /// Inset between a menu's edge and its items.
     pub menu_pad: f32,
+    /// Height of a command palette result.
     pub palette_row_height: f32,
+    /// Height of the command palette search field.
     pub palette_input_height: f32,
+    /// Height of a code or context line in a file diff.
     pub diff_line_height: f32,
+    /// Height reserved for the hunk heading in a diff.
     pub hunk_header_height: f32,
+    /// Nominal list-row height for a pull or merge request.
     pub request_row_height: f32,
+    /// Inset between a card's edge and its contents.
     pub card_pad: f32,
+    /// Gap between groups of content within cards.
     pub card_gap: f32,
+    /// Inset around the dialog title, body and footer.
     pub dialog_pad: f32,
+    /// Vertical spacing between groups in a dialog.
     pub dialog_gap: f32,
+    /// Side length of the visible check box, excluding the rest of its hit target.
     pub checkbox: f32,
+    /// Diameter of the visible radio mark, excluding the rest of its hit target.
     pub radio: f32,
+    /// Width and height of the painted switch track.
     pub switch: egui::Vec2,
+    /// Resting diameter of the switch thumb before press expansion.
     pub switch_knob: f32,
+    /// Distance the switch thumb moves from off to on.
     pub switch_travel: f32,
+    /// Thickness of the painted slider track.
     pub slider_rail: f32,
+    /// Resting diameter of the painted slider handle.
     pub slider_thumb: f32,
+    /// Height of the slider's interactive rectangle.
     pub slider_hit: f32,
+    /// Thickness of the progress track.
     pub progress_height: f32,
+    /// Diameter of the default busy indicator.
     pub spinner: f32,
+    /// Diameter of the compact avatar in a list row.
     pub avatar_row: f32,
+    /// Diameter of the avatar beside a detail header.
     pub avatar_detail: f32,
+    /// Diameter of the large avatar used in profile and identity views.
     pub avatar_lg: f32,
+    /// Height of a branch or tag pill in a commit row.
     pub ref_pill_height: f32,
     /// Ref pill padding on the icon side, and on the other side.
     pub ref_pill_pad_icon: f32,
+    /// Inset at the end opposite the ref icon.
     pub ref_pill_pad: f32,
+    /// Badge height and minimum width for a short label.
     pub badge_height: f32,
+    /// Height of a drawn shortcut keycap.
     pub keycap_height: f32,
+    /// Corner radius of a shortcut keycap, before theme scaling.
     pub keycap_radius: u8,
     /// A status dot's diameter (spec 4.18: 8, 6 in Dense).
     pub status_dot: f32,
+    /// Horizontal label padding inside a segment, before compact sizing.
     pub segment_pad: f32,
+    /// Inset between the segmented track outline and its thumb.
     pub segment_track_pad: f32,
+    /// Height of a tab in the underline style, including its hit area.
     pub underline_tab_height: f32,
+    /// Insets around the text and shortcut in a tooltip.
     pub tooltip_pad: Margin,
+    /// Font size of a tooltip's main text.
     pub tooltip_size: f32,
+    /// Insets around the contents of a toast.
     pub toast_pad: Margin,
+    /// Preferred toast width, before clamping to the available space.
     pub toast_width: f32,
+    /// Preferred width for a confirmation dialog.
     pub dialog_width: f32,
+    /// Preferred width for dialogs with form fields.
     pub dialog_width_form: f32,
+    /// Preferred width for wide lists and detail dialogs.
     pub dialog_width_wide: f32,
+    /// Nominal centre-to-centre spacing of graph lanes, compressed when the column is capped.
     pub graph_lane: f32,
+    /// Horizontal inset to the first graph lane from the column edge.
     pub graph_x0: f32,
+    /// Base radius of a commit node before theme scaling.
     pub graph_node_r: f32,
+    /// Base stroke width of graph lane connections before theme scaling.
     pub graph_edge: f32,
+    /// Base stroke width for merge details and graph markers.
     pub graph_merge_stroke: f32,
-    /// The checked-out commit's ring: its width, and the gap between it and the node.
+    /// Width of the checked-out commit's ring.
     pub graph_head_ring: f32,
+    /// Gap between the checked-out commit's node and its ring.
     pub graph_head_gap: f32,
     /// Faint stripes on even history rows.
     pub zebra: bool,
@@ -2776,15 +3040,15 @@ const fn margin(top: i8, right: i8, bottom: i8, left: i8) -> Margin {
 pub const COMFORTABLE: Metrics = Metrics {
     hero_size: 38.0,
     display_size: 24.0,
-    headline_size: 15.5,
+    headline_size: 15.0,
     title_size: 15.0,
-    subtitle_size: 14.0,
+    subtitle_size: 13.0,
     body_size: 13.0,
     lead_size: 13.0,
-    meta_size: 12.5,
-    small_size: 11.5,
-    micro_size: 10.5,
-    mono_size: 12.5,
+    meta_size: 12.0,
+    small_size: 12.0,
+    micro_size: 11.0,
+    mono_size: 12.0,
     sha_size: 12.0,
     chord_size: 11.0,
     icon_xs: 12.0,
@@ -2798,7 +3062,7 @@ pub const COMFORTABLE: Metrics = Metrics {
     radius_sm: 5,
     radius: 7,
     radius_lg: 12,
-    pill_radius: FULL,
+    pill_radius: 5,
     doc_tab_radius: 7,
     card_radius: 12,
     pane_radius: 0,
@@ -3394,7 +3658,9 @@ fn visuals(p: &Palette, style: Style, m: &Metrics) -> Visuals {
     };
     v.dark_mode = p.dark;
     v.text_options.color_transfer_function = if p.dark {
-        egui::epaint::FontColorTransferFunction::TwoCoverageMinusCoverageSq
+        // egui's own curve for dark mode thickens light text by a weight: Regular read as Medium and
+        // every screen as bold.
+        egui::epaint::FontColorTransferFunction::Gamma(0.78)
     } else {
         egui::epaint::FontColorTransferFunction::Off
     };
@@ -3942,6 +4208,9 @@ mod tests {
                 }
                 for (on, bg) in plain.iter().chain(&selrows) {
                     gate.need("accent2", p.accent2, on, *bg, 4.5);
+                    gate.need("information", p.information, on, *bg, 4.5);
+                    gate.need("done", p.done, on, *bg, 4.5);
+                    gate.need("quiet", p.quiet, on, *bg, 4.5);
                     gate.need("success", p.success, on, *bg, 4.5);
                     gate.need("warning", p.warning, on, *bg, 4.5);
                     gate.need("danger", p.danger, on, *bg, 4.5);
@@ -4065,6 +4334,9 @@ mod tests {
                 }
                 for (name, c) in [
                     ("accent", p.accent),
+                    ("information", p.information),
+                    ("done", p.done),
+                    ("quiet", p.quiet),
                     ("success", p.success),
                     ("warning", p.warning),
                     ("danger", p.danger),
@@ -4184,7 +4456,15 @@ mod tests {
                 let s = p.surfaces(style);
                 let mut colours: Vec<Color32> = p.lanes.to_vec();
                 colours.extend([
-                    p.accent, p.accent2, p.success, p.warning, p.danger, p.text_dim,
+                    p.accent,
+                    p.accent2,
+                    p.information,
+                    p.done,
+                    p.quiet,
+                    p.success,
+                    p.warning,
+                    p.danger,
+                    p.text_dim,
                 ]);
                 for c in colours {
                     let mut fills = vec![
@@ -4208,6 +4488,79 @@ mod tests {
                                     p.name
                                 ));
                             }
+                        }
+                    }
+                }
+            }
+        }
+        assert!(failures.is_empty(), "{}", failures.join("\n"));
+    }
+
+    /// Every tone's badge and chip reads on every ground, and no two tones have the same one.
+    #[test]
+    fn every_tone_has_a_badge_of_its_own() {
+        use crate::kit::{
+            Tone,
+            chip::{Badge, Chip},
+        };
+
+        for p in every_palette() {
+            for style in Style::ALL {
+                with_look(style, Density::Comfortable, || {
+                    let paints = Tone::ALL.map(|tone| Badge::new("1").tone(tone).colors(p));
+                    for (i, (fill, ink)) in paints.iter().enumerate() {
+                        let place = format!(
+                            "{} / {style:?} / strict {} {:?}",
+                            p.name,
+                            p.strict,
+                            Tone::ALL[i]
+                        );
+                        for (j, (other, _)) in paints[..i].iter().enumerate() {
+                            // The user can pick a custom accent in any hue, a tone's too.
+                            if p.name == "Custom" && Tone::ALL[j] == Tone::Accent {
+                                continue;
+                            }
+                            assert_ne!(fill.top, other.top, "{place}: another tone's fill");
+                        }
+                        let chip = Chip::new("").tone(Tone::ALL[i]).colors(p);
+                        for ground in p.component_surfaces(p.surfaces(style)) {
+                            for (fill, ink) in [(fill.top, *ink), chip] {
+                                let seen = contrast(ink, over(fill, ground));
+                                assert!(seen >= 4.5, "{place}: {seen:.2}");
+                            }
+                        }
+                    }
+                });
+            }
+        }
+    }
+
+    /// The tones of the built-in themes are far enough apart to be told by eye, as text and glyphs:
+    /// measured in `Oklab`, where equal distances look alike. Quiet stands near neutral on purpose.
+    /// A custom accent can be any hue, so it is left out.
+    #[test]
+    fn tones_are_told_apart_by_eye() {
+        use crate::kit::Tone;
+
+        const APART: f32 = 0.035;
+        const QUIET: f32 = 0.02;
+        let apart = |a: Color32, b: Color32| {
+            let [a, b] = [a, b].map(crate::contrast::oklab);
+            let squares = a.iter().zip(b).map(|(a, b)| (a - b).powi(2));
+            squares.sum::<f32>().sqrt()
+        };
+        let mut failures = Vec::new();
+        for theme in ThemeId::BUILT_IN {
+            for p in [theme.palette(), theme.shown_palette(true)] {
+                for (i, a) in Tone::ALL.into_iter().enumerate() {
+                    for b in &Tone::ALL[..i] {
+                        let near = a == Tone::Quiet && *b == Tone::Neutral;
+                        let floor = if near { QUIET } else { APART };
+                        let d = apart(a.color(p), b.color(p));
+                        if d < floor {
+                            let strict = p.strict;
+                            failures
+                                .push(format!("{} strict {strict} {a:?} {b:?}: {d:.3}", p.name));
                         }
                     }
                 }
@@ -4488,6 +4841,9 @@ mod tests {
                 let (text_min, ..) = targets(p);
                 for (name, wash, fg) in [
                     ("accent", p.accent_tint(), p.accent),
+                    ("information", p.information_tint(), p.information),
+                    ("done", p.done_tint(), p.done),
+                    ("quiet", p.quiet_tint(), p.quiet),
                     ("success", p.success_tint(), p.success),
                     ("warning", p.warning_tint(), p.warning),
                     ("danger", p.danger_tint(), p.danger),
@@ -4559,6 +4915,9 @@ mod tests {
                 let mut gate = Gate::new(p, style);
                 for (name, wash) in [
                     ("accent", p.accent_tint()),
+                    ("information", p.information_tint()),
+                    ("done", p.done_tint()),
+                    ("quiet", p.quiet_tint()),
                     ("success", p.success_tint()),
                     ("warning", p.warning_tint()),
                     ("danger", p.danger_tint()),
@@ -4891,27 +5250,28 @@ mod tests {
     /// its dark palette and Daylight its light one, both with the indigo primary, and both use
     /// concept 1's structure: flat ground, a wash with no bar, a lifted tab and a 2 pt focus ring
     /// 2 pt outside the control. The seams and rings are stronger than the concept's, so no
-    /// component fades into the ground (owner, 22 Dec 2026).
+    /// component fades into the ground (owner, 22 Dec 2026). The accent is Canopy's own blue and the
+    /// greys are neutral: the concept's indigo and blue-black are another product's (28 Dec 2026).
     #[test]
     fn the_default_themes_are_concept_one() {
         let s = MIDNIGHT.standard;
         assert_eq!(
             [s.bg, s.panel, s.elevated, s.border],
-            [hex(0x0F1012), hex(0x151619), hex(0x1B1C20), hex(0x2A2C31)]
+            [hex(0x101010), hex(0x161616), hex(0x1C1C1C), hex(0x2C2C2C)]
         );
         assert_eq!(
             [MIDNIGHT.text, MIDNIGHT.text_dim, MIDNIGHT.focus],
-            [hex(0xECECEF), hex(0xA4A6AD), hex(0x7C86FF)]
+            [hex(0xECECEC), hex(0xACACAC), hex(0x4295FE)]
         );
         let d = DAYLIGHT.standard;
         assert_eq!(
             [d.bg, d.panel, d.border],
-            [hex(0xFFFFFF), hex(0xF7F7F8), hex(0xDCDCE0)]
+            [hex(0xFFFFFF), hex(0xF7F7F7), hex(0xDCDCDC)]
         );
-        assert_eq!(DAYLIGHT.text, hex(0x18181B));
+        assert_eq!(DAYLIGHT.text, hex(0x181818));
         for p in [&MIDNIGHT, &DAYLIGHT] {
-            assert_eq!(p.standard.primary.top, hex(0x5E6AD2), "{}", p.name);
-            assert_eq!(p.standard.primary.bottom, hex(0x5E6AD2), "{}", p.name);
+            assert_eq!(p.standard.primary.top, hex(0x2A75D3), "{}", p.name);
+            assert_eq!(p.standard.primary.bottom, hex(0x2A75D3), "{}", p.name);
             assert_eq!(p.danger_base == hex(0xE5484D), p.dark, "{}", p.name);
         }
         for id in [ThemeId::Midnight, ThemeId::Daylight] {

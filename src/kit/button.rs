@@ -26,16 +26,22 @@ use crate::theme::{self, Elevation, Fill, Palette, Style};
 /// What a [`Button`] is for. One primary per surface; danger confirms destruction.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum ButtonKind {
+    /// Filled emphasis for the main action on a surface.
     Primary,
+    /// The default treatment for an action beside the primary one.
     #[default]
     Secondary,
+    /// A quiet action with no resting fill.
     Ghost,
+    /// Destructive-action styling; the caller still owns confirmation.
     Danger,
 }
 
 impl ButtonKind {
+    /// All styles in presentation order, beginning with the primary action.
     pub const ALL: [Self; 4] = [Self::Primary, Self::Secondary, Self::Ghost, Self::Danger];
 
+    /// The style name used in pickers and previews.
     pub fn label(self) -> &'static str {
         match self {
             Self::Primary => "Primary",
@@ -189,10 +195,16 @@ pub enum Operation {
     Running,
     /// Finished at `at` (`ctx.input(|i| i.time)` when the result arrived): a check in `success`
     /// for [`OUTCOME_HOLD`], then the icon again.
-    Succeeded { at: f64 },
+    Succeeded {
+        /// The completion time, in egui input seconds.
+        at: f64,
+    },
     /// Failed at `at`: a warning mark in `danger` that shakes once, for [`OUTCOME_HOLD`]. The
     /// error itself goes to a toast as usual.
-    Failed { at: f64 },
+    Failed {
+        /// The completion time, in egui input seconds.
+        at: f64,
+    },
 }
 
 impl Operation {
@@ -419,22 +431,28 @@ impl Button {
         }
     }
 
+    /// Selects the visual role without changing how clicks are reported.
     pub fn kind(mut self, kind: ButtonKind) -> Self {
         self.kind = kind;
         self
     }
+    /// Uses the filled treatment for the main action.
     pub fn primary(self) -> Self {
         self.kind(ButtonKind::Primary)
     }
+    /// Returns to the default secondary treatment.
     pub fn secondary(self) -> Self {
         self.kind(ButtonKind::Secondary)
     }
+    /// Uses a quiet treatment without a resting fill.
     pub fn ghost(self) -> Self {
         self.kind(ButtonKind::Ghost)
     }
+    /// Uses the destructive treatment; it does not ask for confirmation.
     pub fn danger(self) -> Self {
         self.kind(ButtonKind::Danger)
     }
+    /// Selects the theme control height and padding.
     pub fn size(mut self, size: Size) -> Self {
         self.size = size;
         self
@@ -454,6 +472,7 @@ impl Button {
         self.trailing = Some(icon::CARET_DOWN);
         self
     }
+    /// Whether the button can be activated, subject to its parent UI.
     pub fn enabled(mut self, enabled: bool) -> Self {
         self.enabled = enabled;
         self
@@ -470,6 +489,7 @@ impl Button {
         self.operation = Some(operation);
         self
     }
+    /// Adds help shown on hover or keyboard focus.
     pub fn tooltip(mut self, text: impl Into<String>) -> Self {
         self.tooltip = Some(text.into());
         self
@@ -489,10 +509,12 @@ impl Button {
         self.show_shortcut = show;
         self
     }
+    /// Reserves at least this width in points, without shrinking the contents.
     pub fn min_width(mut self, width: f32) -> Self {
         self.min_width = width;
         self
     }
+    /// Fills the available row width, or grows to fit its contents.
     pub fn full_width(mut self) -> Self {
         self.full_width = true;
         self
@@ -503,6 +525,7 @@ impl Button {
         self.plain_text = true;
         self
     }
+    /// Keeps widget identity stable when its label changes.
     pub fn id_salt(mut self, salt: impl std::hash::Hash + std::fmt::Debug) -> Self {
         self.id_salt = Some(Id::new(salt));
         self
@@ -514,6 +537,7 @@ impl Button {
         self.show(ui)
     }
 
+    /// Draws the button and returns the response used to handle activation.
     pub fn show(self, ui: &mut Ui) -> Response {
         let ctx = ui.ctx().clone();
         let p = theme::palette(&ctx);
@@ -805,6 +829,7 @@ pub fn icon_button_side(size: Size) -> f32 {
 }
 
 impl IconButton {
+    /// Builds a medium icon button; the invisible label names it for assistive technology.
     pub fn new(glyph: &str, label: impl Into<String>) -> Self {
         Self {
             glyph: glyph.to_owned(),
@@ -821,6 +846,7 @@ impl IconButton {
             force: None,
         }
     }
+    /// Sets the drawn size; a larger minimum hit target may still apply.
     pub fn size(mut self, size: Size) -> Self {
         self.size = size;
         self
@@ -848,18 +874,22 @@ impl IconButton {
         self.operation = operation;
         self
     }
+    /// Whether the icon button can be activated, subject to its parent UI.
     pub fn enabled(mut self, enabled: bool) -> Self {
         self.enabled = enabled;
         self
     }
+    /// Explains why the icon button is unavailable.
     pub fn disabled_reason(mut self, text: impl Into<String>) -> Self {
         self.disabled_reason = Some(text.into());
         self
     }
+    /// Names an existing shortcut in the help; does not bind the key.
     pub fn shortcut(mut self, command: impl Into<Shortcut>) -> Self {
         self.shortcut = Some(command.into());
         self
     }
+    /// Keeps widget identity stable when its glyph or label changes.
     pub fn id_salt(mut self, salt: impl std::hash::Hash + std::fmt::Debug) -> Self {
         self.id_salt = Some(Id::new(salt));
         self
@@ -869,6 +899,7 @@ impl IconButton {
         self.show(ui)
     }
 
+    /// Draws the icon button and returns its pointer and keyboard response.
     pub fn show(self, ui: &mut Ui) -> Response {
         let ctx = ui.ctx().clone();
         let p = theme::palette(&ctx);
@@ -1012,6 +1043,7 @@ impl HelpMark {
         self
     }
 
+    /// Draws the help marker and returns the response for its focus and hover.
     pub fn show(self, ui: &mut Ui) -> Response {
         let ctx = ui.ctx().clone();
         let p = theme::palette(&ctx);
@@ -1070,35 +1102,47 @@ pub struct ToolButton {
     label: String,
     tooltip: Option<String>,
     badge: Option<String>,
+    badge_tone: Tone,
     toggled: Option<bool>,
     operation: Operation,
     enabled: bool,
     disabled_reason: Option<String>,
     shortcut: Option<Shortcut>,
     icon_only: bool,
+    label_only: bool,
     min_width: f32,
     force: Option<ForceState>,
 }
 
 impl ToolButton {
+    /// Builds a toolbar action with the given glyph and visible label.
     pub fn new(glyph: &str, label: impl Into<String>) -> Self {
         Self {
             glyph: glyph.to_owned(),
             label: label.into(),
             tooltip: None,
             badge: None,
+            badge_tone: Tone::Accent,
             toggled: None,
             operation: Operation::Idle,
             enabled: true,
             disabled_reason: None,
             shortcut: None,
             icon_only: false,
+            label_only: false,
             min_width: 0.0,
             force: None,
         }
     }
+    /// Provides more detail than the short toolbar label can show.
     pub fn tooltip(mut self, text: impl Into<String>) -> Self {
         self.tooltip = Some(text.into());
+        self
+    }
+    /// Shows the label alone, for a tool whose name says it all; the spinner and the outcome of its
+    /// operation still take the icon's place. Ignored by an icon-only tool.
+    pub fn label_only(mut self, on: bool) -> Self {
+        self.label_only = on;
         self
     }
     /// Shows the icon alone: the label is its tooltip and its accessible name.
@@ -1109,6 +1153,11 @@ impl ToolButton {
     /// A short count after the label (`↓3`).
     pub fn badge(mut self, text: impl Into<String>) -> Self {
         self.badge = Some(text.into());
+        self
+    }
+    /// What the count stands for (default: the accent, for what waits on the user).
+    pub fn badge_tone(mut self, tone: Tone) -> Self {
+        self.badge_tone = tone;
         self
     }
     /// The tool switches something on and off (a panel), and it is `on` now: it is announced
@@ -1131,18 +1180,22 @@ impl ToolButton {
         self.operation = operation;
         self
     }
+    /// Whether the tool can be activated, subject to its parent UI.
     pub fn enabled(mut self, enabled: bool) -> Self {
         self.enabled = enabled;
         self
     }
+    /// Explains why the tool is unavailable.
     pub fn disabled_reason(mut self, text: impl Into<String>) -> Self {
         self.disabled_reason = Some(text.into());
         self
     }
+    /// Names an existing shortcut in the help; does not bind the key.
     pub fn shortcut(mut self, command: impl Into<Shortcut>) -> Self {
         self.shortcut = Some(command.into());
         self
     }
+    /// Reserves a minimum width in points.
     pub fn min_width(mut self, width: f32) -> Self {
         self.min_width = width;
         self
@@ -1152,6 +1205,7 @@ impl ToolButton {
         self.show(ui)
     }
 
+    /// Draws the tool, its icon beside its label, and returns the action response.
     pub fn show(self, ui: &mut Ui) -> Response {
         let ctx = ui.ctx().clone();
         let p = theme::palette(&ctx);
@@ -1164,19 +1218,26 @@ impl ToolButton {
         let caption =
             ui.painter()
                 .layout_no_wrap(self.label.clone(), caption_font, Color32::PLACEHOLDER);
+        let marked = !matches!(self.operation, Operation::Idle);
+        let lone = self.label_only && !self.icon_only && !marked;
         let glyph = ui.painter().layout_no_wrap(
-            self.glyph.clone(),
+            if lone {
+                String::new()
+            } else {
+                self.glyph.clone()
+            },
             theme::icon_font(icon_size, self.toggled == Some(true) && enabled),
             Color32::PLACEHOLDER,
         );
+        let gap = if lone { 0.0 } else { gap };
         let badge = self.badge.as_ref().map(|b| {
             ui.painter().layout_no_wrap(
                 b.clone(),
-                FontId::new(11.5, FontFamily::Monospace),
+                FontId::new(m.chord_size, FontFamily::Monospace),
                 Color32::PLACEHOLDER,
             )
         });
-        let badge_w = badge.as_ref().map_or(0.0, |b| b.size().x + gap);
+        let badge_w = badge.as_ref().map_or(0.0, |b| b.size().x + m.tool_gap);
         let caption_w = if self.icon_only {
             0.0
         } else {
@@ -1265,10 +1326,14 @@ impl ToolButton {
             );
             if let Some(b) = &badge {
                 let at = pos2(
-                    x + glyph.size().x + caption_w + gap,
+                    x + glyph.size().x + caption_w + m.tool_gap,
                     rect.center().y - b.size().y / 2.0,
                 );
-                let badge_color = if enabled { p.accent } else { text_color };
+                let badge_color = if enabled {
+                    self.badge_tone.color(p)
+                } else {
+                    text_color
+                };
                 shapes.push(Shape::galley(at, Arc::clone(b), badge_color));
             }
             if !self.icon_only {
@@ -1332,6 +1397,7 @@ pub struct LinkButton {
 }
 
 impl LinkButton {
+    /// Builds an inline action with no destination or width limit by default.
     pub fn new(text: impl Into<String>) -> Self {
         Self {
             text: text.into(),
@@ -1354,8 +1420,8 @@ impl LinkButton {
         self.mono = true;
         self
     }
-    /// Leaves Canopy for the web page at `url`: appends "↗", names the address in a tooltip and
-    /// offers to copy it.
+    /// Leaves the application for the web page at `url`: appends "↗", names the address in a tooltip
+    /// and offers to copy it. The caller opens the address.
     pub fn url(mut self, url: impl Into<String>) -> Self {
         self.url = Some(url.into());
         self
@@ -1375,6 +1441,7 @@ impl LinkButton {
         self.show(ui)
     }
 
+    /// Draws the link and returns its response; the caller handles activation.
     pub fn show(self, ui: &mut Ui) -> Response {
         self.show_with_disabled_reason(ui, None)
     }
@@ -1506,6 +1573,7 @@ pub struct SplitButton<'a, T: PartialEq + Clone> {
 }
 
 impl<'a, T: PartialEq + Clone> SplitButton<'a, T> {
+    /// Borrows the selected value and labeled options; the main action is primary by default.
     pub fn new(value: &'a mut T, options: &'a [(T, &'a str)]) -> Self {
         Self {
             value,
@@ -1517,22 +1585,27 @@ impl<'a, T: PartialEq + Clone> SplitButton<'a, T> {
             force: None,
         }
     }
+    /// Uses primary styling for the main action.
     pub fn primary(mut self) -> Self {
         self.kind = ButtonKind::Primary;
         self
     }
+    /// Uses secondary styling for the main action.
     pub fn secondary(mut self) -> Self {
         self.kind = ButtonKind::Secondary;
         self
     }
+    /// Whether either half can be activated, subject to the parent UI.
     pub fn enabled(mut self, enabled: bool) -> Self {
         self.enabled = enabled;
         self
     }
+    /// Shows a spinner and disables the main action; the menu can still open.
     pub fn loading(mut self, loading: bool) -> Self {
         self.loading = loading;
         self
     }
+    /// Sets the minimum width of both halves together, in points.
     pub fn min_width(mut self, width: f32) -> Self {
         self.min_width = width;
         self
@@ -1542,6 +1615,7 @@ impl<'a, T: PartialEq + Clone> SplitButton<'a, T> {
         self.show(ui)
     }
 
+    /// Draws both halves. The menu can change the choice; the response is for the main action.
     pub fn show(self, ui: &mut Ui) -> Response {
         let ctx = ui.ctx().clone();
         let p = theme::palette(&ctx);

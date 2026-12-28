@@ -34,6 +34,7 @@ pub enum AvatarSize {
 }
 
 impl AvatarSize {
+    /// Avatar sizes in ascending order.
     pub const ALL: [Self; 4] = [Self::Row, Self::Detail, Self::Large, Self::Card];
 
     /// The diameter in the active metrics.
@@ -52,12 +53,16 @@ impl AvatarSize {
 /// blank), and the picture replaces both once it has loaded.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Person {
+    /// Display name; may be empty when only an email is known.
     pub name: String,
+    /// Email used as the fallback identity when the name is blank.
     pub email: String,
+    /// Loaded picture texture, or none to draw an initial.
     pub picture: Option<TextureId>,
 }
 
 impl Person {
+    /// Creates a person without a loaded picture.
     pub fn new(name: impl Into<String>, email: impl Into<String>) -> Self {
         Self {
             name: name.into(),
@@ -66,19 +71,11 @@ impl Person {
         }
     }
 
+    /// Sets the picture texture; pass none to show an initial instead.
     #[must_use]
     pub fn picture(mut self, picture: Option<TextureId>) -> Self {
         self.picture = picture;
         self
-    }
-
-    /// The identity the colour comes from.
-    fn identity(&self) -> &str {
-        if self.name.trim().is_empty() {
-            &self.email
-        } else {
-            &self.name
-        }
     }
 
     /// The name spoken by screen readers and listed in tooltips.
@@ -102,14 +99,12 @@ pub fn initial(person: &Person) -> String {
     text::initials(source).chars().take(1).collect()
 }
 
-/// The fill and letter colours of an initials avatar: the person's colour at 24% over `pane`, and
-/// the colour moved 22% towards `text`, then far enough to read on that fill.
-pub fn colors(p: &Palette, person: &Person) -> (Color32, Color32) {
-    let c = text::person_color(p, person.identity());
-    let s = p.s();
-    let fill = theme::over(Palette::avatar_fill(c), s.pane);
-    let letter = p.ink(theme::mix(c, p.text, 0.22), Palette::avatar_fill(c));
-    (fill, letter)
+/// The fill and letter colours of an initials avatar: the neutral badge ground for everyone. A
+/// colour a person did not choose says nothing about them, and a column of coloured discs pulled the
+/// eye to the least important part of every row.
+pub fn colors(p: &Palette) -> (Color32, Color32) {
+    let fill = p.s().badge;
+    (fill, p.ink(p.text_dim, fill))
 }
 
 /// Paints an avatar of `diameter` centred on `center`. `ring` draws a 1.5 pt ring in the surface
@@ -142,7 +137,7 @@ pub fn paint(
         None => f32::from(u8::from(person.picture.is_some())),
     };
     if shown < 1.0 {
-        let (fill, letter) = colors(p, person);
+        let (fill, letter) = colors(p);
         painter.circle_filled(center, r, fill);
         painter.text(
             center,
@@ -190,6 +185,7 @@ pub struct Avatar {
 }
 
 impl Avatar {
+    /// Creates a row-sized avatar without a ring or tooltip.
     pub fn new(person: Person) -> Self {
         Self {
             person,
@@ -200,6 +196,7 @@ impl Avatar {
         }
     }
 
+    /// Selects the diameter preset; defaults to row size.
     pub fn size(mut self, size: AvatarSize) -> Self {
         self.size = size;
         self
@@ -217,11 +214,13 @@ impl Avatar {
         self
     }
 
+    /// Keys the picture crossfade within the parent UI.
     pub fn id_salt(mut self, salt: impl std::hash::Hash + std::fmt::Debug) -> Self {
         self.id_salt = Some(Id::new(salt));
         self
     }
 
+    /// Draws the picture or initial and returns its hover response.
     pub fn show(self, ui: &mut Ui) -> Response {
         let d = self.size.diameter();
         let (rect, response) = ui.allocate_exact_size(Vec2::splat(d), Sense::hover());
@@ -267,6 +266,7 @@ pub struct AvatarStack {
 }
 
 impl AvatarStack {
+    /// Creates a row-sized stack that shows up to three people before the overflow badge.
     pub fn new(people: Vec<Person>) -> Self {
         Self {
             people,
@@ -276,6 +276,7 @@ impl AvatarStack {
         }
     }
 
+    /// Selects the diameter preset for every avatar in the stack.
     pub fn size(mut self, size: AvatarSize) -> Self {
         self.size = size;
         self
@@ -322,6 +323,7 @@ impl AvatarStack {
         (d * (1.0 - STACK_OVERLAP)).max(clear).min(d + RING)
     }
 
+    /// Draws overlapping avatars and an overflow count for any hidden people.
     pub fn show(self, ui: &mut Ui) -> Response {
         let ground = self.ground.unwrap_or(theme::surfaces(ui.ctx()).pane);
         let d = self.size.diameter();
@@ -518,22 +520,9 @@ mod tests {
     fn letters_read_on_their_fill_in_every_theme() {
         for id in theme::ThemeId::ALL {
             let p = id.palette();
-            for name in [
-                "Maya Chen",
-                "Priya Raman",
-                "Lucía Ortega",
-                "Jonas Weber",
-                "Sam",
-            ] {
-                let person = Person::new(name, "");
-                let (fill, letter) = colors(p, &person);
-                assert!(
-                    theme::contrast(letter, fill) >= 4.5,
-                    "{} {name}: {:.2}",
-                    p.name,
-                    theme::contrast(letter, fill)
-                );
-            }
+            let (fill, letter) = colors(p);
+            let ratio = theme::contrast(letter, fill);
+            assert!(ratio >= 4.5, "{}: {ratio:.2}", p.name);
         }
     }
 
